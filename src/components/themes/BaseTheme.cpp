@@ -747,10 +747,11 @@ int BaseTheme::getMenuRowHeight(const GfxRenderer&) const { return UITheme::getI
 
 int BaseTheme::getMenuRowStep(const GfxRenderer& renderer, const int menuTop, const int rows) const {
   const auto& metrics = UITheme::getInstance().getMetrics();
-  const int full = metrics.menuRowHeight + metrics.menuSpacing;
+  const int rowHeight = getMenuRowHeight(renderer);
+  const int full = rowHeight + metrics.menuSpacing;
   if (rows < 2) return full;
-  const int space = renderer.getScreenHeight() - metrics.buttonHintsHeight - menuTop - metrics.menuRowHeight;
-  return std::clamp(space / (rows - 1), metrics.menuRowHeight, full);
+  const int space = renderer.getScreenHeight() - metrics.buttonHintsHeight - menuTop - rowHeight;
+  return std::clamp(space / (rows - 1), rowHeight * 3 / 4, full);
 }
 
 void BaseTheme::drawButtonMenu(GfxRenderer& renderer, Rect rect, int buttonCount, int selectedIndex,
