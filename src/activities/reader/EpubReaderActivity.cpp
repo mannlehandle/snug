@@ -426,6 +426,7 @@ void EpubReaderActivity::callLastOrders() {
                           }
                           lastOrdersAnswered = true;
                           automaticPageTurnActive = autoTurn;
+                          lastPageTurnTime = millis();  // the turn below comes first
                           pendingManualTurn = 1;
                         });
   requestUpdate();
