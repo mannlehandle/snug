@@ -168,7 +168,7 @@ The index is created automatically the first time the Library is opened, and it 
 
 The Journal keeps two things. Change between them with the tabs at the top.
 
-- **Highlights** – Every highlight and clipping from every book, newest first, with the book and chapter it came from. Select one to **Read it in full**, **Open the book** where you last left it, or **Delete** it. Deleting it here also removes it from the book. The Journal shows the newest 2,000 highlights (500 on the X3 and X4).
+- **Highlights** – Every highlight and clipping from every book, newest first, with the book and chapter it came from. Select one to **Read it in full**, **Open the book** where you last left it, or **Delete** it. Deleting it here also removes it from the book. The Journal shows the newest 2,000 highlights, from up to 500 books (500 highlights and 120 books on the X3 and X4). If it can't find a book you have moved or renamed, open the **Library** so it can update its list, then try again.
 - **Diary** – The books you read each day, how long you spent on each, and when you finished one. The line at the top adds up the month. The Diary shows the newest 800 entries (200 on the X3 and X4), one for each book you read in a day. It uses the reading sessions already saved on the card, so days from before you installed Snug 0.15 are there too.
 
 The Diary needs the date. If your reader has never connected to Wi-Fi or set its clock, sessions are not recorded.

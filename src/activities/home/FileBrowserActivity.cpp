@@ -505,6 +505,7 @@ void FileBrowserActivity::renameSelectedFile(const std::string& oldPath, const s
   }
 
   sleepImageChanged(newPath.c_str());
+  if (library::isLibraryBookFile(newPath)) library::markLibraryIndexDirty();
   RECENT_BOOKS.updatePath(oldPath, newPath, oldCachePath, newCachePath);
   READING_LIST.updatePath(oldPath, newPath);
   if (APP_STATE.openEpubPath == oldPath) {

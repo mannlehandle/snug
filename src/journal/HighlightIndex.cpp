@@ -55,6 +55,8 @@ bool HighlightIndex::listFiles() {
     if (bookCount == MAX_BOOKS || Storage.exists(path.c_str())) continue;
     if (Storage.rename((path + ".bak").c_str(), path.c_str())) books[bookCount++].file = path;
   }
+  // A steady order, whatever the card's, for highlights without a date.
+  std::sort(books.get(), books.get() + bookCount, [](const Book& a, const Book& b) { return a.file < b.file; });
   return true;
 }
 
