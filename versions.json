@@ -1,5 +1,16 @@
 [
   {
+    "id": "snug.0.14",
+    "name": "Snug 0.14",
+    "note": "Last orders at the end of the chapter, back taps both soft and hard, and bigger covers on the Picco and X4 Classic.",
+    "builds": {
+      "picco": {
+        "file": "firmware/snug.0.14-picco.bin",
+        "sha256": "f77db73da7479043b36ee1f2f26419c4521cd489617531343c0165c78e54f3b7"
+      }
+    }
+  },
+  {
     "id": "snug.0.13",
     "name": "Snug 0.13",
     "note": "Lighter, quicker back taps on the X4 Classic, Picco, and X3, and a fix for when they stopped working.",
