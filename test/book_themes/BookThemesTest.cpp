@@ -32,6 +32,21 @@ uint16_t only(const themes::BookTerms& book) {
 }
 }  // namespace
 
+TEST(BookThemes, KeepsTheBlurbAsItArrivesUpToALimit) {
+  themes::Collector collector;
+  std::string kept;
+  collector.keepBlurb(kept);
+  const std::string first = "<p>A mole goes ";
+  const std::string second = "boating.</p>";
+  collector.blurbText(first.data(), first.size());
+  collector.blurbText(second.data(), second.size());
+  EXPECT_EQ(kept, first + second);
+  const std::string tooLong(8000, 'x');
+  collector.blurbText(tooLong.data(), tooLong.size());
+  collector.blurbText(first.data(), first.size());
+  EXPECT_EQ(kept, first + second);
+}
+
 TEST(BookThemes, OneGenreHasOneTermHoweverItIsSpelt) {
   const uint16_t thriller = only(collect({"Thriller"}));
   EXPECT_EQ(only(collect({"Thrillers"})), thriller);

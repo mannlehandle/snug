@@ -88,6 +88,14 @@ bool RecentBooksStore::removeByPath(const std::string& path) {
   return true;
 }
 
+void RecentBooksStore::moveToEnd(const std::string& path) {
+  auto it =
+      std::find_if(recentBooks.begin(), recentBooks.end(), [&](const RecentBook& book) { return book.path == path; });
+  if (it == recentBooks.end() || it + 1 == recentBooks.end()) return;
+  std::rotate(it, it + 1, recentBooks.end());
+  saveToFile();
+}
+
 void RecentBooksStore::updatePath(const std::string& oldPath, const std::string& newPath,
                                   const std::string& oldCachePath, const std::string& newCachePath) {
   auto it = std::find_if(recentBooks.begin(), recentBooks.end(),

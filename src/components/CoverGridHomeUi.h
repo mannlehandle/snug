@@ -44,7 +44,8 @@ class CoverGridHomeUi final : public UiAppHost {
     selectionSeen = true;
     selected = selection;
   }
-  int selectedAction(const MappedInputManager& input);
+  // The item tapped or held, or -1. Only books can be held.
+  int selectedAction(const MappedInputManager& input, bool& held);
   // Exact generation height of a book's slot, recorded during draw: one size
   // for the whole grid, two for Bedside (current book, row). Thumbs must be generated at the drawn size: rescaling a
   // dithered 1-bit image aliases badly.
@@ -89,6 +90,7 @@ class CoverGridHomeUi final : public UiAppHost {
   bool thumbHeightChanged = false;
   int selected = 0;
   int pending = -1;
+  bool pendingHeld = false;
   int progress = -1;
   const char* rowCaption = nullptr;
   bool rowOpensList = false;

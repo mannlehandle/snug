@@ -27,8 +27,10 @@
 #include "OpdsServerStore.h"
 #include "ReadingListStore.h"
 #include "RecentBooksStore.h"
+#include "components/TitleFont.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
+#include "util/BookActions.h"
 #include "util/BookProgress.h"
 #include "util/NextReads.h"
 
@@ -37,6 +39,7 @@ namespace {
 // for buttons and taps.
 constexpr unsigned long THEME_START_MS = 2500;
 constexpr unsigned long THEME_STEP_MS = 200;
+constexpr unsigned long LONG_PRESS_MS = 1000;
 }  // namespace
 
 int HomeActivity::getMenuItemCount() const {
@@ -394,6 +397,8 @@ void HomeActivity::freeCoverBuffer() {
 }
 
 void HomeActivity::loop() {
+  if (optionPopup.handleInput(mappedInput, [this] { requestUpdate(); })) return;
+
   const int menuCount = getMenuItemCount();
   const auto& metrics = UITheme::getInstance().getMetrics();
   if (themeIndexer && (gpio.wasAnyPressed() || gpio.wasAnyReleased() || gpio.wasTouchActivity())) {
@@ -459,6 +464,12 @@ void HomeActivity::loop() {
     return;
   }
 
+  if (selectorIndex < static_cast<int>(recentBooks.size()) &&
+      mappedInput.wasLongPressed(MappedInputManager::Button::Confirm, LONG_PRESS_MS)) {
+    showBookOptions(selectorIndex);
+    return;
+  }
+
   // Back is otherwise unused on the home menu: open the most recently read
   // book directly (recentBooks is most-recent-first and already pruned of
   // files missing from the SD card).
@@ -468,7 +479,12 @@ void HomeActivity::loop() {
   }
 
   if (coverGridUi) {
-    const int touched = coverGridUi->selectedAction(mappedInput);
+    bool held = false;
+    const int touched = coverGridUi->selectedAction(mappedInput, held);
+    if (held) {
+      if (touched >= 0 && touched < static_cast<int>(recentBooks.size())) showBookOptions(touched);
+      return;
+    }
     if (touched >= 0 && touched < menuCount) {
       selectorIndex = touched;
       activateSelection();
@@ -572,6 +588,7 @@ void HomeActivity::loop() {
 }
 
 void HomeActivity::render(RenderLock&&) {
+  if (optionPopup.processRender(renderer, mappedInput)) return;
   const auto& metrics = UITheme::getInstance().getMetrics();
   const auto pageWidth = renderer.getScreenWidth();
   const auto pageHeight = renderer.getScreenHeight();
@@ -691,6 +708,80 @@ void HomeActivity::render(RenderLock&&) {
 }
 
 void HomeActivity::onRecentBookSelected(const std::string& path) { activityManager.goToReader(path); }
+
+void HomeActivity::showBookOptions(const int index) {
+  const RecentBook book = recentBooks[index];
+  const bool read = isBookRead(book.path);
+  const bool current = READING_LIST.isCurrent(book.path);
+  const bool listed = READING_LIST.contains(book.path);
+  enum class Choice : uint8_t { Current, AddNext, RemoveNext, Read, Unread, Info };
+  std::vector<Choice> choices;
+  std::vector<const char*> options;
+  const auto offer = [&](const bool available, const Choice choice, const char* label) {
+    if (!available) return;
+    choices.push_back(choice);
+    options.push_back(label);
+  };
+  offer(showsUpNext && !current && !read, Choice::Current, tr(STR_MAKE_CURRENT));
+  offer(!current && !listed && !read && !READING_LIST.isFull(), Choice::AddNext, tr(STR_UP_NEXT_ADD_THIS));
+  offer(listed, Choice::RemoveNext, tr(STR_UP_NEXT_REMOVE));
+  offer(!read, Choice::Read, tr(STR_MARK_READ));
+  offer(read, Choice::Unread, tr(STR_MARK_UNREAD));
+  offer(true, Choice::Info, tr(STR_BOOK_INFO));
+  optionPopup.show(titleFont::shortTitle(book.title).c_str(), options.data(), static_cast<int>(options.size()), 0,
+                   [this, book, choices](const int picked) {
+                     if (choices[picked] == Choice::Info) {
+                       showBookInfo(book);
+                       return;
+                     }
+                     {
+                       RenderLock lock(*this);
+                       switch (choices[picked]) {
+                         case Choice::Current:
+                           setCurrentBook(book.path, book.title, book.author);
+                           break;
+                         case Choice::AddNext:
+                           READING_LIST.add(book.path, book.title, book.author);
+                           break;
+                         case Choice::RemoveNext:
+                           READING_LIST.removeByPath(book.path);
+                           break;
+                         case Choice::Read:
+                           GUI.drawPopup(renderer, tr(STR_LOADING_POPUP));
+                           markBookRead(book.path);
+                           break;
+                         case Choice::Unread:
+                           markBookUnread(book.path);
+                           break;
+                         case Choice::Info:
+                           break;
+                       }
+                     }
+                     activityManager.goHome();  // every row can have changed
+                   });
+  requestUpdate();
+}
+
+void HomeActivity::showBookInfo(const RecentBook& book) {
+  std::unique_ptr<DetailsActivity> details;
+  {
+    RenderLock lock(*this);
+    GUI.drawPopup(renderer, tr(STR_LOADING_POPUP));
+    details = makeUniqueNoThrow<DetailsActivity>(renderer, mappedInput, bookInfo(book.path, book.title, book.author));
+  }
+  if (!details) {
+    LOG_ERR("HOME", "OOM: book info");
+    requestUpdate();
+    return;
+  }
+  startActivityForResult(std::move(details), [this, path = book.path](const ActivityResult& result) {
+    if (!result.isCancelled) {
+      onRecentBookSelected(path);
+      return;
+    }
+    requestUpdate();
+  });
+}
 
 void HomeActivity::onFileBrowserOpen() { activityManager.goToFileBrowser(); }
 

@@ -120,6 +120,12 @@ When saved reading progress is available, Lyra shows the percentage and a progre
 
 With the Bedside theme, tap the large book to carry on reading it, or tap one of the four books below to open that one. On devices without a touchscreen, step to a book and press **Confirm**. The four books are your recent books, topped up from your library; [Bedside Bottom Row](#361-display) can show your reading list or suggestions instead. The Up and Down buttons step through every book and menu item, and Left and Right, where a device has them, step through the menu.
 
+Hold a book's cover, or hold **Confirm** on a book, for its options:
+
+- **Make currently reading** (when the bottom row shows "Up next"), and **Add to Up next** or **Remove from Up next**.
+- **Mark as read**: Takes the book off your reading list and puts it behind your other recent books. Your place is remembered, so **Mark as unread** brings it back. Find the book again in the Library's Recent view.
+- **Book info**: How far you are, when you started, how long you have read, and the book's description.
+
 ### 3.2 Reading Mode
 
 See [Reading Mode](#4-reading-mode) below for more information.
@@ -148,7 +154,7 @@ On a button-only device:
 - Use **Up/Down** or **Left/Right** to move one row at a time. Hold a direction to move a page at a time.
 - Press **Confirm** to open the selected book.
 - Press **Back** from the book list to focus the tabs. While the tabs are focused, press **Confirm** to switch to the next tab, hold **Confirm** to reverse the sort direction, press **Up** to open Search, or press **Down** to return to the list.
-- In the Recent view, hold **Confirm** on a book to open its options: **Open**, **Remove from Recents** (opened books only), **Delete**, **Refresh Library**, and **Add to Up next** or **Remove from Up next** (adding is hidden for the book you are currently reading, and while the list has ten books).
+- In the Recent view, hold **Confirm** on a book to open its options: **Open**, **Book info**, **Mark as read** or **Mark as unread**, **Remove from Recents** (opened books only), **Delete**, **Refresh Library**, and **Add to Up next** or **Remove from Up next** (adding is hidden for the book you are currently reading, and while the list has ten books).
 - In the Title or Author views, hold **Confirm** on a book to collapse the list to its letter or author groups. The matching group remains selected. Press **Confirm** to enter a group, or **Back** to restore the exact book and position you came from.
 - While a search is active in the Title or Author views, hold **Confirm** on a book to delete it. Press **Back** to clear the search.
 

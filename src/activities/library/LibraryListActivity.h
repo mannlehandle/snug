@@ -90,6 +90,9 @@ class LibraryListActivity final : public UiTabListActivity {
   void resetAfterRebuild();
   // Recent-row long-press menu: open / remove from recents / delete / rebuild.
   void showRecentBookOptions(int entry);
+  void setBookRead(const std::string& path, bool read);
+  void showBookInfo(const std::string& path, const std::string& title, const std::string& author);
+  void recentsChanged();
   void promptRemoveRecentBook(const std::string& path, const std::string& title);
   // Long-press delete owns the gesture where grouping does not apply: the
   // Recent sort, degraded lists, and any active search result.

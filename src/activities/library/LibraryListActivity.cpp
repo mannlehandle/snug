@@ -26,6 +26,7 @@
 #include "components/icons/listIcons.h"
 #include "components/icons/search32.h"
 #include "fontIds.h"
+#include "util/BookActions.h"
 #include "util/BookCacheUtils.h"
 
 namespace fui = freeink::ui;
@@ -321,50 +322,108 @@ void LibraryListActivity::showRecentBookOptions(const int entry) {
   }
 
   const bool upNext = READING_LIST.contains(path);
-  const bool offerUpNext = !READING_LIST.isCurrent(path) && (upNext || !READING_LIST.isFull());
-  const char* upNextLabel = upNext ? tr(STR_UP_NEXT_REMOVE) : tr(STR_UP_NEXT_ADD_THIS);
-  const char* STORE_OPTIONS[] = {tr(STR_OPEN), tr(STR_REMOVE_FROM_RECENTS), tr(STR_DELETE), tr(STR_LIBRARY_REBUILD),
-                                 upNextLabel};
-  const char* INDEX_OPTIONS[] = {tr(STR_OPEN), tr(STR_DELETE), tr(STR_LIBRARY_REBUILD), upNextLabel};
+  const bool read = isBookRead(path);
+  enum class Choice : uint8_t { Open, Info, Read, Unread, AddNext, RemoveNext, Forget, Delete, Rebuild };
+  std::vector<Choice> choices;
+  std::vector<const char*> options;
+  const auto offer = [&](const bool available, const Choice choice, const char* label) {
+    if (!available) return;
+    choices.push_back(choice);
+    options.push_back(label);
+  };
+  offer(true, Choice::Open, tr(STR_OPEN));
+  offer(true, Choice::Info, tr(STR_BOOK_INFO));
+  offer(!read, Choice::Read, tr(STR_MARK_READ));
+  offer(read, Choice::Unread, tr(STR_MARK_UNREAD));
+  offer(upNext, Choice::RemoveNext, tr(STR_UP_NEXT_REMOVE));
+  offer(!upNext && !read && !READING_LIST.isCurrent(path) && !READING_LIST.isFull(), Choice::AddNext,
+        tr(STR_UP_NEXT_ADD_THIS));
+  offer(isStoreRow, Choice::Forget, tr(STR_REMOVE_FROM_RECENTS));
+  offer(true, Choice::Delete, tr(STR_DELETE));
+  offer(true, Choice::Rebuild, tr(STR_LIBRARY_REBUILD));
   std::string bookAuthor = isStoreRow ? storeBook(entry)->author : rowAuthor;
-  const int optionCount = (isStoreRow ? 4 : 3) + (offerUpNext ? 1 : 0);
   app.clearTapFlash();
-  optionPopup.show(tr(STR_LIBRARY), title.c_str(), isStoreRow ? STORE_OPTIONS : INDEX_OPTIONS, optionCount, 0,
-                   [this, path, title, isStoreRow, upNext, author = std::move(bookAuthor)](const int choice) {
+  optionPopup.show(tr(STR_LIBRARY), title.c_str(), options.data(), static_cast<int>(options.size()), 0,
+                   [this, path, title, choices, author = std::move(bookAuthor)](const int picked) {
                      swallowHeldReleases();
-                     if (choice == (isStoreRow ? 4 : 3)) {
-                       if (upNext) {
-                         READING_LIST.removeByPath(path);
-                       } else {
-                         READING_LIST.add(path, title, author);
-                       }
-                       return;
-                     }
-                     switch (choice) {
-                       case 0:
+                     switch (choices[picked]) {
+                       case Choice::Open:
                          openBookByPath(path);
                          break;
-                       case 1:
-                         if (isStoreRow) {
-                           promptRemoveRecentBook(path, title);
-                         } else {
-                           promptDeleteBookByPath(path, title);
-                         }
+                       case Choice::Info:
+                         showBookInfo(path, title, author);
                          break;
-                       case 2:
-                         if (isStoreRow)
-                           promptDeleteBookByPath(path, title);
-                         else
-                           promptRebuildIndex();
+                       case Choice::Read:
+                       case Choice::Unread:
+                         setBookRead(path, choices[picked] == Choice::Read);
                          break;
-                       case 3:
-                         if (isStoreRow) promptRebuildIndex();
+                       case Choice::AddNext:
+                         READING_LIST.add(path, title, author);
                          break;
-                       default:
+                       case Choice::RemoveNext:
+                         READING_LIST.removeByPath(path);
+                         break;
+                       case Choice::Forget:
+                         promptRemoveRecentBook(path, title);
+                         break;
+                       case Choice::Delete:
+                         promptDeleteBookByPath(path, title);
+                         break;
+                       case Choice::Rebuild:
+                         promptRebuildIndex();
                          break;
                      }
                    });
   requestUpdate();
+}
+
+// The book's own files are read here, so the index is closed meanwhile.
+void LibraryListActivity::setBookRead(const std::string& path, const bool read) {
+  RenderLock lock(*this);
+  GUI.drawPopup(renderer, tr(STR_LOADING_POPUP));
+  const bool reopenIndex = index.isOpen();
+  index.close();
+  if (read) {
+    markBookRead(path);
+  } else {
+    markBookUnread(path);
+  }
+  if (reopenIndex && !index.open(library::libraryIndexPath())) LOG_ERR("LIB", "cannot reopen library index");
+  recentsChanged();
+}
+
+void LibraryListActivity::showBookInfo(const std::string& path, const std::string& title, const std::string& author) {
+  const bool reopenIndex = index.isOpen();
+  std::unique_ptr<DetailsActivity> details;
+  {
+    RenderLock lock(*this);
+    GUI.drawPopup(renderer, tr(STR_LOADING_POPUP));
+    index.close();
+    details = makeUniqueNoThrow<DetailsActivity>(renderer, mappedInput, bookInfo(path, title, author));
+  }
+  if (!details) {
+    LOG_ERR("LIB", "OOM: book info");
+    if (reopenIndex && !index.open(library::libraryIndexPath())) LOG_ERR("LIB", "cannot reopen library index");
+    requestUpdate();
+    return;
+  }
+  startActivityForResult(std::move(details), [this, path, reopenIndex](const ActivityResult& result) {
+    swallowHeldReleases();
+    if (!result.isCancelled) {
+      openBookByPath(path);
+      return;
+    }
+    if (reopenIndex && !index.open(library::libraryIndexPath())) LOG_ERR("LIB", "cannot reopen library index");
+  });
+}
+
+// Rows from the recents list moved or left.
+void LibraryListActivity::recentsChanged() {
+  resolvePinned();
+  closeRouting();
+  auto& nav = activeNav();
+  nav.selected = std::min(nav.selected, listCount());
+  nav.followOnBuild = true;
 }
 
 #if FREEINK_CAP_TOUCH
@@ -420,18 +479,7 @@ void LibraryListActivity::promptRemoveRecentBook(const std::string& path, const 
   startActivityForResult(std::move(confirmation), [this, path, reopenIndex](const ActivityResult& result) {
     swallowHeldReleases();
     if (reopenIndex && !index.open(library::libraryIndexPath())) LOG_ERR("LIB", "cannot reopen library index");
-    if (!result.isCancelled && RECENT_BOOKS.removeByPath(path)) {
-      resolvePinned();
-      closeRouting();
-      auto& nav = activeNav();
-      const int count = listCount();
-      if (count == 0) {
-        nav.selected = 0;
-      } else if (nav.selected > count) {
-        nav.selected = count;
-      }
-      nav.followOnBuild = true;
-    }
+    if (!result.isCancelled && RECENT_BOOKS.removeByPath(path)) recentsChanged();
   });
 }
 

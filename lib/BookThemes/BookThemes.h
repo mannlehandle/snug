@@ -44,12 +44,16 @@ class Collector {
   void blurbText(const char* text, size_t len);
   void endBlurb();
 
+  // Also copies the blurb here as it arrives, as far as MAX_KEPT_BLURB bytes.
+  void keepBlurb(std::string& out) { keptBlurb = &out; }
+
   // Call once, after the last piece. Leaves fileSize for the caller.
   BookTerms finish() const;
 
  private:
   static constexpr size_t MAX_TAG_BYTES = 48;
   static constexpr size_t MAX_WORD_BYTES = 16;
+  static constexpr size_t MAX_KEPT_BLURB = 6144;
 
   void endTag();
   void addTag(std::string_view tag);
@@ -60,6 +64,7 @@ class Collector {
   uint8_t tagCount = 0;
   uint8_t blurbCount = 0;
   std::string tag;
+  std::string* keptBlurb = nullptr;
   char word[MAX_WORD_BYTES];
   uint8_t wordLen = 0;
   bool inMarkup = false;

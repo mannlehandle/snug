@@ -41,6 +41,9 @@ class RecentBooksStore : public PersistableStore<RecentBooksStore> {
   // Persistence is best-effort: a failed save is logged, not reflected in the return.
   bool removeByPath(const std::string& path);
 
+  // Puts a finished book behind the ones still being read.
+  void moveToEnd(const std::string& path);
+
   // Repoint an entry's path (and coverBmpPath, if it lived under the old cache dir) after the
   // backing file and cache dir were moved on disk. No-op if no entry matches oldPath.
   // Persists on success. Keeps the entry's list position (does not reorder).

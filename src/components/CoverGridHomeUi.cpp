@@ -80,12 +80,15 @@ void CoverGridHomeUi::noteThumbHeights(const int firstHeight, const int otherHei
 void CoverGridHomeUi::onAction(const fui::ActionEvent& event, void* user) {
   auto& self = *static_cast<CoverGridHomeUi*>(user);
   self.pending = event.value;
+  self.pendingHeld = event.longPress;
   self.app.clearTapFlash();
 }
 
-int CoverGridHomeUi::selectedAction(const MappedInputManager& input) {
+int CoverGridHomeUi::selectedAction(const MappedInputManager& input, bool& held) {
   pending = -1;
-  const auto touch = routeTouch(input);
+  pendingHeld = false;
+  const auto touch = routeTouch(input, true);
+  held = pendingHeld;
   return touch.snap.touchReleased ? pending : -1;
 }
 
@@ -242,6 +245,7 @@ void CoverGridHomeUi::drawCurrent(UiScreen& screen, fui::Rect rect, const int co
     return static_cast<CoverGridHomeUi*>(user)->paintFramedCover(target, cover, 0);
   };
   fui::bookCard(screen.frame(), rect, card);
+  screen.frame().hit(rect, SELECT, 0, fui::InputLongPress);
 
   if (selected == 0 && !BoardConfig::hasTouch()) {
     // Button boards only: a vertical accent bar left of the card, cover-height
@@ -274,7 +278,7 @@ void CoverGridHomeUi::drawGrid(UiScreen& screen) {
   grid.columns = GRID_COLUMNS;
   grid.columnLayout = fui::CoverGridColumnLayout::SpaceBetween;
   grid.action = SELECT;
-  grid.inputMask = fui::InputTouch;
+  grid.inputMask = fui::InputTouch | fui::InputLongPress;
   grid.selectedIndex = selected > 0 && selected < static_cast<int>(books->size()) ? selected - 1 : -1;
   // Same thick cover ring as the featured card; the dithered Cell background
   // was easy to miss behind a dark cover.

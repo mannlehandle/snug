@@ -16,7 +16,7 @@ struct DetailsSpec {
   std::string author;    // hero line under the title
   std::string source;    // hero line under the author (e.g. repository)
   std::string metadata;  // short facts (version, status, ...)
-  // Portrait cover slot: draws the image at coverPath, or the home screen's
+  // Portrait cover slot: draws the image at coverPath (a BMP at its own size), or the home screen's
   // placeholder when empty. The caller owns (and deletes) the file.
   bool showCover = false;
   std::string coverPath;
@@ -50,6 +50,8 @@ class DetailsActivity final : public Activity, private UiAppHost {
   void buildScreen(UiScreen& screen);
   bool needsLayout() const;
   void layoutDescription();
+  void measureCover();
+  void drawCover();
   void confirm();
   void cancel();
   void openMore();
@@ -59,6 +61,8 @@ class DetailsActivity final : public Activity, private UiAppHost {
   // top of publicationPage(). buildScreen() refills it.
   freeink::ui::PublicationPageProps pageProps{};
   // Description area the layout reserved, recorded by paintDescription.
+  bool coverIsBmp = false;
+  freeink::ui::Size bmpSize{};    // of a BMP cover, so its frame fits it
   freeink::ui::Rect coverRect{};  // recorded by paintCover; decoded in render()
   freeink::ui::Rect descriptionRect{};
   freeink::ui::Rect laidOutRect{};

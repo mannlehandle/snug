@@ -1,8 +1,11 @@
 #include "DetailsActivity.h"
 
+#include <Bitmap.h>
 #include <Epub/converters/ImageDecoderFactory.h>
 #include <FontCacheManager.h>
+#include <FsHelpers.h>
 #include <GfxRenderer.h>
+#include <HalStorage.h>
 #include <I18n.h>
 #include <Logging.h>
 #include <Memory.h>
@@ -36,11 +39,44 @@ void DetailsActivity::onEnter() {
   ActivityResult cancelled;
   cancelled.isCancelled = true;
   setResult(std::move(cancelled));
+  measureCover();
   resetUi();
   app.on(ACTION_PRIMARY, &DetailsActivity::onPrimaryEvent, this);
   app.on(ACTION_MORE, &DetailsActivity::onMoreEvent, this);
   app.setScreen(&DetailsActivity::detailsScreen, this);
   requestUpdate();
+}
+
+void DetailsActivity::measureCover() {
+  coverIsBmp = FsHelpers::checkFileExtension(spec.coverPath, ".bmp");
+  if (!coverIsBmp) return;
+  HalFile file;
+  if (Storage.openFileForRead("DETAILS", spec.coverPath, file)) {
+    Bitmap bitmap(file);
+    if (bitmap.parseHeaders() == BmpReaderError::Ok) {
+      bmpSize = {static_cast<int16_t>(renderer.bitmapWidth(bitmap)),
+                 static_cast<int16_t>(renderer.bitmapHeight(bitmap))};
+    }
+  }
+  if (bmpSize.width <= 0 || bmpSize.height <= 0) spec.coverPath.clear();
+}
+
+void DetailsActivity::drawCover() {
+  if (coverIsBmp) {
+    HalFile file;
+    if (!Storage.openFileForRead("DETAILS", spec.coverPath, file)) return;
+    Bitmap bitmap(file);
+    if (bitmap.parseHeaders() != BmpReaderError::Ok) return;
+    BaseTheme::drawCoverThumbFill(renderer, bitmap, Rect{coverRect.x, coverRect.y, coverRect.width, coverRect.height});
+    return;
+  }
+  ImageToFramebufferDecoder* decoder = ImageDecoderFactory::getDecoder(spec.coverPath);
+  if (!decoder) return;
+  // The decoder writes panel pixels: decode at the cover box's physical size.
+  RenderConfig cfg{coverRect.x, coverRect.y, coverRect.width, coverRect.height};
+  renderer.physicalRect(cfg.x, cfg.y, cfg.maxWidth, cfg.maxHeight);
+  [[maybe_unused]] const GfxRenderer::PhysicalScope physical(renderer);
+  decoder->decodeToFramebuffer(spec.coverPath, renderer, cfg);
 }
 
 bool DetailsActivity::needsLayout() const {
@@ -168,6 +204,7 @@ void DetailsActivity::buildScreen(UiScreen& screen) {
     // Component default hero height, sized for the cover.
     props.book.coverPainter = &DetailsActivity::paintCover;
     props.book.coverPainterUserData = this;
+    if (bmpSize.width > 0) props.book.coverSize = bmpSize;
   } else {
     props.book.coverSize = fui::Size{0, 0};  // text-only hero
     props.book.titleLines = 2;
@@ -222,15 +259,7 @@ void DetailsActivity::render(RenderLock&&) {
   // page out and repaints, so skip showing a frame with an empty body.
   if (needsLayout()) return;
 
-  if (coverRect.width > 0 && coverRect.height > 0) {
-    if (ImageToFramebufferDecoder* decoder = ImageDecoderFactory::getDecoder(spec.coverPath)) {
-      // The decoder writes panel pixels: decode at the cover box's physical size.
-      RenderConfig cfg{coverRect.x, coverRect.y, coverRect.width, coverRect.height};
-      renderer.physicalRect(cfg.x, cfg.y, cfg.maxWidth, cfg.maxHeight);
-      [[maybe_unused]] const GfxRenderer::PhysicalScope physical(renderer);
-      decoder->decodeToFramebuffer(spec.coverPath, renderer, cfg);
-    }
-  }
+  if (coverRect.width > 0 && coverRect.height > 0) drawCover();
 
   if (!pages.empty()) {
     const int fontId = SETTINGS.getReaderFontId();

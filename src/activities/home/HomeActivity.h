@@ -6,6 +6,7 @@
 #include "RecentBooksStore.h"
 #include "activities/Activity.h"
 #include "components/CoverGridHomeUi.h"
+#include "components/OptionPopup.h"
 #include "util/BookThemeIndex.h"
 #include "util/ButtonNavigator.h"
 
@@ -28,6 +29,7 @@ class HomeActivity final : public Activity {
     return hasOpdsServers ? HomeMenuItem::OPDS_BROWSER : HomeMenuItem::NONE;
   }
   bool hasContinueReading = false;
+  OptionPopup optionPopup;
   // Bedside shows the reading list: one more item, after the menu, opens it.
   bool showsUpNext = false;
   // Learns what the books are about while "You might like" is on screen.
@@ -79,6 +81,9 @@ class HomeActivity final : public Activity {
     return HomeMenuItem::NONE;
   }
   void onRecentBookSelected(const std::string& path);
+  // The menu for holding a book: reading list, read or unread, and its details.
+  void showBookOptions(int index);
+  void showBookInfo(const RecentBook& book);
   void onFileBrowserOpen();
   void onLibraryOpen();
   void onSettingsOpen();

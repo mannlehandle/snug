@@ -260,6 +260,14 @@ void Collector::addTag(std::string_view name) {
 }
 
 void Collector::blurbText(const char* text, const size_t len) {
+  if (keptBlurb) {
+    // Pieces hold whole characters, so stopping between two never splits one.
+    if (keptBlurb->size() + len <= MAX_KEPT_BLURB) {
+      keptBlurb->append(text, len);
+    } else {
+      keptBlurb = nullptr;
+    }
+  }
   for (size_t i = 0; i < len; ++i) {
     const char c = lower(text[i]);
     if (inMarkup) {  // blurbs are often escaped HTML

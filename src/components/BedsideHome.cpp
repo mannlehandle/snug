@@ -127,7 +127,7 @@ void CoverGridHomeUi::drawBedsideRow(UiScreen& screen, const fui::Rect rect, con
   const int count = std::min<int>(books->size(), maxBooks());
   for (int i = 1; i < count; ++i) {
     const auto slot = slotAt(i - 1);
-    screen.frame().hit(grow(slot, ROW_GAP / 2), SELECT, i, fui::InputTouch);
+    screen.frame().hit(grow(slot, ROW_GAP / 2), SELECT, i, fui::InputTouch | fui::InputLongPress);
     drawBedsideCover(slot, i, true);
   }
   if (rowOpensList && count < maxBooks()) {
@@ -160,7 +160,7 @@ fui::Rect CoverGridHomeUi::drawBedsideCover(fui::Rect slot, const size_t index, 
 }
 
 void CoverGridHomeUi::drawBedsideCurrent(UiScreen& screen, const fui::Rect area, const fui::Rect slot) {
-  screen.frame().hit(area, SELECT, 0, fui::InputTouch);
+  screen.frame().hit(area, SELECT, 0, fui::InputTouch | fui::InputLongPress);
   const fui::Rect cover = drawBedsideCover(slot, 0, false);
 
   const auto& book = books->front();
