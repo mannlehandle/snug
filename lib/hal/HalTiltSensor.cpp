@@ -9,6 +9,10 @@
 
 HalTiltSensor halTiltSensor;  // Singleton instance
 
+// Boards with a QMI8658; the rest leave the tap code out.
+#define HAL_BACK_TAP (FREEINK_DEVICE_X3 || FREEINK_DEVICE_X4CLASSIC || FREEINK_DEVICE_PICCO || FREEINK_DEVICE_WS397)
+
+#if HAL_BACK_TAP
 namespace {
 // QMI8658 registers (datasheet sections 5 and 8). Imu covers the rest of the chip.
 constexpr uint8_t REG_WHO_AM_I = 0x00;
@@ -82,6 +86,7 @@ bool runCommand(const uint8_t address, const uint8_t command) {
   return waitForCommand(address, false) && done;
 }
 }  // namespace
+#endif
 
 bool HalTiltSensor::readGyro(float& gx, float& gy, float& gz) const {
   Imu::Sample sample;
@@ -110,7 +115,9 @@ void HalTiltSensor::begin() {
   }
   _initMs = millis();
   _lastPollMs = millis();
+#if HAL_BACK_TAP
   findTapSensor();
+#endif
   LOG_INF("GYR", "SDK IMU initialized");
 }
 
@@ -148,6 +155,7 @@ bool HalTiltSensor::deepSleep() {
   return true;
 }
 
+#if HAL_BACK_TAP
 void HalTiltSensor::findTapSensor() {
   const auto& sensors = BoardConfig::ACTIVE.sensors;
   if (sensors.imuType != BoardConfig::ImuType::Qmi8658) return;
@@ -168,10 +176,22 @@ bool HalTiltSensor::startTapSampling(const bool withTilt) {
                   writeRegister(_tapAddr, REG_CTRL8, CTRL8_POLL_COMMANDS) && runCommand(_tapAddr, COMMAND_RESET_FIFO) &&
                   writeRegister(_tapAddr, REG_FIFO_CTRL, FIFO_STREAM_128) &&
                   writeRegister(_tapAddr, REG_CTRL7, withTilt ? CTRL7_BOTH : CTRL7_ACCELEROMETER);
-  if (!ok) LOG_ERR("TAP", "Back tap setup failed");
+  if (!ok) {
+    LOG_ERR("TAP", "Back tap setup failed");
+    stopTapSampling(withTilt);
+  }
+  _wakeMs = millis();  // the gyroscope settles again
   _tapWithTilt = withTilt;
   _tapDetector.reset();
   return ok;
+}
+
+// Leaves the chip as Imu set it up, apart from the accelerometer's range, which tilt doesn't use.
+void HalTiltSensor::stopTapSampling(const bool withTilt) {
+  writeRegister(_tapAddr, REG_FIFO_CTRL, FIFO_OFF);
+  writeRegister(_tapAddr, REG_CTRL7, withTilt ? CTRL7_BOTH : 0);
+  _wakeMs = millis();
+  _tapSampling = false;
 }
 
 void HalTiltSensor::pollTaps(const bool listening, const bool inputActive) {
@@ -199,7 +219,10 @@ void HalTiltSensor::pollTaps(const bool listening, const bool inputActive) {
   uint8_t data[FIFO_CHUNK];
   while (remaining > 0) {
     const size_t length = std::min(remaining, sizeof(data));
-    if (!readRegisters(_tapAddr, REG_FIFO_DATA, data, length)) break;
+    if (!readRegisters(_tapAddr, REG_FIFO_DATA, data, length)) {
+      _tapSampling = false;  // the queue may be out of step
+      return;
+    }
     remaining -= length;
     if (ignore) continue;
     for (size_t i = 0; i + 6 <= length; i += sampleSize) {
@@ -211,8 +234,10 @@ void HalTiltSensor::pollTaps(const bool listening, const bool inputActive) {
       LOG_INF("TAP", "Back tapped twice");
     }
   }
-  writeRegister(_tapAddr, REG_FIFO_CTRL, FIFO_STREAM_128);  // ends the read and resumes the queue
+  // Ends the read and resumes the queue.
+  if (!writeRegister(_tapAddr, REG_FIFO_CTRL, FIFO_STREAM_128)) _tapSampling = false;
 }
+#endif
 
 void HalTiltSensor::update(const uint8_t mode, const uint8_t orientation, const bool inReader, const uint8_t backTap,
                            const bool inputActive) {
@@ -232,6 +257,7 @@ void HalTiltSensor::update(const uint8_t mode, const uint8_t orientation, const 
   }
   if (!_isAwake) return;
 
+#if HAL_BACK_TAP
   if (taps) {
     if (_tapSensitivity != backTap) _tapDetector.setSensitivity(backTap);
     _tapSensitivity = backTap;
@@ -242,10 +268,9 @@ void HalTiltSensor::update(const uint8_t mode, const uint8_t orientation, const 
       _tapPollMs = millis();
     }
   } else if (_tapSampling) {
-    writeRegister(_tapAddr, REG_FIFO_CTRL, FIFO_OFF);
-    writeRegister(_tapAddr, REG_CTRL7, CTRL7_BOTH);
-    _tapSampling = false;
+    stopTapSampling(tilt);
   }
+#endif
 
   // Skip the gyroscope, and its I2C traffic, outside the reader
   if (tilt && inReader) updateTilt(mode, orientation);

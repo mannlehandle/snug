@@ -91,6 +91,7 @@ bool MappedInputManager::wasLongPressed(Button b, unsigned long) const { return 
 struct {
   bool wasTiltedForward() const { return false; }
   bool wasTiltedBack() const { return false; }
+  bool wasBackTapped() const { return false; }
 } halTiltSensor;
 constexpr unsigned long SKIP_HOLD_MS = 700;
 """ + detect_turn + r"""

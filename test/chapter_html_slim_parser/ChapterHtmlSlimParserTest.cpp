@@ -2769,6 +2769,45 @@ TEST_F(ChapterInlineSizeTest, LetterSpacingFollowsBlocksAndSpans) {
   EXPECT_GE(block.wordXpos(2), block.wordXpos(1) + width);
 }
 
+TEST_F(ChapterInlineSizeTest, LetterSpacingBetweenIdeographsStaysInsideItsSpan) {
+  renderer.fontSizePixels[NOTOSANS_14_FONT_ID] = 40.0f;
+  open("p", nullptr);
+  text("\u6b63");
+  open("span", "letter-spacing: 6px");
+  text("\u7b2c\u4e00");
+  close("span");
+  text("\u6587\u6b63");
+  close("p");
+  const auto lines = elementsWithTag(TAG_PageLine);
+  ASSERT_EQ(lines.size(), 1u);
+  const auto& block = *static_cast<const PageLine*>(lines[0])->getBlock();
+  ASSERT_EQ(block.wordCount(), 5u);
+  const auto step = [&](const uint16_t i) { return block.wordXpos(i + 1) - block.wordXpos(i); };
+  EXPECT_GT(step(1), step(0));
+  EXPECT_EQ(step(3), step(0));
+}
+
+TEST_F(ChapterInlineSizeTest, LetterSpacingWidensGapsOnReorderedLines) {
+  renderer.fontSizePixels[NOTOSANS_14_FONT_ID] = 40.0f;
+  const auto width = [&](const char* style) {
+    open("p", style);
+    text("one two \u05d0\u05d1 \u05d2\u05d3 end");
+    close("p");
+    const auto lines = elementsWithTag(TAG_PageLine);
+    const auto& block = *static_cast<const PageLine*>(lines.back())->getBlock();
+    EXPECT_EQ(block.wordCount(), 5u);
+    return block.wordXpos(4) - block.wordXpos(0);
+  };
+  const int plain = width("text-align: left");
+  const int spaced = width("text-align: left; letter-spacing: 0.1em");  // 4 px
+  int letters = 0;
+  for (const char* part : {"end", "one", "\u05d0\u05d1", "\u05d2\u05d3"}) {
+    letters += renderer.getTextAdvanceX(NOTOSANS_14_FONT_ID, part, EpdFontFamily::REGULAR, 4) -
+               renderer.getTextAdvanceX(NOTOSANS_14_FONT_ID, part, EpdFontFamily::REGULAR, 0);
+  }
+  EXPECT_EQ(spaced - plain, letters + 4 * 2 * 4);
+}
+
 TEST_F(ChapterInlineSizeTest, NestedRemResetKeepsItsFontInsideSizedParagraph) {
   open("p", nullptr);
   open("span", "font-size: 0.8em");

@@ -69,7 +69,7 @@ class ParsedText {
   int wordFontId(size_t wordIndex, int blockFontId) const;
   // Extra pixels between the word's letters: the reader's setting plus the book's letter-spacing.
   int8_t wordSpacingPx(const GfxRenderer& renderer, size_t wordIndex, int blockFontId) const;
-  int gapSpacingPx(const GfxRenderer& renderer, size_t wordIndex, int blockFontId) const;
+  int gapSpacingPx(const GfxRenderer& renderer, size_t firstWord, size_t secondWord, int blockFontId) const;
   int8_t letterSpacingPx(const GfxRenderer& renderer, int fontId, int8_t hundredthsOfEm) const;
   struct LinkTarget {
     std::string href;

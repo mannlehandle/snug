@@ -18,8 +18,7 @@ class Reader {
     const auto raw = [&](const float g) {
       return static_cast<int16_t>(std::lround(std::fmin(std::fmax((g + noise(random)) * ONE_G, -32768.0f), 32767.0f)));
     };
-    // Held at 45 degrees.
-    doubleTaps += detector.feed(raw(x), raw(y + 0.7f), raw(z + 0.7f)) ? 1 : 0;
+    doubleTaps += detector.feed(raw(x), raw(y + std::sin(angle)), raw(z + std::cos(angle))) ? 1 : 0;
   }
   void rest(const int ms) {
     for (int t = 0; t < ms; t += 4) sample(0, 0, 0);
@@ -40,13 +39,14 @@ class Reader {
 
   BackTapDetector detector;
   std::mt19937 random{1};
+  float angle = 0.8f;  // radians from lying flat
   int doubleTaps = 0;
 };
 }  // namespace
 
 TEST(BackTap, DoubleTapCountsOnceFromEitherSideOfTheBoard) {
   for (const float g : {0.8f, -0.8f, 2.5f}) {
-    for (const int gap : {130, 200, 350, 450}) {
+    for (const int gap : {130, 200, 300, 400}) {
       Reader reader;
       reader.rest(300);
       reader.tapTwice(g, gap);
@@ -90,6 +90,33 @@ TEST(BackTap, WalkingAndShakingDoNothing) {
   }
   for (int t = 0; t < 5000; t += 4) reader.sample(0, 0, 0.9f * std::sin(t * 0.05f));
   EXPECT_EQ(reader.doubleTaps, 0);
+}
+
+TEST(BackTap, PuttingTheReaderDownDoesNothing) {
+  // One edge lands, then the other drops flat.
+  for (const float tilt : {0.15f, 0.3f, 0.6f}) {
+    Reader reader;
+    reader.angle = tilt;
+    reader.rest(300);
+    reader.knock(0.8f);
+    reader.rest(150);
+    reader.angle = 0;
+    reader.knock(0.8f);
+    reader.rest(500);
+    EXPECT_EQ(reader.doubleTaps, 0) << tilt;
+  }
+}
+
+TEST(BackTap, FootstepsDoNothing) {
+  for (const int stepMs : {450, 500, 600}) {
+    Reader reader;
+    for (int t = 0; t < 20000; t += 4) {
+      const float sway = 0.2f * std::sin(t * 6.283f / stepMs);
+      const float impact = 0.6f * std::exp(-(t % stepMs) / 15.0f);
+      reader.sample(sway * 0.5f, sway, sway + impact);
+    }
+    EXPECT_EQ(reader.doubleTaps, 0) << stepMs;
+  }
 }
 
 TEST(BackTap, SensitivitySetsHowHardTheKnockMustBe) {

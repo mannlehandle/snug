@@ -60,6 +60,7 @@ class HalTiltSensor {
 
   void findTapSensor();
   bool startTapSampling(bool withTilt);
+  void stopTapSampling(bool withTilt);
   void pollTaps(bool listening, bool inputActive);
   void updateTilt(uint8_t mode, uint8_t orientation);
 

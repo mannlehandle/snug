@@ -308,7 +308,7 @@ Settings are grouped into **System**, **Display**, **Reader**, **Controls**, **L
 
 - **Reader Paragraph Alignment**: Set the alignment of paragraphs; options are "Justified" (default), "Left", "Center", or "Right".
 
-- **Embedded Style**: Whether to use the EPUB file's embedded HTML and CSS stylisation and formatting; options are "ON" or "OFF".
+- **Embedded Style**: Whether to use the EPUB file's embedded HTML and CSS stylisation and formatting; options are "ON" or "OFF". When on, text also follows the book's letter spacing, added to your own **Character Spacing**.
 
 - **Publisher Fonts**: On devices with external RAM, open **Text Settings → Style** to choose how fonts embedded in an EPUB are used. **Embedded Style** must be on, and the book must contain supported font files.
   - **Off**: Use your selected reading font instead of the book's embedded fonts.
@@ -754,13 +754,13 @@ On readers with a gyroscope, such as the **Xteink X3**, **X4 Classic**, and **Pi
 
 ### Double-Tap the Back
 
-On the **Xteink X3**, **X4 Classic**, and **Picco**, two quick taps on the back of the reader turn to the next page. Switch it on with **Double-Tap the Back** in the Controls settings, and choose how hard you need to tap:
+On readers with a suitable motion sensor, such as the **Xteink X3**, **X4 Classic**, and **Picco**, two quick taps on the back of the reader turn to the next page. Switch it on with **Double-Tap the Back** in the Controls settings, and choose how hard you need to tap:
 
 - **Gentle**: light taps are enough. Choose this if pages don't turn when you tap.
 - **Normal**: a good place to start.
 - **Firm**: only a solid knock counts. Choose this if pages turn by themselves.
 
-It keeps working while the touchscreen is switched off, so you can rest your fingers on the page. Taps are ignored for a moment after you press a button or touch the screen. The setting doesn't appear on readers without a suitable motion sensor, such as the Eego A4.
+It keeps working while the touchscreen is switched off, so you can rest your fingers on the page. Taps are ignored for a moment after you press a button or touch the screen. The setting doesn't appear on other readers, such as the EEGO A4.
 
 ### Links and footnotes
 

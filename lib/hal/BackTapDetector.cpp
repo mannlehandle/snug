@@ -9,8 +9,10 @@ constexpr int32_t ONE_G = 8192;
 constexpr uint16_t STILL_BEFORE = 15;
 constexpr uint16_t KNOCK_LENGTH = 20;
 constexpr uint16_t STILL_AFTER = 5;
-constexpr uint16_t SECOND_TAP_WITHIN = 125;
+constexpr uint16_t SECOND_TAP_WITHIN = 110;
+constexpr uint16_t SETTLING_TIME = 15;
 constexpr uint16_t STILL_TO_RESTART = 40;
+constexpr int32_t SAME_ANGLE = ONE_G * 8 / 100;  // about 5 degrees
 }  // namespace
 
 void BackTapDetector::setSensitivity(const uint8_t sensitivity) {
@@ -32,6 +34,8 @@ bool BackTapDetector::feed(const int16_t x, const int16_t y, const int16_t z) {
     for (int axis = 0; axis < 3; ++axis) average_[axis] = sample[axis] * 16;
     primed_ = true;
   }
+  int32_t before[3];
+  std::copy(average_, average_ + 3, before);
   int32_t push[3];
   int32_t strongest = 0;
   for (int axis = 0; axis < 3; ++axis) {
@@ -45,7 +49,10 @@ bool BackTapDetector::feed(const int16_t x, const int16_t y, const int16_t z) {
 
   const auto startKnock = [&](const bool second) {
     secondTap_ = second;
-    if (!second) sinceFirstTap_ = 0;
+    if (!second) {
+      sinceFirstTap_ = 0;
+      std::copy(before, before + 3, angle_);
+    }
     sinceKnock_ = 0;
     std::copy(push, push + 3, peak_);
     state_ = State::Knock;
@@ -67,8 +74,8 @@ bool BackTapDetector::feed(const int16_t x, const int16_t y, const int16_t z) {
       if (still_ < STILL_AFTER || peak_[2] < std::max(peak_[0], peak_[1])) {
         state_ = State::Busy;
       } else if (secondTap_) {
-        state_ = State::Busy;
-        return true;
+        sinceKnock_ = 0;
+        state_ = State::Settling;
       } else {
         state_ = State::Waiting;
       }
@@ -80,6 +87,18 @@ bool BackTapDetector::feed(const int16_t x, const int16_t y, const int16_t z) {
         state_ = State::Idle;
       }
       break;
+    case State::Settling: {
+      if (still_ == 0) {
+        state_ = State::Busy;
+        break;
+      }
+      if (++sinceKnock_ < SETTLING_TIME) break;
+      state_ = State::Busy;
+      for (int axis = 0; axis < 3; ++axis) {
+        if (std::abs(average_[axis] - angle_[axis]) / 16 > SAME_ANGLE) return false;
+      }
+      return true;
+    }
     case State::Busy:
       if (still_ >= STILL_TO_RESTART) state_ = State::Idle;
       break;
