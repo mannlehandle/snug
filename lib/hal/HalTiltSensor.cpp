@@ -37,7 +37,7 @@ constexpr uint8_t REG_FIFO_COUNT = 0x15;
 constexpr uint8_t REG_FIFO_DATA = 0x17;
 constexpr uint8_t REG_STATUS_INT = 0x2D;
 constexpr uint8_t STATUS_COMMAND_DONE = 0x80;
-constexpr unsigned long COMMAND_TIMEOUT_MS = 5;
+constexpr unsigned long COMMAND_TIMEOUT_MS = 20;
 constexpr size_t FIFO_CHUNK = 120;  // whole samples, within Wire's 128-byte buffer
 
 TwoWire& sensorWire() {
@@ -182,6 +182,7 @@ bool HalTiltSensor::startTapSampling(const bool withTilt) {
   }
   _wakeMs = millis();  // the gyroscope settles again
   _tapWithTilt = withTilt;
+  _tapDataMs = millis();
   _tapDetector.reset();
   return ok;
 }
@@ -202,18 +203,25 @@ void HalTiltSensor::pollTaps(const bool listening, const bool inputActive) {
   }
   if (!listening || now - _tapPollMs < TAP_POLL_INTERVAL_MS) return;
   _tapPollMs = now;
-
   uint8_t count[2];
-  if (!readRegisters(_tapAddr, REG_FIFO_COUNT, count, sizeof(count))) return;
+  const bool counted = readRegisters(_tapAddr, REG_FIFO_COUNT, count, sizeof(count));
   const size_t sampleSize = _tapWithTilt ? 12 : 6;  // acceleration, then rotation when tilt is on
-  size_t remaining = 2 * (((count[1] & 0x03) << 8) | count[0]);
+  size_t remaining = counted ? 2 * (((count[1] & 0x03) << 8) | count[0]) : 0;
   remaining -= remaining % sampleSize;
-  if (remaining == 0) return;
+  if (remaining == 0) {
+    // A running chip has new samples by now.
+    if (now - _tapDataMs > TAP_SILENCE_MS) {
+      LOG_ERR("TAP", "No samples, restarting");
+      _tapSampling = false;
+    }
+    return;
+  }
   // Without the command the data registers read as zeros, so start over.
   if (!runCommand(_tapAddr, COMMAND_READ_FIFO)) {
     _tapSampling = false;
     return;
   }
+  _tapDataMs = now;
   const bool ignore = static_cast<long>(_tapIgnoreUntilMs - now) > 0;
   if (ignore) _tapDetector.reset();
   uint8_t data[FIFO_CHUNK];
@@ -261,6 +269,9 @@ void HalTiltSensor::update(const uint8_t mode, const uint8_t orientation, const 
   if (taps) {
     if (_tapSensitivity != backTap) _tapDetector.setSensitivity(backTap);
     _tapSensitivity = backTap;
+    // Start afresh with each book: the queue has overflowed since the last one.
+    if (inReader && !_tapListening) _tapSampling = false;
+    _tapListening = inReader;
     if (_tapSampling && _tapWithTilt == tilt) {
       pollTaps(inReader, inputActive);
     } else if (_tapSampling || millis() - _tapPollMs >= TAP_RETRY_MS) {

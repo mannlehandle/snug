@@ -26,7 +26,7 @@ class Reader {
   // A push of `g` that rings out within about 40 ms.
   void knock(const float g, const bool side = false) {
     for (int t = 0; t < 48; t += 4) {
-      const float push = g * std::exp(-t / 10.0f) * std::cos(t * 0.35f);
+      const float push = g * std::exp(-t / ringMs) * std::cos(t * 0.35f);
       sample(side ? push : push * 0.2f, push * 0.1f, side ? push * 0.2f : push);
     }
   }
@@ -39,6 +39,7 @@ class Reader {
 
   BackTapDetector detector;
   std::mt19937 random{1};
+  float ringMs = 10.0f;
   float angle = 0.8f;  // radians from lying flat
   int doubleTaps = 0;
 };
@@ -46,13 +47,24 @@ class Reader {
 
 TEST(BackTap, DoubleTapCountsOnceFromEitherSideOfTheBoard) {
   for (const float g : {0.8f, -0.8f, 2.5f}) {
-    for (const int gap : {130, 200, 300, 400}) {
+    for (const int gap : {90, 110, 130, 200, 300, 400}) {
       Reader reader;
       reader.rest(300);
       reader.tapTwice(g, gap);
       EXPECT_EQ(reader.doubleTaps, 1) << g << " g, " << gap << " ms apart";
     }
   }
+}
+
+TEST(BackTap, LongRingingIsStillOneTap) {
+  Reader reader;
+  reader.ringMs = 22.0f;
+  reader.rest(300);
+  reader.knock(0.8f);
+  reader.rest(600);
+  EXPECT_EQ(reader.doubleTaps, 0);
+  reader.tapTwice(0.8f, 180);
+  EXPECT_EQ(reader.doubleTaps, 1);
 }
 
 TEST(BackTap, EveryDoubleTapInARowTurnsAPage) {
@@ -126,9 +138,9 @@ TEST(BackTap, SensitivitySetsHowHardTheKnockMustBe) {
     reader.tapTwice(g);
     return reader.doubleTaps;
   };
-  EXPECT_EQ(taps(BackTapDetector::GENTLE, 0.3f), 1);
-  EXPECT_EQ(taps(BackTapDetector::NORMAL, 0.3f), 0);
-  EXPECT_EQ(taps(BackTapDetector::NORMAL, 0.55f), 1);
-  EXPECT_EQ(taps(BackTapDetector::FIRM, 0.55f), 0);
-  EXPECT_EQ(taps(BackTapDetector::FIRM, 1.0f), 1);
+  EXPECT_EQ(taps(BackTapDetector::GENTLE, 0.18f), 1);
+  EXPECT_EQ(taps(BackTapDetector::NORMAL, 0.15f), 0);
+  EXPECT_EQ(taps(BackTapDetector::NORMAL, 0.3f), 1);
+  EXPECT_EQ(taps(BackTapDetector::FIRM, 0.3f), 0);
+  EXPECT_EQ(taps(BackTapDetector::FIRM, 0.6f), 1);
 }
