@@ -7,18 +7,19 @@ namespace {
 constexpr int32_t ONE_G = 8192;
 // In samples of 4 ms.
 constexpr uint16_t STILL_BEFORE = 15;
-constexpr uint16_t KNOCK_LENGTH = 20;
-constexpr uint16_t STILL_AFTER = 5;
+constexpr uint16_t STILL_AFTER = 3;
+constexpr uint16_t LONGEST_KNOCK = 35;
+constexpr uint16_t SHORTEST_GAP = 18;  // anything sooner is the first knock still ringing
 constexpr uint16_t SECOND_TAP_WITHIN = 110;
-constexpr uint16_t SETTLING_TIME = 15;
+constexpr uint16_t SETTLING_TIME = 20;
 constexpr uint16_t STILL_TO_RESTART = 40;
 constexpr int32_t SAME_ANGLE = ONE_G * 8 / 100;  // about 5 degrees
 }  // namespace
 
 void BackTapDetector::setSensitivity(const uint8_t sensitivity) {
-  const int32_t hundredthsOfG = sensitivity == GENTLE ? 20 : sensitivity == FIRM ? 70 : 35;
+  const int32_t hundredthsOfG = sensitivity == GENTLE ? 12 : sensitivity == FIRM ? 35 : 20;
   knockLimit_ = ONE_G * hundredthsOfG / 100;
-  stillLimit_ = std::max<int32_t>(ONE_G / 10, knockLimit_ / 3);
+  stillLimit_ = std::max<int32_t>(ONE_G * 8 / 100, knockLimit_ / 3);
   reset();
 }
 
@@ -70,8 +71,13 @@ bool BackTapDetector::feed(const int16_t x, const int16_t y, const int16_t z) {
       break;
     case State::Knock:
       for (int axis = 0; axis < 3; ++axis) peak_[axis] = std::max(peak_[axis], push[axis]);
-      if (++sinceKnock_ < KNOCK_LENGTH) break;
-      if (still_ < STILL_AFTER || peak_[2] < std::max(peak_[0], peak_[1])) {
+      ++sinceKnock_;
+      if (still_ < STILL_AFTER) {
+        if (sinceKnock_ > LONGEST_KNOCK) state_ = State::Busy;
+        break;
+      }
+      // Mostly through the case, not along it.
+      if (peak_[2] * 3 < std::max(peak_[0], peak_[1]) * 2) {
         state_ = State::Busy;
       } else if (secondTap_) {
         sinceKnock_ = 0;
@@ -82,13 +88,17 @@ bool BackTapDetector::feed(const int16_t x, const int16_t y, const int16_t z) {
       break;
     case State::Waiting:
       if (strongest >= knockLimit_) {
-        startKnock(true);
+        if (sinceFirstTap_ < SHORTEST_GAP) {
+          state_ = State::Knock;
+        } else {
+          startKnock(true);
+        }
       } else if (sinceFirstTap_ > SECOND_TAP_WITHIN) {
         state_ = State::Idle;
       }
       break;
     case State::Settling: {
-      if (still_ == 0) {
+      if (strongest >= knockLimit_ && sinceKnock_ >= SHORTEST_GAP) {
         state_ = State::Busy;
         break;
       }

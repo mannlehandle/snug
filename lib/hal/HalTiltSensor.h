@@ -45,7 +45,8 @@ class HalTiltSensor {
   // Double tap on the back (QMI8658 only). The chip queues half a second of
   // samples, so a busy main loop doesn't miss a knock.
   static constexpr unsigned long TAP_POLL_INTERVAL_MS = 30;
-  static constexpr unsigned long TAP_RETRY_MS = 1000;
+  static constexpr unsigned long TAP_RETRY_MS = 100;
+  static constexpr unsigned long TAP_SILENCE_MS = 300;
   static constexpr unsigned long TAP_IGNORE_AFTER_INPUT_MS = 300;  // a button press knocks the case too
   static constexpr unsigned long TAP_EVENT_LIFETIME_MS = 500;      // a tap nobody asked about is dropped
   BackTapDetector _tapDetector;
@@ -53,9 +54,11 @@ class HalTiltSensor {
   uint8_t _tapSensitivity = BackTapDetector::OFF;
   bool _tapSampling = false;
   bool _tapWithTilt = false;
+  bool _tapListening = false;
   bool _tapEvent = false;
   unsigned long _tapEventMs = 0;
   unsigned long _tapPollMs = 0;
+  unsigned long _tapDataMs = 0;  // when samples last arrived
   unsigned long _tapIgnoreUntilMs = 0;
 
   void findTapSensor();
