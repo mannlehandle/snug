@@ -219,7 +219,7 @@ class EpubReaderActivity final : public ReaderActivity {
   static constexpr uint32_t BUILD_ROOM_WAIT_MS = 5000;
   static constexpr uint32_t BUILD_ROOM_STEP_MS = 50;
   bool inputOverPage() const override {
-    return overlay != Overlay::None || welcomeBackPopup.isActive() || loadFailurePopup.isActive() ||
+    return overlay != Overlay::None || notePopup.isActive() || loadFailurePopup.isActive() ||
            ReaderActivity::inputOverPage();
   }
   // "Connecting Bluetooth…" or "Bluetooth failed" in place of the status bar title.
@@ -321,9 +321,17 @@ class EpubReaderActivity final : public ReaderActivity {
   // date unverified); OK exits, "Sync time" (when offered) verifies the
   // clock over Wi-Fi and reopens the book.
   OptionPopup loadFailurePopup;
-  // Shown before the first page of a book left alone for a week or more.
-  OptionPopup welcomeBackPopup;
+  // A note over the book: Welcome back after a week or more away, or Last orders.
+  OptionPopup notePopup;
   void offerRecap();
+  // Last orders: a forward turn out of the current chapter stops, says so, and then the reader sleeps.
+  static constexpr unsigned long LAST_ORDERS_SLEEP_MS = 30000;
+  bool lastOrders = false;
+  bool lastOrdersAnswered = false;  // lets the next turn leave the chapter
+  std::atomic<bool> lastOrdersDue{false};
+  unsigned long lastOrdersSleepAt = 0;  // 0 while its note is not up
+  bool atChapterEnd() const;
+  void callLastOrders();
   // Protection error captured by loadBook() for handleLoadFailure(); the
   // failed Epub itself does not outlive loadBook().
   std::string loadProtectionError;

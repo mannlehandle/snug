@@ -1461,6 +1461,11 @@ void loop() {
     enterDeepSleep();
     return;
   }
+  if (activityManager.takeSleepRequest()) {
+    activityManager.requestUpdateAndWait();  // some sleep screens keep the page
+    enterDeepSleep();
+    return;
+  }
   const bool powerDoubleClickEnabled =
       CrossPointSettings::hasPowerDoubleClick() && SETTINGS.doublePwrBtn != CrossPointSettings::IGNORE;
 

@@ -20,6 +20,7 @@ class EpubReaderMenuActivity final : public UiListActivity {
     BLUETOOTH,
     GO_TO_PERCENT,
     AUTO_PAGE_TURN,
+    LAST_ORDERS,
     ROTATE_SCREEN,
     BOOKMARKS,
     SAVE_CLIPPING,
@@ -44,7 +45,7 @@ class EpubReaderMenuActivity final : public UiListActivity {
   explicit EpubReaderMenuActivity(GfxRenderer& renderer, MappedInputManager& mappedInput, const std::string& title,
                                   const int currentPage, const int totalPages, const int bookProgressPercent,
                                   const uint8_t currentOrientation, const bool hasFootnotes, bool hasBookmarks,
-                                  bool hasClippings, MenuAction& selectedAction);
+                                  bool hasClippings, MenuAction& selectedAction, bool& lastOrders);
 
   void onEnter() override;
   void onExit() override;
@@ -77,6 +78,7 @@ class EpubReaderMenuActivity final : public UiListActivity {
   // Fixed menu layout
   std::vector<MenuItem> menuItems;
   MenuAction& selectedAction;
+  bool& lastOrders;
 
   OptionPopup optionPopup;
   std::string title = "Reader Menu";

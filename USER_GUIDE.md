@@ -818,6 +818,7 @@ Available options include:
 - **Create Clipping** – Select a range of text on the current page and save it as a highlighted clipping.
 - **View Clippings** – Open this book's saved clippings *(shown after the first clipping is saved)*.
 - **Reading Orientation** – Cycle through screen orientations without leaving the reader.
+- **Last orders at the chapter's end** – Turn this on to stop at the end of the chapter. When you turn the last page, choose **Goodnight** to sleep, **One more chapter** to carry on and stop at the end of the next one, or **Keep reading** to carry on without stopping. If you don't choose, the reader goes to sleep after half a minute. It switches itself off when you leave the book.
 - **Auto Turn (Pages Per Minute)** – Cycle through automatic page turn speed options for hands-free reading.
 - **Go to %** – Jump to a specific position in the book by percentage.
 - **Take screenshot** – Save a screenshot of the current page to the `screenshots/` folder.

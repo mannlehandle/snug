@@ -385,12 +385,41 @@ void EpubReaderActivity::offerRecap() {
   char message[96];
   snprintf(message, sizeof(message), tr(STR_WELCOME_BACK_DAYS), days);
   const char* options[] = {tr(STR_CARRY_ON), tr(STR_RECAP_PAGES)};
-  welcomeBackPopup.showMessage(
+  notePopup.showMessage(
       tr(STR_WELCOME_BACK), message, options, 2, 0,
       [this](const int index) {
         if (index == 1) pendingManualTurn = -RECAP_PAGES;
       },
       epub->getTitle().c_str());
+}
+
+bool EpubReaderActivity::atChapterEnd() const {
+  if (!section || currentSpineIndex >= epub->getSpineItemsCount()) return false;
+  const int chapter = section->getTocIndexForPage(section->currentPage);
+  if (section->currentPage + 1 < section->pageCount) {
+    return section->getTocIndexForPage(section->currentPage + 1) != chapter;
+  }
+  if (section->isBuilding()) return false;
+  // The book has its own ending.
+  return currentSpineIndex + 1 < epub->getSpineItemsCount() &&
+         epub->getTocIndexForSpineIndex(currentSpineIndex + 1) != chapter;
+}
+
+void EpubReaderActivity::callLastOrders() {
+  automaticPageTurnActive = false;
+  pendingManualTurn = 0;
+  lastOrdersSleepAt = millis() + LAST_ORDERS_SLEEP_MS;
+  const char* options[] = {tr(STR_GOODNIGHT), tr(STR_ONE_MORE_CHAPTER), tr(STR_KEEP_READING)};
+  notePopup.showMessage(tr(STR_LAST_ORDERS), tr(STR_LAST_ORDERS_MESSAGE), options, 3, 0, [this](const int index) {
+    lastOrders = index == 1;
+    if (index == 0) {
+      activityManager.requestSleep();
+      return;
+    }
+    lastOrdersAnswered = true;
+    pendingManualTurn = 1;
+  });
+  requestUpdate();
 }
 
 ChapterPosition EpubReaderActivity::chapterPosition() const {
@@ -431,7 +460,7 @@ void EpubReaderActivity::openReaderMenu() {
   startActivityForResult(std::make_unique<EpubReaderMenuActivity>(
                              renderer, mappedInput, epub->getTitle(), position.displayPage(), position.totalPages,
                              bookProgressPercent, SETTINGS.orientation, !currentPageFootnotes.empty(),
-                             !cachedBookmarks.empty(), CLIPPINGS.hasClippings(), selectedMenuAction),
+                             !cachedBookmarks.empty(), CLIPPINGS.hasClippings(), selectedMenuAction, lastOrders),
                          [this](const ActivityResult& result) {
                            const auto& menu = std::get<MenuResult>(result.data);
 
@@ -837,8 +866,19 @@ void EpubReaderActivity::loop() {
     loadFailurePopup.handleInput(mappedInput, [this] { requestUpdate(); });
     return;
   }
-  if (welcomeBackPopup.isActive()) {
-    welcomeBackPopup.handleInput(mappedInput, [this] { requestUpdate(); });
+  if (notePopup.isActive()) {
+    notePopup.handleInput(mappedInput, [this] { requestUpdate(); });
+    if (lastOrdersSleepAt != 0 && notePopup.isActive() && static_cast<long>(millis() - lastOrdersSleepAt) >= 0) {
+      notePopup.dismiss();
+      lastOrders = false;
+      activityManager.requestSleep();
+      requestUpdate();
+    }
+    if (!notePopup.isActive()) lastOrdersSleepAt = 0;
+    return;
+  }
+  if (lastOrdersDue.exchange(false)) {
+    callLastOrders();
     return;
   }
   if (!epub) {
@@ -1484,6 +1524,7 @@ void EpubReaderActivity::onReaderMenuConfirm(EpubReaderMenuActivity::MenuAction 
       break;
     }
     case EpubReaderMenuActivity::MenuAction::BLUETOOTH:
+    case EpubReaderMenuActivity::MenuAction::LAST_ORDERS:
     case EpubReaderMenuActivity::MenuAction::NIGHT_MODE:
       // Handled in-place by EpubReaderMenuActivity so its On/Off value updates
       // without closing the menu.
@@ -1717,6 +1758,11 @@ bool EpubReaderActivity::pageTurnLocked(bool isForwardTurn) {
   // A "Bluetooth failed" note has been read: the page this turn paints shows the title again.
   bleturner::acknowledgeLinkNote();
   clearDeferredReposition();
+  const bool answered = std::exchange(lastOrdersAnswered, false);
+  if (isForwardTurn && lastOrders && !answered && atChapterEnd()) {
+    lastOrdersDue = true;
+    return false;
+  }
   if (isForwardTurn) {
     if (section->currentPage < section->pageCount - 1 || section->isBuilding()) {
       section->currentPage++;
@@ -1857,9 +1903,9 @@ void EpubReaderActivity::render(RenderLock&& lock) {
     loadFailurePopup.processRender(renderer, mappedInput);
     return;
   }
-  if (welcomeBackPopup.isActive()) {
+  if (notePopup.isActive()) {
     renderer.clearScreen();
-    welcomeBackPopup.processRender(renderer, mappedInput);
+    notePopup.processRender(renderer, mappedInput);
     return;
   }
   ReaderActivity::render(std::move(lock));
@@ -3428,6 +3474,7 @@ void EpubReaderActivity::renderOverlay() {
       const auto action = self->moreItems[i].action;
       if (action == MA::NIGHT_MODE) GUI.setCheckboxRow(item, SETTINGS.screenInverted);
       if (action == MA::BLUETOOTH) GUI.setCheckboxRow(item, SETTINGS.ble.enabled);
+      if (action == MA::LAST_ORDERS) GUI.setCheckboxRow(item, self->lastOrders);
       if (action == MA::FRONTLIGHT) GUI.setCheckboxRow(item, Frontlight.isOn());
     };
   }
@@ -3830,8 +3877,13 @@ void EpubReaderActivity::activateMoreRow(int row) {
       paintOverlayPopup();
       return;
     }
+    case MA::LAST_ORDERS:
     case MA::BLUETOOTH:
-      EpubReaderMenuActivity::toggleBluetooth();
+      if (action == MA::LAST_ORDERS) {
+        lastOrders = !lastOrders;
+      } else {
+        EpubReaderMenuActivity::toggleBluetooth();
+      }
       {
         RenderLock lock;
         renderOverlay();
