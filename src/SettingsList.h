@@ -353,6 +353,8 @@ inline bool isHiddenOnDevice(const SettingInfo& s) {
     // must not drop the saved value.
     case StrId::STR_TILT_PAGE_TURN:
       return !halTiltSensor.isAvailable();
+    case StrId::STR_BACK_TAP_PAGE_TURN:
+      return !halTiltSensor.canSenseBackTaps();
     // Clock settings need the RTC, as on the device (ClockSettingsActivity).
     case StrId::STR_CLOCK:
     case StrId::STR_CLOCK_FORMAT:

@@ -63,13 +63,14 @@ inline FrontPageTurnButtons getFrontPageTurnButtons(const MappedInputManager& in
 struct PageTurnResult {
   bool prev;
   bool next;
-  bool fromTilt;
+  bool fromTilt;  // or from a tap on the back: no button was held
 };
 
 inline PageTurnResult detectPageTurn(const MappedInputManager& input) {
   const bool usePress = SETTINGS.longPressButtonBehavior == SETTINGS.OFF;
   const bool tiltNext = SETTINGS.tiltPageTurn && halTiltSensor.wasTiltedForward();
   const bool tiltPrev = SETTINGS.tiltPageTurn && halTiltSensor.wasTiltedBack();
+  const bool backTap = halTiltSensor.wasBackTapped();
   const auto frontButtons = getFrontPageTurnButtons(input);
   const auto pageButtonTriggered = [&](const MappedInputManager::Button button) {
     if (usePress) return input.wasPressed(button);
@@ -84,10 +85,10 @@ inline PageTurnResult detectPageTurn(const MappedInputManager& input) {
                                  pageButtonTriggered(frontButtons.previous));
   const bool powerTurn =
       SETTINGS.shortPwrBtn == CrossPointSettings::SHORT_PWRBTN::PAGE_TURN && input.wasPowerSingleClick();
-  const bool next = input.homeButtonAction() == HomeButtonAction::NextPage || tiltNext ||
+  const bool next = input.homeButtonAction() == HomeButtonAction::NextPage || tiltNext || backTap ||
                     pageButtonTriggered(MappedInputManager::Button::PageForward) || powerTurn ||
                     pageButtonTriggered(frontButtons.next);
-  return {prev, next, tiltPrev || tiltNext};
+  return {prev, next, tiltPrev || tiltNext || backTap};
 }
 
 // Action of the tapped grid cell, or None when nothing was tapped. Touch off

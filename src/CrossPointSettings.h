@@ -420,6 +420,8 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t imageRendering = IMAGES_DISPLAY;
   // Tilt-based page turning (X3 only — requires QMI8658 IMU)
   uint8_t tiltPageTurn = TILT_OFF;
+  // Double tap on the back turns to the next page: off, or how hard the knock must be (BackTapDetector::Sensitivity)
+  uint8_t backTapPageTurn = 0;
   // Master reader-touch toggle on boards with a touch controller.
   uint8_t touchReaderControls = TOUCH_READER_ON;
   // Horizontal swipes that turn the page in each direction.

@@ -1,8 +1,87 @@
 #include "HalTiltSensor.h"
 
+#include <BoardConfig.h>
+#include <I2cBusLock.h>
 #include <Logging.h>
+#include <Wire.h>
+
+#include <algorithm>
 
 HalTiltSensor halTiltSensor;  // Singleton instance
+
+namespace {
+// QMI8658 registers (datasheet sections 5 and 8). Imu covers the rest of the chip.
+constexpr uint8_t REG_WHO_AM_I = 0x00;
+constexpr uint8_t WHO_AM_I_QMI8658 = 0x05;
+constexpr uint8_t REG_CTRL2 = 0x03;
+constexpr uint8_t CTRL2_4G_250HZ = 0x15;
+constexpr uint8_t REG_CTRL3 = 0x04;
+constexpr uint8_t CTRL3_512DPS_250HZ = 0x55;  // with both sensors on, the queue needs one shared rate
+constexpr uint8_t REG_CTRL7 = 0x08;
+constexpr uint8_t CTRL7_ACCELEROMETER = 0x01;
+constexpr uint8_t CTRL7_BOTH = 0x03;
+constexpr uint8_t REG_CTRL8 = 0x09;
+constexpr uint8_t CTRL8_POLL_COMMANDS = 0x80;
+constexpr uint8_t REG_CTRL9 = 0x0A;
+constexpr uint8_t COMMAND_ACK = 0x00;
+constexpr uint8_t COMMAND_RESET_FIFO = 0x04;
+constexpr uint8_t COMMAND_READ_FIFO = 0x05;
+constexpr uint8_t REG_FIFO_CTRL = 0x14;
+constexpr uint8_t FIFO_OFF = 0x00;
+constexpr uint8_t FIFO_STREAM_128 = 0x0E;  // keeps the newest 128 samples
+constexpr uint8_t REG_FIFO_COUNT = 0x15;
+constexpr uint8_t REG_FIFO_DATA = 0x17;
+constexpr uint8_t REG_STATUS_INT = 0x2D;
+constexpr uint8_t STATUS_COMMAND_DONE = 0x80;
+constexpr unsigned long COMMAND_TIMEOUT_MS = 5;
+constexpr size_t FIFO_CHUNK = 120;  // whole samples, within Wire's 128-byte buffer
+
+TwoWire& sensorWire() {
+#if SOC_I2C_NUM > 1
+  return BoardConfig::ACTIVE.sensors.i2cBus == 1 ? Wire1 : Wire;
+#else
+  return Wire;
+#endif
+}
+
+bool writeRegister(const uint8_t address, const uint8_t reg, const uint8_t value) {
+  const freeink::I2cBusLock lock;
+  auto& wire = sensorWire();
+  wire.beginTransmission(address);
+  wire.write(reg);
+  wire.write(value);
+  return wire.endTransmission() == 0;
+}
+
+bool readRegisters(const uint8_t address, const uint8_t reg, uint8_t* out, const size_t length) {
+  const freeink::I2cBusLock lock;
+  auto& wire = sensorWire();
+  wire.beginTransmission(address);
+  wire.write(reg);
+  if (wire.endTransmission(false) != 0) return false;
+  if (wire.requestFrom(address, length, true) < length) return false;
+  for (size_t i = 0; i < length; ++i) out[i] = static_cast<uint8_t>(wire.read());
+  return true;
+}
+
+bool waitForCommand(const uint8_t address, const bool done) {
+  const unsigned long start = millis();
+  do {
+    uint8_t status = 0;
+    if (!readRegisters(address, REG_STATUS_INT, &status, 1)) return false;
+    if (((status & STATUS_COMMAND_DONE) != 0) == done) return true;
+    delay(1);
+  } while (millis() - start < COMMAND_TIMEOUT_MS);
+  return false;
+}
+
+bool runCommand(const uint8_t address, const uint8_t command) {
+  if (!writeRegister(address, REG_CTRL9, command)) return false;
+  const bool done = waitForCommand(address, true);
+  if (!writeRegister(address, REG_CTRL9, COMMAND_ACK)) return false;
+  return waitForCommand(address, false) && done;
+}
+}  // namespace
 
 bool HalTiltSensor::readGyro(float& gx, float& gy, float& gz) const {
   Imu::Sample sample;
@@ -31,6 +110,7 @@ void HalTiltSensor::begin() {
   }
   _initMs = millis();
   _lastPollMs = millis();
+  findTapSensor();
   LOG_INF("GYR", "SDK IMU initialized");
 }
 
@@ -64,28 +144,114 @@ bool HalTiltSensor::deepSleep() {
   clearPendingEvents();
   _inTilt = false;
   _isAwake = false;
+  _tapSampling = false;
   return true;
 }
 
-void HalTiltSensor::update(const uint8_t mode, const uint8_t orientation, const bool inReader) {
+void HalTiltSensor::findTapSensor() {
+  const auto& sensors = BoardConfig::ACTIVE.sensors;
+  if (sensors.imuType != BoardConfig::ImuType::Qmi8658) return;
+  const uint8_t other = sensors.imuAddr == 0x6A ? 0x6B : 0x6A;
+  for (const uint8_t address : {sensors.imuAddr, other}) {
+    uint8_t id = 0;
+    if (readRegisters(address, REG_WHO_AM_I, &id, 1) && id == WHO_AM_I_QMI8658) {
+      _tapAddr = address;
+      return;
+    }
+  }
+}
+
+// The chip only takes these settings while it isn't measuring.
+bool HalTiltSensor::startTapSampling(const bool withTilt) {
+  const bool ok = writeRegister(_tapAddr, REG_CTRL7, 0) && writeRegister(_tapAddr, REG_CTRL2, CTRL2_4G_250HZ) &&
+                  writeRegister(_tapAddr, REG_CTRL3, CTRL3_512DPS_250HZ) &&
+                  writeRegister(_tapAddr, REG_CTRL8, CTRL8_POLL_COMMANDS) && runCommand(_tapAddr, COMMAND_RESET_FIFO) &&
+                  writeRegister(_tapAddr, REG_FIFO_CTRL, FIFO_STREAM_128) &&
+                  writeRegister(_tapAddr, REG_CTRL7, withTilt ? CTRL7_BOTH : CTRL7_ACCELEROMETER);
+  if (!ok) LOG_ERR("TAP", "Back tap setup failed");
+  _tapWithTilt = withTilt;
+  _tapDetector.reset();
+  return ok;
+}
+
+void HalTiltSensor::pollTaps(const bool listening, const bool inputActive) {
+  const unsigned long now = millis();
+  if (!listening || inputActive) {
+    _tapEvent = false;
+    _tapIgnoreUntilMs = now + TAP_IGNORE_AFTER_INPUT_MS;
+  }
+  if (!listening || now - _tapPollMs < TAP_POLL_INTERVAL_MS) return;
+  _tapPollMs = now;
+
+  uint8_t count[2];
+  if (!readRegisters(_tapAddr, REG_FIFO_COUNT, count, sizeof(count))) return;
+  const size_t sampleSize = _tapWithTilt ? 12 : 6;  // acceleration, then rotation when tilt is on
+  size_t remaining = 2 * (((count[1] & 0x03) << 8) | count[0]);
+  remaining -= remaining % sampleSize;
+  if (remaining == 0) return;
+  // Without the command the data registers read as zeros, so start over.
+  if (!runCommand(_tapAddr, COMMAND_READ_FIFO)) {
+    _tapSampling = false;
+    return;
+  }
+  const bool ignore = static_cast<long>(_tapIgnoreUntilMs - now) > 0;
+  if (ignore) _tapDetector.reset();
+  uint8_t data[FIFO_CHUNK];
+  while (remaining > 0) {
+    const size_t length = std::min(remaining, sizeof(data));
+    if (!readRegisters(_tapAddr, REG_FIFO_DATA, data, length)) break;
+    remaining -= length;
+    if (ignore) continue;
+    for (size_t i = 0; i + 6 <= length; i += sampleSize) {
+      const auto value = [&](const size_t at) { return static_cast<int16_t>(data[i + at] | data[i + at + 1] << 8); };
+      if (!_tapDetector.feed(value(0), value(2), value(4))) continue;
+      _tapEvent = true;
+      _tapEventMs = now;
+      _hadActivity = true;
+      LOG_INF("TAP", "Back tapped twice");
+    }
+  }
+  writeRegister(_tapAddr, REG_FIFO_CTRL, FIFO_STREAM_128);  // ends the read and resumes the queue
+}
+
+void HalTiltSensor::update(const uint8_t mode, const uint8_t orientation, const bool inReader, const uint8_t backTap,
+                           const bool inputActive) {
   if (!_available) {
     return;
   }
 
-  // State machine: wake up or sleep based on the enabled flag
-  if ((mode != CrossPointTiltPageTurn::TILT_OFF) && !_isAwake) {
+  const bool tilt = mode != CrossPointTiltPageTurn::TILT_OFF;
+  const bool taps = backTap != BackTapDetector::OFF && _tapAddr != 0;
+  // State machine: wake up or sleep based on the enabled flags
+  if ((tilt || taps) && !_isAwake) {
     _isAwake = wake();
     return;
-  } else if ((mode == CrossPointTiltPageTurn::TILT_OFF) && _isAwake) {
+  } else if (!tilt && !taps && _isAwake) {
     _isAwake = !deepSleep();
     return;
   }
+  if (!_isAwake) return;
 
-  // If disabled, skip the rest of the polling logic and avoid unnecessary I2C traffic in non-reader activities
-  if ((mode == CrossPointTiltPageTurn::TILT_OFF) || !inReader) {
-    return;
+  if (taps) {
+    if (_tapSensitivity != backTap) _tapDetector.setSensitivity(backTap);
+    _tapSensitivity = backTap;
+    if (_tapSampling && _tapWithTilt == tilt) {
+      pollTaps(inReader, inputActive);
+    } else if (_tapSampling || millis() - _tapPollMs >= TAP_RETRY_MS) {
+      _tapSampling = startTapSampling(tilt);
+      _tapPollMs = millis();
+    }
+  } else if (_tapSampling) {
+    writeRegister(_tapAddr, REG_FIFO_CTRL, FIFO_OFF);
+    writeRegister(_tapAddr, REG_CTRL7, CTRL7_BOTH);
+    _tapSampling = false;
   }
 
+  // Skip the gyroscope, and its I2C traffic, outside the reader
+  if (tilt && inReader) updateTilt(mode, orientation);
+}
+
+void HalTiltSensor::updateTilt(const uint8_t mode, const uint8_t orientation) {
   const unsigned long now = millis();
   // Stabilization: discard readings during gyro startup transient
   if ((now - _wakeMs) < WAKE_STABILIZE_MS) {
@@ -160,6 +326,12 @@ bool HalTiltSensor::wasTiltedBack() {
   return val;
 }
 
+bool HalTiltSensor::wasBackTapped() {
+  const bool tapped = _tapEvent && millis() - _tapEventMs < TAP_EVENT_LIFETIME_MS;
+  _tapEvent = false;
+  return tapped;
+}
+
 bool HalTiltSensor::hadActivity() {
   const bool val = _hadActivity;
   _hadActivity = false;
@@ -169,6 +341,7 @@ bool HalTiltSensor::hadActivity() {
 void HalTiltSensor::clearPendingEvents() {
   _tiltForwardEvent = false;
   _tiltBackEvent = false;
+  _tapEvent = false;
   _hadActivity = false;
   // Intentionally preserve _inTilt so a held tilt doesn't retrigger on next poll
 }

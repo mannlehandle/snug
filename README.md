@@ -30,7 +30,8 @@ Check [our Devices page](https://crosspointreader.com/devices) for the full list
 
 - **Custom fonts**: install your favorite fonts on the SD card.
 
-- **Tilt page turn (X3 and Sticky)**.
+- **Tilt page turn (X3, X4 Classic, Picco, and Sticky)**.
+- **Double-tap the back to turn the page (X3, X4 Classic, and Picco)**.
 
 - **Bluetooth page turners**: pair a remote under Settings → Connectivity → Bluetooth Page Turner. Map short and long presses to page turns, chapter navigation, the reader menu, or clipping selection.
 

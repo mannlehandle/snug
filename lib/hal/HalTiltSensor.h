@@ -3,6 +3,8 @@
 #include <Arduino.h>
 #include <Imu.h>
 
+#include "BackTapDetector.h"
+
 // TODO: Move enums into new header and share with CrossPointSettings.h
 namespace CrossPointOrientation {
 enum Value : uint8_t { PORTRAIT = 0, LANDSCAPE_CW = 1, INVERTED = 2, LANDSCAPE_CCW = 3 };
@@ -40,6 +42,27 @@ class HalTiltSensor {
 
   bool readGyro(float& gx, float& gy, float& gz) const;
 
+  // Double tap on the back (QMI8658 only). The chip queues half a second of
+  // samples, so a busy main loop doesn't miss a knock.
+  static constexpr unsigned long TAP_POLL_INTERVAL_MS = 30;
+  static constexpr unsigned long TAP_RETRY_MS = 1000;
+  static constexpr unsigned long TAP_IGNORE_AFTER_INPUT_MS = 300;  // a button press knocks the case too
+  static constexpr unsigned long TAP_EVENT_LIFETIME_MS = 500;      // a tap nobody asked about is dropped
+  BackTapDetector _tapDetector;
+  uint8_t _tapAddr = 0;  // the chip's I2C address; 0 when it can't sense taps
+  uint8_t _tapSensitivity = BackTapDetector::OFF;
+  bool _tapSampling = false;
+  bool _tapWithTilt = false;
+  bool _tapEvent = false;
+  unsigned long _tapEventMs = 0;
+  unsigned long _tapPollMs = 0;
+  unsigned long _tapIgnoreUntilMs = 0;
+
+  void findTapSensor();
+  bool startTapSampling(bool withTilt);
+  void pollTaps(bool listening, bool inputActive);
+  void updateTilt(uint8_t mode, uint8_t orientation);
+
  public:
   // Call after BoardConfig has selected the active device.
   void begin();
@@ -53,8 +76,14 @@ class HalTiltSensor {
   // True if an IMU is present on this device
   bool isAvailable() const { return _available; }
 
-  // Poll the accelerometer and update tilt gesture state.
-  void update(const uint8_t mode, const uint8_t orientation, const bool inReader);
+  // Poll the sensor and update the tilt and back tap gestures. backTap is a
+  // BackTapDetector::Sensitivity; inputActive is true while a button or the screen is in use.
+  void update(uint8_t mode, uint8_t orientation, bool inReader, uint8_t backTap, bool inputActive);
+
+  bool canSenseBackTaps() const { return _available && _tapAddr != 0; }
+
+  // Returns true once per double tap on the back. Consumed on read.
+  bool wasBackTapped();
 
   // Returns true once per tilt-forward gesture (next page direction).
   // Consumed on read — subsequent calls return false until next gesture.

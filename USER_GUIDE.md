@@ -41,7 +41,8 @@ Welcome to the **CrossPoint** firmware. This guide outlines the hardware control
     - [Page Turning](#page-turning)
     - [Chapter Navigation](#chapter-navigation)
     - [Auto Page Turn](#auto-page-turn)
-    - [Tilt Page Turn (X3 only)](#tilt-page-turn-x3-only)
+    - [Tilt Page Turn](#tilt-page-turn)
+    - [Double-Tap the Back](#double-tap-the-back)
     - [Links and footnotes](#links-and-footnotes)
     - [Dictionary Lookup](#dictionary-lookup)
     - [Coming Back to a Book](#coming-back-to-a-book)
@@ -747,9 +748,19 @@ Auto Page Turn automatically advances pages at a set interval, useful for hands-
 
 With touch reader controls on, spread two fingers apart on an EPUB page to step up to the next available font size, or pinch them together to step down. The size is saved like the **Reader Font Size** setting.
 
-### Tilt Page Turn (X3 only)
+### Tilt Page Turn
 
-On the **Xteink X3**, the gyroscope can be used to turn pages by tilting the device. This feature is available in the Controls settings.
+On readers with a gyroscope, such as the **Xteink X3**, **X4 Classic**, and **Picco**, you can turn pages by tilting the device. This feature is available in the Controls settings.
+
+### Double-Tap the Back
+
+On the **Xteink X3**, **X4 Classic**, and **Picco**, two quick taps on the back of the reader turn to the next page. Switch it on with **Double-Tap the Back** in the Controls settings, and choose how hard you need to tap:
+
+- **Gentle**: light taps are enough. Choose this if pages don't turn when you tap.
+- **Normal**: a good place to start.
+- **Firm**: only a solid knock counts. Choose this if pages turn by themselves.
+
+It keeps working while the touchscreen is switched off, so you can rest your fingers on the page. Taps are ignored for a moment after you press a button or touch the screen. The setting doesn't appear on readers without a suitable motion sensor, such as the Eego A4.
 
 ### Links and footnotes
 
