@@ -1,5 +1,16 @@
 [
   {
+    "id": "snug.0.11",
+    "name": "Snug 0.11",
+    "note": "Hold a cover to mark a book as read, line it up next, or see its details. Smoother brightness controls, and the version now simply says Snug.",
+    "builds": {
+      "eego_a4": {
+        "file": "firmware/snug.0.11-eego_a4.bin",
+        "sha256": "ba23592da4850279747a3e3971f44d45c4f6169354f326aa85e695293fb05372"
+      }
+    }
+  },
+  {
     "id": "snug.0.10",
     "name": "Snug 0.10",
     "note": "Card menus everywhere, slimmer button labels, gentler buttons, and a touchscreen switch that only works on the page, so it can’t lock you out.",
