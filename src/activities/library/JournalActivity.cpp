@@ -3,6 +3,7 @@
 #include <GfxRenderer.h>
 #include <HalStorage.h>
 #include <I18n.h>
+#include <LibraryBuilder.h>
 #include <LibraryIndexFile.h>
 #include <Logging.h>
 #include <Memory.h>
