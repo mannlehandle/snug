@@ -1,5 +1,16 @@
 [
   {
+    "id": "snug.0.12",
+    "name": "Snug 0.12",
+    "note": "Double-tap the back to turn the page on the X4 Classic, Picco, and X3. Books keep their own letter spacing.",
+    "builds": {
+      "picco": {
+        "file": "firmware/snug.0.12-picco.bin",
+        "sha256": "79845fc2cebe5e83e61fc4b26ce56dc6e1bc7ad1c1d948463254d6edf5a8a972"
+      }
+    }
+  },
+  {
     "id": "snug.0.11",
     "name": "Snug 0.11",
     "note": "Hold a cover to mark a book as read, line it up next, or see its details. Smoother brightness controls, and the version now simply says Snug.",
