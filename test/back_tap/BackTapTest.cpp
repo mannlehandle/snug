@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include <random>
+#include <utility>
 
 #include "BackTapDetector.h"
 
@@ -11,9 +12,12 @@ constexpr float ONE_G = 8192.0f;
 // Plays 4 ms samples of a hand-held device into the detector.
 class Reader {
  public:
-  explicit Reader(const uint8_t sensitivity = BackTapDetector::NORMAL) { detector.setSensitivity(sensitivity); }
-
   void sample(float x, float y, float z) {
+    // A hand gives way to a tap, then brings the device back.
+    const float sway = recoil * std::exp(-sinceKnockMs / 90.0f) * std::sin(sinceKnockMs * 0.025f);
+    sinceKnockMs += 4.0f;
+    y += sway * 0.6f;
+    z += sway;
     std::normal_distribution<float> noise(0.0f, 0.01f);
     const auto raw = [&](const float g) {
       return static_cast<int16_t>(std::lround(std::fmin(std::fmax((g + noise(random)) * ONE_G, -32768.0f), 32767.0f)));
@@ -25,6 +29,8 @@ class Reader {
   }
   // A push of `g` that rings out within about 40 ms.
   void knock(const float g, const bool side = false) {
+    recoil = g * give;
+    sinceKnockMs = 0;
     for (int t = 0; t < 48; t += 4) {
       const float push = g * std::exp(-t / ringMs) * std::cos(t * 0.35f);
       sample(side ? push : push * 0.2f, push * 0.1f, side ? push * 0.2f : push);
@@ -40,6 +46,9 @@ class Reader {
   BackTapDetector detector;
   std::mt19937 random{1};
   float ringMs = 10.0f;
+  float give = 0.0f;  // how much the hand gives way, for each g of the tap
+  float recoil = 0.0f;
+  float sinceKnockMs = 0.0f;
   float angle = 0.8f;  // radians from lying flat
   int doubleTaps = 0;
 };
@@ -95,7 +104,7 @@ TEST(BackTap, KnocksOnTheEdgeDoNothing) {
 }
 
 TEST(BackTap, WalkingAndShakingDoNothing) {
-  Reader reader(BackTapDetector::GENTLE);
+  Reader reader;
   for (int t = 0; t < 20000; t += 4) {
     const float step = 0.3f * std::sin(t * 0.0126f);  // two steps a second
     reader.sample(step * 0.3f, step, step * 0.5f);
@@ -106,17 +115,18 @@ TEST(BackTap, WalkingAndShakingDoNothing) {
 
 TEST(BackTap, PuttingTheReaderDownDoesNothing) {
   // One edge lands, then the other drops flat.
-  for (const float tilt : {0.15f, 0.3f, 0.6f}) {
-    Reader reader;
-    reader.angle = tilt;
-    reader.rest(300);
-    reader.knock(0.8f);
-    reader.rest(150);
-    reader.angle = 0;
-    reader.knock(0.8f);
-    reader.rest(500);
-    EXPECT_EQ(reader.doubleTaps, 0) << tilt;
-  }
+  for (const float tilt : {0.15f, 0.3f, 0.6f})
+    for (const float g : {0.3f, 0.8f, 2.0f}) {
+      Reader reader;
+      reader.angle = tilt;
+      reader.rest(300);
+      reader.knock(g);
+      reader.rest(150);
+      reader.angle = 0;
+      reader.knock(g);
+      reader.rest(500);
+      EXPECT_EQ(reader.doubleTaps, 0) << tilt << ", " << g;
+    }
 }
 
 TEST(BackTap, FootstepsDoNothing) {
@@ -131,16 +141,53 @@ TEST(BackTap, FootstepsDoNothing) {
   }
 }
 
-TEST(BackTap, SensitivitySetsHowHardTheKnockMustBe) {
-  const auto taps = [](const uint8_t sensitivity, const float g) {
-    Reader reader(sensitivity);
+TEST(BackTap, LightAndHardTapsBothCount) {
+  for (const float give : {0.0f, 0.1f, 0.2f}) {
+    for (const float ringMs : {8.0f, 15.0f, 25.0f}) {
+      for (const float g : {0.18f, 0.3f, 0.6f, 1.0f, 2.0f, 3.0f, 5.0f}) {
+        for (const int gap : {130, 200, 300}) {
+          Reader reader;
+          reader.give = give;
+          reader.ringMs = ringMs;
+          reader.rest(300);
+          reader.tapTwice(g, gap);
+          EXPECT_EQ(reader.doubleTaps, 1) << g << " g, " << gap << " ms apart, ring " << ringMs << ", give " << give;
+        }
+      }
+    }
+  }
+}
+
+TEST(BackTap, UnevenPairsCount) {
+  for (const auto& [first, second] : {std::pair{0.4f, 1.2f}, std::pair{1.2f, 0.5f}, std::pair{3.0f, 1.2f}}) {
+    Reader reader;
+    reader.give = 0.1f;
     reader.rest(300);
-    reader.tapTwice(g);
-    return reader.doubleTaps;
-  };
-  EXPECT_EQ(taps(BackTapDetector::GENTLE, 0.18f), 1);
-  EXPECT_EQ(taps(BackTapDetector::NORMAL, 0.15f), 0);
-  EXPECT_EQ(taps(BackTapDetector::NORMAL, 0.3f), 1);
-  EXPECT_EQ(taps(BackTapDetector::FIRM, 0.3f), 0);
-  EXPECT_EQ(taps(BackTapDetector::FIRM, 0.6f), 1);
+    reader.knock(first);
+    reader.rest(150);
+    reader.knock(second);
+    reader.rest(400);
+    EXPECT_EQ(reader.doubleTaps, 1) << first << " then " << second;
+  }
+}
+
+TEST(BackTap, OneHardTapIsNotTwo) {
+  for (const float g : {1.0f, 3.0f, 5.0f}) {
+    for (const float ringMs : {10.0f, 25.0f}) {
+      Reader reader;
+      reader.give = 0.2f;
+      reader.ringMs = ringMs;
+      reader.rest(300);
+      reader.knock(g);
+      reader.rest(800);
+      EXPECT_EQ(reader.doubleTaps, 0) << g << " g, ring " << ringMs;
+    }
+  }
+}
+
+TEST(BackTap, ABrushDoesNothing) {
+  Reader reader;
+  reader.rest(300);
+  reader.tapTwice(0.06f);
+  EXPECT_EQ(reader.doubleTaps, 0);
 }

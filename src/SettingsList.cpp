@@ -287,9 +287,7 @@ constexpr SettingDef SETTINGS_TABLE[] = {
     choice(StrId::STR_TILT_PAGE_TURN, &S::tiltPageTurn,
            LABELS<StrId::STR_STATE_OFF, StrId::STR_NORMAL, StrId::STR_INVERTED>, "tiltPageTurn",
            StrId::STR_CAT_CONTROLS),
-    choice(StrId::STR_BACK_TAP_PAGE_TURN, &S::backTapPageTurn,
-           LABELS<StrId::STR_STATE_OFF, StrId::STR_TAP_GENTLE, StrId::STR_NORMAL, StrId::STR_TAP_FIRM>,
-           "backTapPageTurn", StrId::STR_CAT_CONTROLS),
+    toggle(StrId::STR_BACK_TAP_PAGE_TURN, &S::backTapPageTurn, "backTapPageTurn", StrId::STR_CAT_CONTROLS),
     toggle(StrId::STR_BACK_SHORT_TO_FILE_BROWSER, &S::backShortToFileBrowser, "backShortToFileBrowser",
            StrId::STR_CAT_CONTROLS, BUTTONS_ONLY),
 

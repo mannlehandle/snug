@@ -1247,7 +1247,7 @@ void loop() {
   // After the exclusive-storage return: it saves settings to the SD card.
   handleSlideSwitch();
   halTiltSensor.update(SETTINGS.tiltPageTurn, SETTINGS.orientation, activityManager.isReaderActivity(),
-                       SETTINGS.backTapPageTurn,
+                       SETTINGS.backTapPageTurn != 0,
                        gpio.wasAnyPressed() || gpio.wasAnyReleased() || gpio.wasTouchActivity());
 
   // Under the render lock, so a step never overlaps the themes' gauge reads.

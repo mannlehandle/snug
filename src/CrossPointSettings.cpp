@@ -223,6 +223,9 @@ bool CrossPointSettings::fromJson(JsonVariantConst doc) {
   forEachBaseSetting(visit);
 
   // Keep landscape swapping opt-in when loading older settings.
+  // It had three levels in snug.0.12 and 0.13.
+  if ((doc["backTapPageTurn"] | 0) > 1) backTapPageTurn = 1;
+
   if (doc["sideButtonFollowOrientation"].isNull()) {
     sideButtonFollowOrientation = 0;
     needsResave = true;

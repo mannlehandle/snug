@@ -51,7 +51,6 @@ class HalTiltSensor {
   static constexpr unsigned long TAP_EVENT_LIFETIME_MS = 500;      // a tap nobody asked about is dropped
   BackTapDetector _tapDetector;
   uint8_t _tapAddr = 0;  // the chip's I2C address; 0 when it can't sense taps
-  uint8_t _tapSensitivity = BackTapDetector::OFF;
   bool _tapSampling = false;
   bool _tapWithTilt = false;
   bool _tapListening = false;
@@ -80,9 +79,9 @@ class HalTiltSensor {
   // True if an IMU is present on this device
   bool isAvailable() const { return _available; }
 
-  // Poll the sensor and update the tilt and back tap gestures. backTap is a
-  // BackTapDetector::Sensitivity; inputActive is true while a button or the screen is in use.
-  void update(uint8_t mode, uint8_t orientation, bool inReader, uint8_t backTap, bool inputActive);
+  // Poll the sensor and update the tilt and back tap gestures.
+  // inputActive is true while a button or the screen is in use.
+  void update(uint8_t mode, uint8_t orientation, bool inReader, bool backTap, bool inputActive);
 
   bool canSenseBackTaps() const { return _available && _tapAddr != 0; }
 

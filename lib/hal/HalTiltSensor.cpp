@@ -247,14 +247,14 @@ void HalTiltSensor::pollTaps(const bool listening, const bool inputActive) {
 }
 #endif
 
-void HalTiltSensor::update(const uint8_t mode, const uint8_t orientation, const bool inReader, const uint8_t backTap,
+void HalTiltSensor::update(const uint8_t mode, const uint8_t orientation, const bool inReader, const bool backTap,
                            const bool inputActive) {
   if (!_available) {
     return;
   }
 
   const bool tilt = mode != CrossPointTiltPageTurn::TILT_OFF;
-  const bool taps = backTap != BackTapDetector::OFF && _tapAddr != 0;
+  const bool taps = backTap && _tapAddr != 0;
   // State machine: wake up or sleep based on the enabled flags
   if ((tilt || taps) && !_isAwake) {
     _isAwake = wake();
@@ -267,8 +267,6 @@ void HalTiltSensor::update(const uint8_t mode, const uint8_t orientation, const 
 
 #if HAL_BACK_TAP
   if (taps) {
-    if (_tapSensitivity != backTap) _tapDetector.setSensitivity(backTap);
-    _tapSensitivity = backTap;
     // Start afresh with each book: the queue has overflowed since the last one.
     if (inReader && !_tapListening) _tapSampling = false;
     _tapListening = inReader;

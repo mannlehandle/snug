@@ -395,30 +395,39 @@ void EpubReaderActivity::offerRecap() {
 
 bool EpubReaderActivity::atChapterEnd() const {
   if (!section || currentSpineIndex >= epub->getSpineItemsCount()) return false;
-  const int chapter = section->getTocIndexForPage(section->currentPage);
+  const auto tocEntryInSpine = [this](const int offset, const int spine) {
+    const int first = epub->getTocIndexForSpineIndex(spine);
+    return first >= 0 && first + offset < epub->getTocItemsCount() &&
+           epub->getTocItem(first + offset).spineIndex == spine;
+  };
   if (section->currentPage + 1 < section->pageCount) {
-    return section->getTocIndexForPage(section->currentPage + 1) != chapter;
+    // Looking up pages reads the whole contents, so only do it for a file with several chapters.
+    return tocEntryInSpine(1, currentSpineIndex) &&
+           section->getTocIndexForPage(section->currentPage + 1) != section->getTocIndexForPage(section->currentPage);
   }
   if (section->isBuilding()) return false;
-  // The book has its own ending.
-  return currentSpineIndex + 1 < epub->getSpineItemsCount() &&
-         epub->getTocIndexForSpineIndex(currentSpineIndex + 1) != chapter;
+  // The book has its own ending, and a file without a contents entry carries on the chapter.
+  return currentSpineIndex + 1 < epub->getSpineItemsCount() && tocEntryInSpine(0, currentSpineIndex + 1);
 }
 
 void EpubReaderActivity::callLastOrders() {
-  automaticPageTurnActive = false;
+  const bool autoTurn = std::exchange(automaticPageTurnActive, false);
   pendingManualTurn = 0;
-  lastOrdersSleepAt = millis() + LAST_ORDERS_SLEEP_MS;
+  lastOrdersWaited = 0;
+  lastOrdersPassAt = millis();
+  lastOrdersAsking = true;
   const char* options[] = {tr(STR_GOODNIGHT), tr(STR_ONE_MORE_CHAPTER), tr(STR_KEEP_READING)};
-  notePopup.showMessage(tr(STR_LAST_ORDERS), tr(STR_LAST_ORDERS_MESSAGE), options, 3, 0, [this](const int index) {
-    lastOrders = index == 1;
-    if (index == 0) {
-      activityManager.requestSleep();
-      return;
-    }
-    lastOrdersAnswered = true;
-    pendingManualTurn = 1;
-  });
+  notePopup.showMessage(tr(STR_LAST_ORDERS), tr(STR_LAST_ORDERS_MESSAGE), options, 3, 0,
+                        [this, autoTurn](const int index) {
+                          lastOrders = index == 1;
+                          if (index == 0) {
+                            activityManager.requestSleep();
+                            return;
+                          }
+                          lastOrdersAnswered = true;
+                          automaticPageTurnActive = autoTurn;
+                          pendingManualTurn = 1;
+                        });
   requestUpdate();
 }
 
@@ -868,13 +877,18 @@ void EpubReaderActivity::loop() {
   }
   if (notePopup.isActive()) {
     notePopup.handleInput(mappedInput, [this] { requestUpdate(); });
-    if (lastOrdersSleepAt != 0 && notePopup.isActive() && static_cast<long>(millis() - lastOrdersSleepAt) >= 0) {
-      notePopup.dismiss();
-      lastOrders = false;
-      activityManager.requestSleep();
-      requestUpdate();
+    if (lastOrdersAsking && notePopup.isActive()) {
+      // Time spent in a panel over the note doesn't count.
+      const unsigned long now = millis();
+      lastOrdersWaited += std::min(now - lastOrdersPassAt, 1000UL);
+      lastOrdersPassAt = now;
+      if (lastOrdersWaited >= LAST_ORDERS_SLEEP_MS) {
+        notePopup.dismiss();
+        lastOrders = false;
+        activityManager.requestSleep();
+      }
     }
-    if (!notePopup.isActive()) lastOrdersSleepAt = 0;
+    if (!notePopup.isActive()) lastOrdersAsking = false;
     return;
   }
   if (lastOrdersDue.exchange(false)) {

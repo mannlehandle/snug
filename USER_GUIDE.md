@@ -119,7 +119,7 @@ The Home screen is the main entry point to the firmware. From here you can navig
 
 When saved reading progress is available, Lyra shows the percentage and a progress bar below the book title and author.
 
-With the Bedside theme, tap the large book to carry on reading it, or tap one of the smaller books below to open that one. There are four of them, or three on the taller screens of the Xteink X4 Classic and BOOX Picco. On devices without a touchscreen, step to a book and press **Confirm**. The smaller books are your recent books, topped up from your library; [Bedside Bottom Row](#361-display) can show your reading list or suggestions instead. The Up and Down buttons step through every book and menu item, and Left and Right, where a device has them, step through the menu.
+With the Bedside theme, tap the large book to carry on reading it, or tap one of the smaller books below to open that one. There are four of them, or three on taller screens such as the Xteink X4 Classic and BOOX Picco. On devices without a touchscreen, step to a book and press **Confirm**. The smaller books are your recent books, topped up from your library; [Bedside Bottom Row](#361-display) can show your reading list or suggestions instead. The Up and Down buttons step through every book and menu item, and Left and Right, where a device has them, step through the menu.
 
 Hold a book's cover, or hold **Confirm** on a book, for its options:
 
@@ -754,11 +754,7 @@ On readers with a gyroscope, such as the **Xteink X3**, **X4 Classic**, and **Pi
 
 ### Double-Tap the Back
 
-On readers with a suitable motion sensor, such as the **Xteink X3**, **X4 Classic**, and **Picco**, two quick taps on the back of the reader turn to the next page. Switch it on with **Double-Tap the Back** in the Controls settings, and choose how hard you need to tap:
-
-- **Gentle**: light taps are enough. Choose this if pages don't turn when you tap.
-- **Normal**: a good place to start.
-- **Firm**: only a solid knock counts. Choose this if pages turn by themselves.
+On readers with a suitable motion sensor, such as the **Xteink X3**, **X4 Classic**, and **Picco**, two quick taps on the back of the reader turn to the next page. Switch it on with **Double-Tap the Back** in the Controls settings. Light and hard taps both work.
 
 It keeps working while the touchscreen is switched off, so you can rest your fingers on the page. Taps are ignored for a moment after you press a button or touch the screen. The setting doesn't appear on other readers, such as the EEGO A4.
 
@@ -818,7 +814,7 @@ Available options include:
 - **Create Clipping** – Select a range of text on the current page and save it as a highlighted clipping.
 - **View Clippings** – Open this book's saved clippings *(shown after the first clipping is saved)*.
 - **Reading Orientation** – Cycle through screen orientations without leaving the reader.
-- **Last orders** – Turn this on to stop at the end of the chapter. When you turn the last page, choose **Goodnight** to sleep, **One more chapter** to carry on and stop at the end of the next one, or **Keep reading** to carry on without stopping. If you don't choose, the reader goes to sleep after half a minute. It switches itself off when you leave the book.
+- **Last orders** – Turn this on to stop at the end of the chapter. When you turn the last page, choose **Goodnight** to sleep, **One more chapter** to carry on and stop at the end of the next one, or **Keep reading** to carry on without stopping. If you don't choose, the reader goes to sleep after half a minute. Press **Back** to stay on the page; it asks again when you next turn forward. At the end of the book, you see the usual ending instead. Last orders switches itself off when you leave the book.
 - **Auto Turn (Pages Per Minute)** – Cycle through automatic page turn speed options for hands-free reading.
 - **Go to %** – Jump to a specific position in the book by percentage.
 - **Take screenshot** – Save a screenshot of the current page to the `screenshots/` folder.

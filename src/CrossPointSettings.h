@@ -206,7 +206,7 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   // upstream the next number instead, and keep the PSRAM-only themes last in SettingsList.cpp.
   enum UI_THEME { CLASSIC = 0, LYRA = 1, LYRA_3_COVERS = 2, ROUNDEDRAFF = 3, COVER_GRID = 4, BEDSIDE = 5 };
 
-  // What the four small covers on the Bedside home screen are.
+  // What the small covers on the Bedside home screen are.
   enum BEDSIDE_ROW { ROW_RECENT = 0, ROW_UP_NEXT = 1, ROW_SUGGESTED = 2 };
 
   // Image rendering in EPUB reader. IMAGES_DISPLAY_BW lays images out like
@@ -420,7 +420,7 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t imageRendering = IMAGES_DISPLAY;
   // Tilt-based page turning (X3 only — requires QMI8658 IMU)
   uint8_t tiltPageTurn = TILT_OFF;
-  // Double tap on the back turns to the next page: off, or how hard the knock must be (BackTapDetector::Sensitivity)
+  // Double tap on the back turns to the next page
   uint8_t backTapPageTurn = 0;
   // Master reader-touch toggle on boards with a touch controller.
   uint8_t touchReaderControls = TOUCH_READER_ON;

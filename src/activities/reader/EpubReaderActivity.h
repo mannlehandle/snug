@@ -329,7 +329,9 @@ class EpubReaderActivity final : public ReaderActivity {
   bool lastOrders = false;
   bool lastOrdersAnswered = false;  // lets the next turn leave the chapter
   std::atomic<bool> lastOrdersDue{false};
-  unsigned long lastOrdersSleepAt = 0;  // 0 while its note is not up
+  bool lastOrdersAsking = false;  // its note is up
+  unsigned long lastOrdersWaited = 0;
+  unsigned long lastOrdersPassAt = 0;
   bool atChapterEnd() const;
   void callLastOrders();
   // Protection error captured by loadBook() for handleLoadFailure(); the
@@ -371,7 +373,8 @@ class EpubReaderActivity final : public ReaderActivity {
 
   bool skipLoopDelay() override;
   // Auto page turn is reading without input, so it must not trip the sleep timeout.
-  bool preventAutoSleep() override { return automaticPageTurnActive; }
+  // The Last orders note puts the device to sleep itself.
+  bool preventAutoSleep() override { return automaticPageTurnActive || lastOrdersAsking; }
 
   ScreenshotInfo getScreenshotInfo() const override;
   CrossPointPosition getCurrentPosition() const;
