@@ -22,11 +22,13 @@ class CoverGridHomeUi final : public UiAppHost {
   enum class SlotTab : uint8_t { NONE, PLUGINS, OPDS };
 
   // Bedside: the current book large, four more covers in a row beneath it.
-  static constexpr int BEDSIDE_ROW_BOOKS = 4;
   enum class Layout : uint8_t { GRID, BEDSIDE };
 
   CoverGridHomeUi(GfxRenderer& renderer, Layout layout);
-  int maxBooks() const { return layout == Layout::BEDSIDE ? 1 + BEDSIDE_ROW_BOOKS : MAX_BOOKS; }
+  // Long, narrow screens get fewer, larger covers in the Bedside row.
+  bool tallScreen() const { return renderer.getScreenHeight() * 2 > renderer.getScreenWidth() * 3; }
+  int bedsideRowBooks() const { return tallScreen() ? 3 : 4; }
+  int maxBooks() const { return layout == Layout::BEDSIDE ? 1 + bedsideRowBooks() : MAX_BOOKS; }
   // Bedside walks every item with the Up/Down buttons, for boards without Left/Right.
   bool walksAllItems() const { return layout == Layout::BEDSIDE; }
   void begin(const std::vector<RecentBook>& books, SlotTab slotTab, bool hasContinueReading);

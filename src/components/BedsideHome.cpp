@@ -53,8 +53,9 @@ bool CoverGridHomeUi::showsCursor() const { return cursorUsed || !BoardConfig::h
 void CoverGridHomeUi::drawBedside(UiScreen& screen) {
   const auto& metrics = UITheme::getInstance().getMetrics();
   const Rect safe = UITheme::getInstance().getScreenSafeArea(renderer, true);
-  const int left = std::max(safe.x, SIDE_MARGIN);
-  const int right = std::min(safe.x + safe.width, renderer.getScreenWidth() - SIDE_MARGIN);
+  const int sideMargin = tallScreen() ? 24 : SIDE_MARGIN;
+  const int left = std::max(safe.x, sideMargin);
+  const int right = std::min(safe.x + safe.width, renderer.getScreenWidth() - sideMargin);
   const int width = right - left;
 
   // The menu hangs from the bottom, the book row sits on the hairline, and the
@@ -64,12 +65,12 @@ void CoverGridHomeUi::drawBedside(UiScreen& screen) {
   const int hintGap = safe.height < UITheme::getContentArea(renderer).height ? 8 : 0;
   const int navTop = safe.y + safe.height - navHeight - hintGap;
   const int hairline = navTop - 14;
-  const int rowSlotWidth = (width - (BEDSIDE_ROW_BOOKS - 1) * ROW_GAP) / BEDSIDE_ROW_BOOKS;
+  const int rowSlotWidth = (width - (bedsideRowBooks() - 1) * ROW_GAP) / bedsideRowBooks();
   const int rowSlotHeight = slotHeight(rowSlotWidth);
   const int rowTop = hairline - 18 - SHADOW - rowSlotHeight;
   const int top = safe.y + metrics.topPadding + metrics.batteryBarHeight + BoardConfig::ACTIVE.headerOffsetY + 14;
   const int available = rowTop - 24 - top;
-  const int currentWidth = std::min(width * 3 / 5, available * 3 / 4);
+  const int currentWidth = std::min(width * (tallScreen() ? 64 : 60) / 100, available * 3 / 4);
   const int currentHeight = slotHeight(currentWidth);
   const int currentTop = top + std::max(0, available - currentHeight) / 2;
 
