@@ -56,14 +56,21 @@ class ParsedText {
   static constexpr uint8_t FIRST_LINE_SMALL_CAPS_FLAG = 0x40;
   static constexpr uint8_t SLOT_FLAGS = TextBlock::SMALL_CAPS_SLOT_FLAG | FIRST_LINE_SMALL_CAPS_FLAG;
   bool firstLineSmallCaps = false;
+  int8_t firstLineSpacing = CssStyle::LETTER_SPACING_UNSET;
+  int8_t readerSpacing = 0;  // the reader's own letter spacing, in pixels
   void markFirstLineCandidates(const GfxRenderer& renderer, int fontId, int pageWidth);
   void clearFirstLineMarksFrom(size_t firstLineEnd);
   static constexpr uint8_t MAX_SIZE_SLOTS = TextBlock::MAX_WORD_FONTS + 1;
   float sizeSlotScales[MAX_SIZE_SLOTS] = {1.0f};
   uint32_t sizeSlotFamilies[MAX_SIZE_SLOTS] = {};
   int32_t sizeSlotFontIds[MAX_SIZE_SLOTS] = {};
+  int8_t sizeSlotSpacings[MAX_SIZE_SLOTS] = {};  // CSS letter-spacing, hundredths of an em
   uint8_t sizeSlotCount = 1;
   int wordFontId(size_t wordIndex, int blockFontId) const;
+  // Extra pixels between the word's letters: the reader's setting plus the book's letter-spacing.
+  int8_t wordSpacingPx(const GfxRenderer& renderer, size_t wordIndex, int blockFontId) const;
+  int gapSpacingPx(const GfxRenderer& renderer, size_t wordIndex, int blockFontId) const;
+  int8_t letterSpacingPx(const GfxRenderer& renderer, int fontId, int8_t hundredthsOfEm) const;
   struct LinkTarget {
     std::string href;
     uint16_t reference;
@@ -181,6 +188,8 @@ class ParsedText {
   void suppressFirstLineIndent() { firstLineConsumed = true; }
   // CSS ::first-line font-variant: small-caps for this paragraph.
   void setFirstLineSmallCaps(const bool on) { firstLineSmallCaps = on; }
+  // CSS ::first-line letter-spacing. Applies with first-line small caps only.
+  void setFirstLineLetterSpacing(const int8_t hundredthsOfEm) { firstLineSpacing = hundredthsOfEm; }
   void resetFirstLineIndent() { firstLineConsumed = paragraphStartEmitted = false; }
   void setBlockStyle(const BlockStyle& blockStyle) { this->blockStyle = blockStyle; }
   void setHyphenationEnabled(const bool enabled) { hyphenationEnabled = enabled; }
@@ -196,8 +205,9 @@ class ParsedText {
   // While a line is being handed to layoutAndExtractLines' callback: how many lines of the
   // paragraph follow it, or -1 when the rest of the paragraph is not laid out yet.
   int linesAfterCurrentLine() const { return linesAfterCurrent; }
-  // Slot for words at an absolute size; reuses a matching slot, or the nearest once all are taken.
-  uint8_t sizeSlotFor(float scale, uint32_t family = 0);
+  // Slot for words at an absolute size, family, and letter-spacing; reuses a matching slot, or the nearest once all are
+  // taken.
+  uint8_t sizeSlotFor(float scale, uint32_t family = 0, int8_t letterSpacing = 0);
   uint8_t sizeSlotsInUse() const { return sizeSlotCount; }
   float sizeSlotScale(uint8_t slot) const { return sizeSlotScales[slot]; }
   uint32_t sizeSlotFamily(uint8_t slot) const { return sizeSlotFamilies[slot]; }

@@ -174,6 +174,9 @@ struct CssStyle {
   uint8_t initialLetter = 0;  // initial-letter: lines a drop cap spans, 0 = normal
 
   bool preserveWhitespace = false;  // white-space: pre, pre-wrap or break-spaces
+  // letter-spacing in hundredths of an em, or LETTER_SPACING_UNSET (no defined flag is left for it).
+  static constexpr int8_t LETTER_SPACING_UNSET = INT8_MIN;
+  int8_t letterSpacing = LETTER_SPACING_UNSET;
   // First font-family name, hashed case-insensitively (CssParser::hashFontFamily); 0 for a
   // generic family, which selects the reader font.
   uint32_t fontFamily = 0;
@@ -213,6 +216,7 @@ struct CssStyle {
     if (set.whiteSpace) preserveWhitespace = base.preserveWhitespace;
     if (set.fontFamily) fontFamily = base.fontFamily;
     if (base.hasTextTransform()) textTransform = base.textTransform;
+    if (base.hasLetterSpacing()) letterSpacing = base.letterSpacing;
 
     const auto applyBorder = [&](CssBorderSide& side, const CssBorderSide& incoming, const uint8_t bit) {
       if (base.borderWidthsDefined & bit) side.width = incoming.width;
@@ -250,6 +254,7 @@ struct CssStyle {
   [[nodiscard]] bool hasFontSize() const { return defined.fontSize; }
   [[nodiscard]] bool hasSmallCaps() const { return defined.smallCaps; }
   [[nodiscard]] bool hasTextTransform() const { return textTransform != CssTextTransform::Unset; }
+  [[nodiscard]] bool hasLetterSpacing() const { return letterSpacing != LETTER_SPACING_UNSET; }
   [[nodiscard]] bool hasPageBreakBefore() const { return defined.pageBreakBefore; }
   [[nodiscard]] bool hasPageBreakAfter() const { return defined.pageBreakAfter; }
   [[nodiscard]] bool hasVisibleBorder() const {

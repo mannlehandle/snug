@@ -2732,6 +2732,43 @@ TEST_F(ChapterPageBreakTest, EmptyBlockDoesNotConsumePendingBreak) {
   EXPECT_EQ(pages, 2u);
 }
 
+TEST_F(ChapterInlineSizeTest, LetterSpacingFollowsBlocksAndSpans) {
+  renderer.fontSizePixels[NOTOSANS_14_FONT_ID] = 40.0f;
+  open("p", "letter-spacing: 0.1em");
+  text("aired ");
+  open("span", "letter-spacing: normal");
+  text("plain");
+  close("span");
+  close("p");
+  open("p", nullptr);
+  open("span", "letter-spacing: 2px");
+  text("spaced");
+  close("span");
+  text(" body");
+  close("p");
+  open("p", nullptr);
+  text("body ");
+  open("span", "letter-spacing: 0.05em");
+  text("aired");
+  close("span");
+  text(" body");
+  close("p");
+  const auto lines = elementsWithTag(TAG_PageLine);
+  ASSERT_EQ(lines.size(), 3u);
+  const int expected[][3] = {{4, 0, 0}, {5, 0, 0}, {0, 2, 0}};
+  for (size_t line = 0; line < 3; ++line) {
+    const auto& block = *static_cast<const PageLine*>(lines[line])->getBlock();
+    for (uint16_t i = 0; i < block.wordCount(); ++i) {
+      EXPECT_EQ(block.wordCharacterSpacing(i), expected[line][i]) << line << ":" << i;
+      EXPECT_EQ(block.wordFontId(i, NOTOSANS_14_FONT_ID), NOTOSANS_14_FONT_ID);
+    }
+  }
+  // The next word starts after the widened one.
+  const auto& block = *static_cast<const PageLine*>(lines[2])->getBlock();
+  const int width = renderer.getTextAdvanceX(NOTOSANS_14_FONT_ID, "aired", EpdFontFamily::REGULAR, 2);
+  EXPECT_GE(block.wordXpos(2), block.wordXpos(1) + width);
+}
+
 TEST_F(ChapterInlineSizeTest, NestedRemResetKeepsItsFontInsideSizedParagraph) {
   open("p", nullptr);
   open("span", "font-size: 0.8em");

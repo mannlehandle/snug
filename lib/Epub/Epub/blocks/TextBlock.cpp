@@ -189,11 +189,13 @@ bool TextBlock::hasRuby() const {
   return false;
 }
 
-bool TextBlock::setWordFonts(const uint8_t* slots, const int32_t (&fonts)[MAX_WORD_FONTS]) {
-  wordFontData = makeUniqueNoThrow<uint8_t[]>(sizeof(fonts) + numWords);
+bool TextBlock::setWordFonts(const uint8_t* slots, const int32_t (&fonts)[MAX_WORD_FONTS],
+                             const int8_t (&spacings)[MAX_WORD_FONTS]) {
+  wordFontData = makeUniqueNoThrow<uint8_t[]>(WORD_FONT_TABLE_BYTES + numWords);
   if (!wordFontData) return false;
   memcpy(wordFontData.get(), fonts, sizeof(fonts));
-  memcpy(wordFontData.get() + sizeof(fonts), slots, numWords);
+  memcpy(wordFontData.get() + sizeof(fonts), spacings, sizeof(spacings));
+  memcpy(wordFontData.get() + WORD_FONT_TABLE_BYTES, slots, numWords);
   return true;
 }
 
@@ -203,11 +205,17 @@ int TextBlock::renderFontId(const GfxRenderer& renderer, const int fontId, const
 
 int TextBlock::wordFontId(const uint16_t i, const int sectionFontId) const {
   if (!wordFontData) return blockFontId(sectionFontId);
-  const uint8_t slot = wordFontData[sizeof(int32_t) * MAX_WORD_FONTS + i] & ~SMALL_CAPS_SLOT_FLAG;
+  const uint8_t slot = wordFontData[WORD_FONT_TABLE_BYTES + i] & ~SMALL_CAPS_SLOT_FLAG;
   if (slot == 0) return blockFontId(sectionFontId);
   int32_t font = 0;
   memcpy(&font, wordFontData.get() + sizeof(int32_t) * (slot - 1), sizeof(font));
   return font;
+}
+
+int8_t TextBlock::wordCharacterSpacing(const uint16_t i) const {
+  const uint8_t slot = wordFontData ? wordFontData[WORD_FONT_TABLE_BYTES + i] & ~SMALL_CAPS_SLOT_FLAG : 0;
+  if (slot == 0) return blockStyle.characterSpacing;
+  return static_cast<int8_t>(wordFontData[sizeof(int32_t) * MAX_WORD_FONTS + slot - 1]);
 }
 
 int TextBlock::lineAscent(const GfxRenderer& renderer, const int sectionFontId) const {
@@ -320,8 +328,8 @@ void TextBlock::render(const GfxRenderer& renderer, const int sectionFontId, con
             static_cast<BidiUtils::BidiBaseDir>(BidiUtils::detectParagraphLevel(wordText(i), blockStyle.isRtl ? 1 : 0));
 
         const int lastWordIdx = i + groupWordCount - 1;
-        const int lastWordWidth =
-            renderer.getTextAdvanceX(fontId, laidOutWord(lastWordIdx), wordStyle(lastWordIdx), tracking);
+        const int lastWordWidth = renderer.getTextAdvanceX(fontId, laidOutWord(lastWordIdx), wordStyle(lastWordIdx),
+                                                           wordCharacterSpacing(static_cast<uint16_t>(lastWordIdx)));
         const int groupActualWidth = (xposArr[lastWordIdx] + lastWordWidth) - xposArr[i];
 
         RubyDrawInfo& info = rubies[i];
@@ -420,6 +428,7 @@ void TextBlock::render(const GfxRenderer& renderer, const int sectionFontId, con
     }
 
     const int drawX = wordX;
+    const int8_t wordTracking = wordCharacterSpacing(i);
 
     if (boundary > 0) {
       // Place the logical prefix on the right for RTL words. Each run is reordered by drawText.
@@ -439,10 +448,10 @@ void TextBlock::render(const GfxRenderer& renderer, const int sectionFontId, con
       const bool rtl = BidiUtils::startsWithRtl(word);
       const int prefixX = drawX + (rtl ? focusSplitXArr[i] : 0);
       const int suffixX = drawX + (rtl ? 0 : focusSplitXArr[i]);
-      renderer.drawText(wordFont, prefixX, wordY, boldBuf, true, boldStyle, baseDir, tracking);
-      renderer.drawText(wordFont, suffixX, wordY, word + boldLen, true, currentStyle, baseDir, tracking);
+      renderer.drawText(wordFont, prefixX, wordY, boldBuf, true, boldStyle, baseDir, wordTracking);
+      renderer.drawText(wordFont, suffixX, wordY, word + boldLen, true, currentStyle, baseDir, wordTracking);
     } else {
-      renderer.drawText(wordFont, drawX, wordY, laidOut, true, currentStyle, baseDir, tracking);
+      renderer.drawText(wordFont, drawX, wordY, laidOut, true, currentStyle, baseDir, wordTracking);
     }
 
     // Horizontal ruby text rendering
@@ -481,7 +490,7 @@ void TextBlock::render(const GfxRenderer& renderer, const int sectionFontId, con
 
     if (EpdFontFamily::hasTextDecoration(currentStyle)) {
       int lineStartX = drawX;
-      int lineWidth = renderer.getTextAdvanceX(wordFont, laidOut, currentStyle, tracking, baseDir,
+      int lineWidth = renderer.getTextAdvanceX(wordFont, laidOut, currentStyle, wordTracking, baseDir,
                                                GfxRenderer::TextMeasureMode::Rendered);
 
       // Do not decorate the synthetic em-space used for paragraph indentation.
@@ -493,9 +502,9 @@ void TextBlock::render(const GfxRenderer& renderer, const int sectionFontId, con
         const char* visibleDisplay =
             laidOut.display && startsWithEmSpace(laidOut.display) ? laidOut.display + 3 : nullptr;
         const GfxRenderer::LaidOutText visibleText{word + 3, visibleDisplay};
-        lineStartX += renderer.getTextAdvanceX(wordFont, "\xe2\x80\x83", currentStyle, tracking, baseDir,
+        lineStartX += renderer.getTextAdvanceX(wordFont, "\xe2\x80\x83", currentStyle, wordTracking, baseDir,
                                                GfxRenderer::TextMeasureMode::Rendered);
-        lineWidth = renderer.getTextAdvanceX(wordFont, visibleText, currentStyle, tracking, baseDir,
+        lineWidth = renderer.getTextAdvanceX(wordFont, visibleText, currentStyle, wordTracking, baseDir,
                                              GfxRenderer::TextMeasureMode::Rendered);
       }
 
@@ -588,7 +597,7 @@ bool TextBlock::serialize(serialization::BufferedFileWriter& file) const {
   const uint8_t hasWordFonts = wordFontData ? 1 : 0;
   serialization::writePod(file, hasWordFonts);
   if (hasWordFonts) {
-    const size_t size = sizeof(int32_t) * MAX_WORD_FONTS + numWords;
+    const size_t size = WORD_FONT_TABLE_BYTES + numWords;
     file.write(wordFontData.get(), size);
   }
 
@@ -732,13 +741,13 @@ std::unique_ptr<TextBlock> TextBlock::deserialize(HalFile& file) {
     return nullptr;
   }
   if (hasWordFonts) {
-    const size_t size = sizeof(int32_t) * MAX_WORD_FONTS + wc;
+    const size_t size = WORD_FONT_TABLE_BYTES + wc;
     block->wordFontData = makeUniqueNoThrow<uint8_t[]>(size);
     if (!block->wordFontData || file.read(block->wordFontData.get(), size) != size) {
       LOG_ERR("TXB", "Deserialization failed: word fonts");
       return nullptr;
     }
-    const uint8_t* slots = block->wordFontData.get() + sizeof(int32_t) * MAX_WORD_FONTS;
+    const uint8_t* slots = block->wordFontData.get() + WORD_FONT_TABLE_BYTES;
     for (uint16_t i = 0; i < wc; ++i) {
       const uint8_t slot = slots[i] & ~SMALL_CAPS_SLOT_FLAG;
       int32_t font = 1;

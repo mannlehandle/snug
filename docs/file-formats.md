@@ -110,6 +110,14 @@ or the word tables in `lib/BookThemes` change, since stored terms depend on them
 
 ## `section.bin`
 
+### Snug version 148
+
+CSS `letter-spacing` widens words. The word font table gains three signed bytes after its font ids: the letter spacing
+in pixels for each entry, including the reader's own. Words in slot 0 use the block's `characterSpacing`. Older
+sections rebuild.
+
+CSS cache version 25 adds a signed `letter-spacing` byte after `text-transform`, in hundredths of an em (-128 = not set).
+
 ### Snug version 147
 
 Binary layout unchanged from Snug version 146. Paragraphs without spacing or an indent of their own are indented, except
@@ -522,7 +530,7 @@ import std.mem;
 import std.string;
 import std.core;
 
-#define EXPECTED_VERSION 147
+#define EXPECTED_VERSION 148
 #define MAX_STRING_LENGTH 65535
 #define FOOTNOTE_NUMBER_LEN 32
 #define FOOTNOTE_HREF_LEN 256
@@ -621,6 +629,7 @@ struct TextBlock {
     u8 hasWordFonts;
     if (hasWordFonts != 0) {
         s32 wordFonts[3];
+        s8 wordLetterSpacing[3];
         u8 wordFontSlot[wordCount] [[comment("0 = block font, n = wordFonts[n - 1]; bit 0x80 = small caps")]];
     }
 };

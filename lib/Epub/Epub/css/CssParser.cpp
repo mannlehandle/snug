@@ -443,9 +443,10 @@ constexpr std::array STYLE_LENGTH_FIELDS = {
     &CssStyle::paddingRight, &CssStyle::imageHeight, &CssStyle::imageWidth,    &CssStyle::fontSize,
 };
 constexpr size_t STYLE_LENGTH_FIELD_COUNT = STYLE_LENGTH_FIELDS.size();
-constexpr size_t STYLE_WIRE_BYTES = 5 + STYLE_LENGTH_FIELD_COUNT * (sizeof(decltype(CssLength::value)) + 1) + 6 + 14 +
+constexpr size_t STYLE_WIRE_BYTES = 5 + STYLE_LENGTH_FIELD_COUNT * (sizeof(decltype(CssLength::value)) + 1) + 6 + 15 +
                                     sizeof(uint32_t) + sizeof(uint32_t);
 constexpr uint8_t MAX_INITIAL_LETTER = 6;
+constexpr float MIN_LETTER_SPACING_EM = -0.05f;  // tighter letters run together on e-ink
 
 void encodeStyleWire(const CssStyle& style, uint8_t (&out)[STYLE_WIRE_BYTES]) {
   size_t offset = 0;
@@ -479,6 +480,7 @@ void encodeStyleWire(const CssStyle& style, uint8_t (&out)[STYLE_WIRE_BYTES]) {
   out[offset++] = style.initialLetter;
   out[offset++] = style.preserveWhitespace ? 1 : 0;
   out[offset++] = static_cast<uint8_t>(style.textTransform);
+  out[offset++] = static_cast<uint8_t>(style.letterSpacing);
 
   const uint32_t definedBits = style.defined.bits();
   memcpy(out + offset, &definedBits, sizeof(definedBits));
@@ -561,6 +563,7 @@ bool decodeStyleWire(const uint8_t (&in)[STYLE_WIRE_BYTES], CssStyle& style) {
   const uint8_t textTransform = in[offset++];
   if (textTransform > static_cast<uint8_t>(CssTextTransform::Unset)) return false;
   style.textTransform = static_cast<CssTextTransform>(textTransform);
+  style.letterSpacing = static_cast<int8_t>(in[offset++]);
 
   uint32_t definedBits = 0;
   memcpy(&definedBits, in + offset, sizeof(definedBits));
@@ -1033,6 +1036,17 @@ void CssParser::parseDeclarationIntoStyle(std::string_view decl, CssStyle& style
     });
     style.smallCaps = smallCaps;
     style.defined.smallCaps = 1;
+  } else if (iequalsAscii(name, "letter-spacing")) {
+    const std::string_view v = trimAsciiWhitespace(stripTrailingImportant(value));
+    CssLength spacing;
+    if (iequalsAscii(v, "normal") || tryInterpretLength(v, spacing)) {
+      // A CSS pixel is 1/16 of the default em.
+      const bool relative = spacing.unit == CssUnit::Em || spacing.unit == CssUnit::Rem;
+      const float em = spacing.unit == CssUnit::Percent ? spacing.value / 100.0f
+                       : relative                       ? spacing.value
+                                                        : spacing.toPixels(0) / 16.0f;
+      style.letterSpacing = static_cast<int8_t>(std::lround(std::clamp(em, MIN_LETTER_SPACING_EM, 1.0f) * 100.0f));
+    }
   } else if (iequalsAscii(name, "text-transform")) {
     // An unsupported value is ignored, so an earlier valid declaration stands.
     const std::string_view v = trimAsciiWhitespace(value);
@@ -1151,7 +1165,7 @@ CssStyle CssParser::parseDeclarations(std::string_view declBlock) {
 
 void CssParser::processRuleBlockWithStyle(std::string_view selectorGroup, const CssStyle& style) {
   // Skip rules that don't define any supported properties to save RAM.
-  if (!style.defined.anySet() && !style.hasTextTransform()) {
+  if (!style.defined.anySet() && !style.hasTextTransform() && !style.hasLetterSpacing()) {
     return;
   }
 

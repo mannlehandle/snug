@@ -39,6 +39,8 @@ struct BlockStyle {
   bool fontScaleDefined = false;
   // Embedded font-family of the block's first word (0 = reader font). Layout-only.
   uint32_t fontFamily = 0;
+  // CSS letter-spacing of the block's first word, in hundredths of an em. Layout-only.
+  int8_t letterSpacing = 0;
   // Renderer font for this block's lines; 0 means the section's reader font.
   int32_t fontId = 0;
   // Forced page breaks from CSS. Layout-time only; never inherited by children.

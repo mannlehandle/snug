@@ -2912,7 +2912,7 @@ int EpubReaderActivity::clippingAtPoint(const Page& page, const int x, const int
       if (!clippingText::hasVisibleText(text)) continue;
       const auto style = static_cast<EpdFontFamily::Style>(block->wordStyle(i) & ~EpdFontFamily::UNDERLINE);
       const int width = renderer.getTextAdvanceX(clippingWordFont(renderer, fontId, *block, i), block->laidOutWord(i),
-                                                 style, block->getBlockStyle().characterSpacing);
+                                                 style, block->wordCharacterSpacing(i));
       if (width <= 0) continue;
       const uint16_t index = wordIndex++;
       const Rect rect =
@@ -2984,7 +2984,7 @@ bool EpubReaderActivity::drawClippingHighlights(const Page& page, const int font
       if (!clippingText::hasVisibleText(text)) continue;
       const auto style = static_cast<EpdFontFamily::Style>(block->wordStyle(i) & ~EpdFontFamily::UNDERLINE);
       int width = renderer.getTextAdvanceX(clippingWordFont(renderer, fontId, *block, i), block->laidOutWord(i), style,
-                                           block->getBlockStyle().characterSpacing);
+                                           block->wordCharacterSpacing(i));
       if (width <= 0) continue;
       const uint16_t wordIndex = pageWordIndex++;
       if (!isHighlighted(wordIndex, block->wordSourceRange(i))) {

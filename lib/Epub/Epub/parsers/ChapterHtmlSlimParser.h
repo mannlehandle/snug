@@ -89,6 +89,7 @@ class ChapterHtmlSlimParser {
     bool hasTextTransform = false;
     CssTextTransform textTransform = CssTextTransform::None;
     bool hasWhiteSpace = false, preserveWhitespace = false;
+    int8_t letterSpacing = CssStyle::LETTER_SPACING_UNSET;
     // Inline font size: a multiple of the parent size, or of the body size when rem.
     bool hasFontScale = false, fontScaleRem = false;
     float fontScale = 1.0f;
@@ -115,6 +116,7 @@ class ChapterHtmlSlimParser {
   CssTextTransform effectiveTextTransform = CssTextTransform::None;
   bool capitalizePending = false;  // text-transform: capitalize has not reached this word's first letter
   bool effectivePreserveWhitespace = false;
+  int8_t effectiveLetterSpacing = 0;  // hundredths of an em
   // Embedded font-family for the next word after PublisherFonts filtering; 0 = reader font.
   uint32_t effectiveFontFamily = 0;
   // Root-declared or predominant prose family, kept in the reader font in Accents mode.

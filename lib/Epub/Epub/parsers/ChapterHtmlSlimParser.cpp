@@ -292,6 +292,7 @@ void ChapterHtmlSlimParser::applyInlinePresentationToEntry(StyleStackEntry& entr
     entry.fontScaleRem = css.fontSize.unit == CssUnit::Rem;
     entry.fontScale = css.fontSize.value;
   }
+  entry.letterSpacing = css.letterSpacing;
   if (css.defined.whiteSpace) {
     entry.hasWhiteSpace = true;
     entry.preserveWhitespace = css.preserveWhitespace;
@@ -326,8 +327,9 @@ void ChapterHtmlSlimParser::pushBlockTextStyleEntry(const CssStyle& cssStyle) {
       cssStyle.hasFontSize() || std::any_of(inlineStyleStack.begin(), inlineStyleStack.end(),
                                             [](const StyleStackEntry& entry) { return entry.hasFontScale; });
   if (!cssStyle.hasFontWeight() && !cssStyle.hasFontStyle() && !cssStyle.hasTextDecoration() &&
-      !cssStyle.hasSmallCaps() && !cssStyle.hasTextTransform() && !cssStyle.defined.whiteSpace &&
-      !cssStyle.hasDirection() && !cssStyle.hasTextAlign() && !sized && !cssStyle.defined.fontFamily) {
+      !cssStyle.hasSmallCaps() && !cssStyle.hasTextTransform() && !cssStyle.hasLetterSpacing() &&
+      !cssStyle.defined.whiteSpace && !cssStyle.hasDirection() && !cssStyle.hasTextAlign() && !sized &&
+      !cssStyle.defined.fontFamily) {
     return;
   }
 
@@ -388,6 +390,7 @@ void ChapterHtmlSlimParser::updateEffectiveInlineStyle() {
       currentCssStyle.hasTextDecoration() ? currentCssStyle.textDecoration : CssTextDecoration::None;
   effectiveSmallCaps = currentCssStyle.hasSmallCaps() && currentCssStyle.smallCaps;
   effectiveTextTransform = currentCssStyle.hasTextTransform() ? currentCssStyle.textTransform : CssTextTransform::None;
+  effectiveLetterSpacing = currentCssStyle.hasLetterSpacing() ? currentCssStyle.letterSpacing : 0;
   effectivePreserveWhitespace = currentCssStyle.defined.whiteSpace && currentCssStyle.preserveWhitespace;
   bool paragraphDirectionDefined = false;
   bool paragraphIsRtl = false;
@@ -418,6 +421,7 @@ void ChapterHtmlSlimParser::updateEffectiveInlineStyle() {
     if (entry.hasTextDecoration) {
       effectiveTextDecoration = effectiveTextDecoration | entry.textDecoration;
     }
+    if (entry.letterSpacing != CssStyle::LETTER_SPACING_UNSET) effectiveLetterSpacing = entry.letterSpacing;
     if (entry.hasWhiteSpace) effectivePreserveWhitespace = entry.preserveWhitespace;
     if (entry.hasSmallCaps) {
       effectiveSmallCaps = entry.smallCaps;
@@ -639,6 +643,7 @@ void ChapterHtmlSlimParser::applyFirstLineStyle(const char* tagName, const std::
                               elementDepth <= MAX_CSS_ANCESTORS ? elementDepth : 0, CssPseudo::FirstLine);
   // An explicit font-variant (normal included) overrides the one an open container set.
   if (firstLine.hasSmallCaps()) currentTextBlock->setFirstLineSmallCaps(firstLine.smallCaps);
+  if (firstLine.hasLetterSpacing()) currentTextBlock->setFirstLineLetterSpacing(firstLine.letterSpacing);
 }
 
 void ChapterHtmlSlimParser::armFirstLetterDropCap(const char* tagName, const std::string& classAttr,
@@ -959,15 +964,18 @@ void ChapterHtmlSlimParser::flushPartWordBuffer() {
     const float base = inlineScale > 0.0f ? inlineScale : currentTextBlock->getBlockStyle().fontScale;
     inlineScale = entry.fontScaleRem ? entry.fontScale : base * entry.fontScale;
   }
-  // The paragraph's first word picks the block's family; words in another family get a slot.
+  // The paragraph's first word picks the block's family and letter-spacing; words that differ get a slot.
   BlockStyle& blockStyle = currentTextBlock->getBlockStyle();
-  if (currentTextBlock->isEmpty() || listItemBulletOnly) blockStyle.fontFamily = effectiveFontFamily;
+  if (currentTextBlock->isEmpty() || listItemBulletOnly) {
+    blockStyle.fontFamily = effectiveFontFamily;
+    blockStyle.letterSpacing = effectiveLetterSpacing;
+  }
   uint8_t sizeSlot = 0;
   if ((inlineScale > 0.0f && (inlineSize.valid || inlineScale != blockStyle.fontScale)) ||
-      effectiveFontFamily != blockStyle.fontFamily) {
+      effectiveFontFamily != blockStyle.fontFamily || effectiveLetterSpacing != blockStyle.letterSpacing) {
     const float scale = inlineScale > 0.0f ? std::clamp(inlineScale, 0.5f, 3.0f)
                                            : (inlineSize.valid ? inlineSize.scale : blockStyle.fontScale);
-    sizeSlot = currentTextBlock->sizeSlotFor(scale, effectiveFontFamily);
+    sizeSlot = currentTextBlock->sizeSlotFor(scale, effectiveFontFamily, effectiveLetterSpacing);
   }
   currentTextBlock->addWord(partWordBuffer, fontStyle, false, nextWordContinues, partWordVisibleOffset, linkId,
                             sizeSlot, effectivePreserveWhitespace);
@@ -2529,9 +2537,9 @@ void XMLCALL ChapterHtmlSlimParser::startElement(void* userData, const XML_Char*
       self->bodyFontFamily = cssStyle.fontFamily;
     }
     if (sized || cssStyle.hasFontWeight() || cssStyle.hasFontStyle() || cssStyle.hasTextDecoration() ||
-        cssStyle.hasSmallCaps() || cssStyle.hasTextTransform() || cssStyle.defined.whiteSpace ||
-        cssStyle.hasDirection() || cssStyle.hasVerticalAlign() || inheritedTableTextAlign ||
-        cssStyle.defined.fontFamily) {
+        cssStyle.hasSmallCaps() || cssStyle.hasTextTransform() || cssStyle.hasLetterSpacing() ||
+        cssStyle.defined.whiteSpace || cssStyle.hasDirection() || cssStyle.hasVerticalAlign() ||
+        inheritedTableTextAlign || cssStyle.defined.fontFamily) {
       // Flush buffer before style change so preceding text gets current style
       if (self->partWordBufferIndex > 0) {
         self->flushPartWordBuffer();

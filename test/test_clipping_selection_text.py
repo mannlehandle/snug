@@ -94,6 +94,7 @@ struct Block {
   }
   uint16_t wordTextLen(uint16_t i) const { return std::char_traits<char>::length(wordText(i)); }
   LaidOutText laidOutWord(uint16_t i) const { return {wordText(i), nullptr}; }
+  int8_t wordCharacterSpacing(uint16_t) const { return getBlockStyle().characterSpacing; }
   EpdFontFamily::Style wordStyle(uint16_t i) const { return styles.empty() ? EpdFontFamily::REGULAR : styles[i]; }
   int wordXpos(uint16_t i) const { return positions.empty() ? 0 : positions[i]; }
   Range wordSourceRange(uint16_t i) const {

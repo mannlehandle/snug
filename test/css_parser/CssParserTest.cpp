@@ -584,6 +584,28 @@ TEST_F(CssParserTest, CacheRoundTripsContextualAndFontSizeRules) {
   EXPECT_EQ(reader.resolveStyle("span", "b a", "t").fontWeight, CssFontWeight::Bold);
 }
 
+TEST_F(CssParserTest, ParsesLetterSpacingThroughCache) {
+  CssParser writer(cachePath());
+  ASSERT_EQ(loadCss(writer,
+                    ".em { letter-spacing: 0.15em; }\n"
+                    ".px { letter-spacing: 4px !important; }\n"
+                    ".tight { letter-spacing: -1em; }\n"
+                    ".none { letter-spacing: 2px; letter-spacing: normal; }\n"
+                    ".bogus { letter-spacing: 0.1em; letter-spacing: wide; }\n"),
+            CssParser::ParseResult::Complete);
+  ASSERT_TRUE(writer.saveToCache(true));
+
+  CssParser reader(cachePath());
+  ASSERT_EQ(reader.loadFromCache(), CssParser::CacheLoadResult::Complete);
+  EXPECT_EQ(reader.resolveStyle("span", "em").letterSpacing, 15);
+  EXPECT_EQ(reader.resolveStyle("span", "px").letterSpacing, 25);
+  EXPECT_EQ(reader.resolveStyle("span", "tight").letterSpacing, -5);
+  EXPECT_TRUE(reader.resolveStyle("span", "none").hasLetterSpacing());
+  EXPECT_EQ(reader.resolveStyle("span", "none").letterSpacing, 0);
+  EXPECT_EQ(reader.resolveStyle("span", "bogus").letterSpacing, 10);
+  EXPECT_FALSE(reader.resolveStyle("span", "other").hasLetterSpacing());
+}
+
 TEST_F(CssParserTest, ParsesTextTransformThroughCache) {
   CssParser writer(cachePath());
   ASSERT_EQ(loadCss(writer,

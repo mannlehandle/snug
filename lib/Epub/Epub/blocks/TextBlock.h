@@ -94,9 +94,9 @@ class TextBlock final : public Block {
   const uint8_t* focusBoundaryArr = nullptr;  // null when !focusPresent
   const char* textArr = nullptr;
   std::vector<std::string> rubyTexts;
-  // Words sized apart from the line (CSS font-size spans): MAX_WORD_FONTS int32 font ids,
-  // then one slot per word (0 = block font, n = font n-1). Null when every word uses the
-  // block font, so ordinary lines pay only this pointer.
+  // Words sized or letter-spaced apart from the line: MAX_WORD_FONTS int32 font ids, as many
+  // int8 letter spacings, then one slot per word (0 = block font and spacing, n = entry n-1). Null when every word uses
+  // the block font, so ordinary lines pay only this pointer.
   std::unique_ptr<uint8_t[]> wordFontData;
   // Layout-only metadata. ChapterHtmlSlimParser moves it into Page::links
   // immediately; cached TextBlocks therefore keep the same compact format.
@@ -133,12 +133,16 @@ class TextBlock final : public Block {
   int blockFontId(const int sectionFontId) const { return blockStyle.fontId ? blockStyle.fontId : sectionFontId; }
 
   static constexpr uint8_t MAX_WORD_FONTS = 3;
+  static constexpr size_t WORD_FONT_TABLE_BYTES = (sizeof(int32_t) + sizeof(int8_t)) * MAX_WORD_FONTS;
   // slots[i] picks word i's font: 0 = the block font, n = fonts[n-1]; SMALL_CAPS_SLOT_FLAG
   // marks small caps. Returns false on OOM.
-  bool setWordFonts(const uint8_t* slots, const int32_t (&fonts)[MAX_WORD_FONTS]);
+  bool setWordFonts(const uint8_t* slots, const int32_t (&fonts)[MAX_WORD_FONTS],
+                    const int8_t (&spacings)[MAX_WORD_FONTS] = {});
+  // Extra pixels between word i's letters.
+  int8_t wordCharacterSpacing(uint16_t i) const;
   int wordFontId(uint16_t i, int sectionFontId) const;
   bool wordHasSmallCaps(uint16_t i) const {
-    return wordFontData && (wordFontData[sizeof(int32_t) * MAX_WORD_FONTS + i] & SMALL_CAPS_SLOT_FLAG);
+    return wordFontData && (wordFontData[WORD_FONT_TABLE_BYTES + i] & SMALL_CAPS_SLOT_FLAG);
   }
   // fontId when it is (or can be) registered with the renderer, else the section font.
   static int renderFontId(const GfxRenderer& renderer, int fontId, int sectionFontId);
