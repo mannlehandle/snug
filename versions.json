@@ -1,5 +1,16 @@
 [
   {
+    "id": "snug.0.13",
+    "name": "Snug 0.13",
+    "note": "Lighter, quicker back taps on the X4 Classic, Picco, and X3, and a fix for when they stopped working.",
+    "builds": {
+      "picco": {
+        "file": "firmware/snug.0.13-picco.bin",
+        "sha256": "9ca3f9fdbd25f057d2cbe4a408e32ffd47bf0ab4000b8c27beb9eb235895757f"
+      }
+    }
+  },
+  {
     "id": "snug.0.12",
     "name": "Snug 0.12",
     "note": "Double-tap the back to turn the page on the X4 Classic, Picco, and X3. Books keep their own letter spacing.",
