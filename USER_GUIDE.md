@@ -163,6 +163,15 @@ On a touch device, tap tabs, books, and the Search icon directly. Tap the active
 
 The index is created automatically the first time the Library is opened, and it is rebuilt after books are added through file transfer. To pick up other file changes or updated metadata, choose **Refresh Library** from a Recent book's options, or tap the refresh icon on a touch device. **Settings → Library → Refresh Library** does the same from any device, including when the Library shows no books. The **Use Book Metadata** setting controls whether the index reads titles and authors stored inside books.
 
+### 3.4.1 Journal Screen
+
+The Journal keeps two things. Change between them with the tabs at the top.
+
+- **Highlights** – Every highlight and clipping from every book, newest first, with the book and chapter it came from. Select one to **Read it in full**, **Open the book** where you last left it, or **Delete** it. Deleting it here also removes it from the book. The Journal shows the newest 2,000 highlights (500 on the X3 and X4).
+- **Diary** – The books you read each day, how long you spent on each, and when you finished one. The line at the top adds up the month. It uses the reading sessions already saved on the card, so days from before you installed Snug 0.15 are there too.
+
+The Diary needs the date. If your reader has never connected to Wi-Fi or set its clock, sessions are not recorded.
+
 ### 3.5 File Transfer Screen
 
 The File Transfer screen allows you to upload and manage files on the device. When you enter the screen, choose **Join a Network**, **Calibre Wireless**, or **Create Hotspot**. The reader then starts the web server for the selected mode. The screen also lists **OPDS Browser**, which opens your OPDS catalogs; with no server configured it opens the server list so you can add one (see [OPDS Servers](#365-opds-servers-multiple-libraries)). When the plugin system is off and a server is configured, OPDS Browser is on the Home screen instead.
