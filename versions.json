@@ -11,6 +11,14 @@
       "x4c": {
         "file": "firmware/snug.0.10-x4c.bin",
         "sha256": "f50a3469f98ca211f50b361d069668f95f7d6238429cab74fddeca222492eb41"
+      },
+      "picco": {
+        "file": "firmware/snug.0.10-picco.bin",
+        "sha256": "ab3ce0d1c7b48a42d5637d9807dcc657b3f647b545199cf44fb20aef891474ef"
+      },
+      "x4": {
+        "file": "firmware/snug.0.10-x3.bin",
+        "sha256": "a95facb09e5bcb880855325107f653d784e5cc05e42f57d7e0ce2a600fc64293"
       }
     }
   },
