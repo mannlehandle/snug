@@ -21,6 +21,9 @@ enum class SettingAction {
   RemapFrontButtons,
   CustomiseStatusBar,
   ClockSettings,
+#if BOARD_HAS_PSRAM
+  TapRecorder,
+#endif
   KOReaderSync,
   OPDSBrowser,
   Network,

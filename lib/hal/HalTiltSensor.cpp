@@ -6,6 +6,7 @@
 #include <Wire.h>
 
 #include <algorithm>
+#include <cstring>
 
 HalTiltSensor halTiltSensor;  // Singleton instance
 
@@ -18,9 +19,17 @@ namespace {
 constexpr uint8_t REG_WHO_AM_I = 0x00;
 constexpr uint8_t WHO_AM_I_QMI8658 = 0x05;
 constexpr uint8_t REG_CTRL2 = 0x03;
-constexpr uint8_t CTRL2_4G_250HZ = 0x15;
+constexpr uint8_t CTRL2_4G = 0x10;
 constexpr uint8_t REG_CTRL3 = 0x04;
-constexpr uint8_t CTRL3_512DPS_250HZ = 0x55;  // with both sensors on, the queue needs one shared rate
+constexpr uint8_t CTRL3_512DPS = 0x50;
+// The low bits of both. With both sensors on, the queue needs one shared rate.
+#if BOARD_HAS_PSRAM
+constexpr bool FAST_TAPS = true;
+constexpr uint8_t TAP_RATE = 0x03;  // 1000 Hz
+#else
+constexpr bool FAST_TAPS = false;   // these readers idle at 10 MHz, too slow to keep up
+constexpr uint8_t TAP_RATE = 0x05;  // 250 Hz
+#endif
 constexpr uint8_t REG_CTRL7 = 0x08;
 constexpr uint8_t CTRL7_ACCELEROMETER = 0x01;
 constexpr uint8_t CTRL7_BOTH = 0x03;
@@ -171,8 +180,8 @@ void HalTiltSensor::findTapSensor() {
 
 // The chip only takes these settings while it isn't measuring.
 bool HalTiltSensor::startTapSampling(const bool withTilt) {
-  const bool ok = writeRegister(_tapAddr, REG_CTRL7, 0) && writeRegister(_tapAddr, REG_CTRL2, CTRL2_4G_250HZ) &&
-                  writeRegister(_tapAddr, REG_CTRL3, CTRL3_512DPS_250HZ) &&
+  const bool ok = writeRegister(_tapAddr, REG_CTRL7, 0) && writeRegister(_tapAddr, REG_CTRL2, CTRL2_4G | TAP_RATE) &&
+                  writeRegister(_tapAddr, REG_CTRL3, CTRL3_512DPS | TAP_RATE) &&
                   writeRegister(_tapAddr, REG_CTRL8, CTRL8_POLL_COMMANDS) && runCommand(_tapAddr, COMMAND_RESET_FIFO) &&
                   writeRegister(_tapAddr, REG_FIFO_CTRL, FIFO_STREAM_128) &&
                   writeRegister(_tapAddr, REG_CTRL7, withTilt ? CTRL7_BOTH : CTRL7_ACCELEROMETER);
@@ -232,10 +241,17 @@ void HalTiltSensor::pollTaps(const bool listening, const bool inputActive) {
       return;
     }
     remaining -= length;
+    if (_recording) {
+      for (size_t i = 0; i + 6 <= length && _recorded < _recordingCapacity; i += sampleSize) {
+        std::memcpy(_recording + 3 * _recorded++, data + i, 6);
+      }
+    }
     if (ignore) continue;
     for (size_t i = 0; i + 6 <= length; i += sampleSize) {
       const auto value = [&](const size_t at) { return static_cast<int16_t>(data[i + at] | data[i + at + 1] << 8); };
-      if (!_tapDetector.feed(value(0), value(2), value(4))) continue;
+      const bool tapped = FAST_TAPS ? _tapDetector.feedFast(value(0), value(2), value(4))
+                                    : _tapDetector.feed(value(0), value(2), value(4));
+      if (!tapped) continue;
       _tapEvent = true;
       _tapEventMs = now;
       _hadActivity = true;
@@ -254,7 +270,8 @@ void HalTiltSensor::update(const uint8_t mode, const uint8_t orientation, const 
   }
 
   const bool tilt = mode != CrossPointTiltPageTurn::TILT_OFF;
-  const bool taps = backTap && _tapAddr != 0;
+  const bool taps = (backTap || _recording) && _tapAddr != 0;
+  const bool listening = inReader || _recording;
   // State machine: wake up or sleep based on the enabled flags
   if ((tilt || taps) && !_isAwake) {
     _isAwake = wake();
@@ -268,10 +285,10 @@ void HalTiltSensor::update(const uint8_t mode, const uint8_t orientation, const 
 #if HAL_BACK_TAP
   if (taps) {
     // Start afresh with each book: the queue has overflowed since the last one.
-    if (inReader && !_tapListening) _tapSampling = false;
-    _tapListening = inReader;
+    if (listening && !_tapListening) _tapSampling = false;
+    _tapListening = listening;
     if (_tapSampling && _tapWithTilt == tilt) {
-      pollTaps(inReader, inputActive);
+      pollTaps(listening, inputActive);
     } else if (_tapSampling || millis() - _tapPollMs >= TAP_RETRY_MS) {
       _tapSampling = startTapSampling(tilt);
       _tapPollMs = millis();
@@ -358,6 +375,13 @@ bool HalTiltSensor::wasTiltedBack() {
   const bool val = _tiltBackEvent;
   _tiltBackEvent = false;
   return val;
+}
+
+void HalTiltSensor::recordTaps(int16_t* samples, const size_t capacity) {
+  _recording = samples;
+  _recordingCapacity = capacity;
+  if (samples) _recorded = 0;
+  _tapEvent = false;
 }
 
 bool HalTiltSensor::wasBackTapped() {

@@ -13,6 +13,8 @@ class BackTapDetector {
   void reset();
   // True on the sample that completes a double tap.
   bool feed(int16_t x, int16_t y, int16_t z);
+  // The same at 1000 Hz. A knock on a stiff case can come and go between two slower samples.
+  bool feedFast(int16_t x, int16_t y, int16_t z);
 
  private:
   enum class State : uint8_t { Idle, Knock, Waiting, Settling, Busy };
@@ -24,6 +26,8 @@ class BackTapDetector {
   uint16_t quiet_ = 0;       // samples since the current knock last rang
   uint16_t sinceKnock_ = 0;  // samples since the current knock began
   uint16_t sinceFirstTap_ = 0;
+  uint8_t gathered_ = 0;       // fast samples in strongest_
+  int16_t strongest_[3] = {};  // per axis, the one furthest from the average
   bool secondTap_ = false;
   bool primed_ = false;
   State state_ = State::Idle;

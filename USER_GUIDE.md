@@ -764,7 +764,9 @@ On readers with a gyroscope, such as the **Xteink X3**, **X4 Classic**, and **Pi
 
 ### Double-Tap the Back
 
-On readers with a suitable motion sensor, such as the **Xteink X3**, **X4 Classic**, and **Picco**, two quick taps on the back of the reader turn to the next page. Switch it on with **Double-Tap the Back** in the Controls settings. Light and hard taps both work.
+On readers with a suitable motion sensor, such as the **Xteink X3**, **X4 Classic**, and **Picco**, two quick taps on the back of the reader turn to the next page. Switch it on with **Double-Tap the Back** in the Controls settings. Light and hard taps both work, and so do taps on the front. Fingers resting on the back soften a tap, so leave it a little room.
+
+If taps are missed, **Tap Recorder** in the Controls settings (X4 Classic and Picco) saves 20 seconds of what the sensor feels as `snug-taps-1.bin` on the card. Attach it when you report the problem. The file holds only movement.
 
 It keeps working while the touchscreen is switched off, so you can rest your fingers on the page. Taps are ignored for a moment after you press a button or touch the screen. The setting doesn't appear on other readers, such as the EEGO A4.
 

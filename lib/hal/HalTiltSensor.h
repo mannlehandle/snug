@@ -59,6 +59,9 @@ class HalTiltSensor {
   unsigned long _tapPollMs = 0;
   unsigned long _tapDataMs = 0;  // when samples last arrived
   unsigned long _tapIgnoreUntilMs = 0;
+  int16_t* _recording = nullptr;  // x, y, and z of each sample
+  size_t _recordingCapacity = 0;
+  size_t _recorded = 0;
 
   void findTapSensor();
   bool startTapSampling(bool withTilt);
@@ -84,6 +87,10 @@ class HalTiltSensor {
   void update(uint8_t mode, uint8_t orientation, bool inReader, bool backTap, bool inputActive);
 
   bool canSenseBackTaps() const { return _available && _tapAddr != 0; }
+
+  // Keeps every sample in `samples`, three values each, until called with null.
+  void recordTaps(int16_t* samples, size_t capacity);
+  size_t recordedTapSamples() const { return _recorded; }
 
   // Returns true once per double tap on the back. Consumed on read.
   bool wasBackTapped();

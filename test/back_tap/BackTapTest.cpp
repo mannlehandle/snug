@@ -191,3 +191,31 @@ TEST(BackTap, ABrushDoesNothing) {
   reader.tapTwice(0.06f);
   EXPECT_EQ(reader.doubleTaps, 0);
 }
+
+// A stiff case rings fast and dies away within a few milliseconds.
+TEST(BackTap, FastSamplesCatchSharpKnocks) {
+  std::mt19937 random{3};
+  std::normal_distribution<float> noise(0.0f, 0.01f);
+  std::uniform_real_distribution<float> phase(0.0f, 4.0f);
+  int fast = 0;
+  int slow = 0;
+  constexpr int PAIRS = 200;
+  for (int pair = 0; pair < PAIRS; ++pair) {
+    BackTapDetector fastDetector;
+    BackTapDetector slowDetector;
+    const float start = phase(random);
+    const float knocks[] = {400.0f + start, 600.0f + phase(random)};
+    for (int ms = 0; ms < 1200; ++ms) {
+      float z = 1.0f + noise(random);
+      for (const float at : knocks) {
+        const float t = static_cast<float>(ms) - at;
+        if (t >= 0) z += 0.9f * std::exp(-t / 1.5f) * std::cos(t * 1.9f);
+      }
+      const auto raw = static_cast<int16_t>(z * ONE_G);
+      fast += fastDetector.feedFast(0, 0, raw) ? 1 : 0;
+      if (ms % 4 == 0) slow += slowDetector.feed(0, 0, raw) ? 1 : 0;
+    }
+  }
+  EXPECT_GE(fast, PAIRS * 90 / 100);
+  EXPECT_LT(slow, PAIRS / 2);
+}

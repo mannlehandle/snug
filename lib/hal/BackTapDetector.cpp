@@ -21,8 +21,23 @@ constexpr int32_t SAME_ANGLE = ONE_G * 10 / 100;  // about 6 degrees
 
 void BackTapDetector::reset() {
   primed_ = false;
+  gathered_ = 0;
   still_ = 0;
   state_ = State::Idle;
+}
+
+bool BackTapDetector::feedFast(const int16_t x, const int16_t y, const int16_t z) {
+  constexpr uint8_t PER_SAMPLE = 4;
+  const int16_t sample[3] = {x, y, z};
+  for (int axis = 0; axis < 3; ++axis) {
+    const int32_t average = primed_ ? average_[axis] / 16 : strongest_[axis];
+    if (gathered_ == 0 || std::abs(sample[axis] - average) > std::abs(strongest_[axis] - average)) {
+      strongest_[axis] = sample[axis];
+    }
+  }
+  if (++gathered_ < PER_SAMPLE) return false;
+  gathered_ = 0;
+  return feed(strongest_[0], strongest_[1], strongest_[2]);
 }
 
 bool BackTapDetector::feed(const int16_t x, const int16_t y, const int16_t z) {

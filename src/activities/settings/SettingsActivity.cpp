@@ -5,6 +5,7 @@
 #include <GfxRenderer.h>
 #include <HalClock.h>
 #include <HalDisplay.h>
+#include <HalTiltSensor.h>
 #include <LibraryBuilder.h>
 #include <Logging.h>
 #include <Memory.h>
@@ -36,6 +37,7 @@
 #include "SettingsList.h"
 #include "SilentRestart.h"
 #include "StatusBarSettingsActivity.h"
+#include "TapRecorderActivity.h"
 #include "TapZonesSettingsActivity.h"
 #include "TextSettingsActivity.h"
 #include "activities/library/UpNextActivity.h"
@@ -179,6 +181,11 @@ void SettingsActivity::rebuildSettings() {
       }
       addGroup(ControlsGroup::Side, StrId::STR_SIDE_BUTTONS, SettingAction::ControlsSide);
       addGroup(ControlsGroup::Touch, StrId::STR_TAPS_AND_GESTURES, SettingAction::ControlsTouch);
+#if BOARD_HAS_PSRAM
+      if (halTiltSensor.canSenseBackTaps()) {
+        addAction(section, StrId::STR_TAP_RECORDER, SettingAction::TapRecorder);
+      }
+#endif
     } else if (controlsGroup == ControlsGroup::Front && canRemapFront) {
       addAction(section, StrId::STR_REMAP_FRONT_BUTTONS, SettingAction::RemapFrontButtons);
     }
@@ -456,6 +463,15 @@ void SettingsActivity::toggleSelectedSetting() {
           LOG_ERR("SETTINGS", "OOM: ClockSettingsActivity");
         }
         break;
+#if BOARD_HAS_PSRAM
+      case SettingAction::TapRecorder:
+        if (auto activity = makeUniqueNoThrow<TapRecorderActivity>(renderer, mappedInput)) {
+          startActivityForResult(std::move(activity), resultHandler);
+        } else {
+          LOG_ERR("SETTINGS", "OOM: TapRecorderActivity");
+        }
+        break;
+#endif
       case SettingAction::KOReaderSync:
         startActivityForResult(std::make_unique<KOReaderSettingsActivity>(renderer, mappedInput), resultHandler);
         break;
