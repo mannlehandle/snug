@@ -1,5 +1,16 @@
 [
   {
+    "id": "snug.0.10",
+    "name": "Snug 0.10",
+    "note": "Card menus everywhere, slimmer button labels, gentler buttons, and a touchscreen switch that only works on the page, so it can’t lock you out.",
+    "builds": {
+      "eego_a4": {
+        "file": "firmware/snug.0.10-eego_a4.bin",
+        "sha256": "acffb479c9f788435fe9260085fd510dfdf487e9d152f2333609e2ec3d0efd56"
+      }
+    }
+  },
+  {
     "id": "snug.0.9",
     "name": "Snug 0.9",
     "note": "Novels set like novels: indented paragraphs, with no gaps. Also time left in the chapter, a proper ending, a welcome back, clearer inks, and quicker page turns on the A4.",
