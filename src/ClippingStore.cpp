@@ -19,7 +19,7 @@ namespace {
 constexpr uint8_t LEGACY_VERSION = 1;
 constexpr uint8_t LAYOUT_VERSION = 3;
 constexpr uint8_t VERSION = 4;
-constexpr char CLIPPINGS_DIR[] = "/.crosspoint/clippings";
+constexpr auto& CLIPPINGS_DIR = ClippingStore::DIRECTORY;
 constexpr size_t TEXT_COPY_BUFFER_SIZE = 128;
 constexpr size_t HEADER_STRING_MAX = CLIPPING_TEXT_MAX;
 
@@ -168,6 +168,14 @@ bool ClippingStore::loadForBook(const std::string& filePath, const std::string& 
     for (auto& block : clippingBlocks) block.reset();
     clippingSize = clippingCapacity = 0;
   }
+  return loaded;
+}
+
+bool ClippingStore::loadFile(const std::string& path) {
+  unload();
+  storeFilePath = path;
+  loaded = readFromFile();
+  if (!loaded) unload();
   return loaded;
 }
 
@@ -460,6 +468,7 @@ bool ClippingStore::readFromFile() {
 
   if (bookTitle.empty()) bookTitle = std::move(title);
   if (bookAuthor.empty()) bookAuthor = std::move(author);
+  if (bookFilePath.empty()) bookFilePath = std::move(storedPath);
   if (!reserveClippings(count)) return false;
   for (uint16_t i = 0; i < count; ++i) {
     Clipping clipping;

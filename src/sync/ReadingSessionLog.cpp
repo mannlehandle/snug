@@ -166,8 +166,11 @@ bool readingSessionLog::forEach(const std::function<void(const Session&)>& visit
   JsonDocument entry;
   while (readLine(file, offset, line.get(), MAX_LINE + 1)) {
     if (!SyncRequest::parse(entry, line.get(), strlen(line.get()))) continue;
-    const Session session{entry["path"] | "", entry["start"] | static_cast<int64_t>(0),
-                          entry["secs"] | static_cast<uint32_t>(0), entry["from"] | static_cast<uint16_t>(0),
+    const Session session{entry["path"] | "",
+                          entry["title"] | "",
+                          entry["start"] | static_cast<int64_t>(0),
+                          entry["secs"] | static_cast<uint32_t>(0),
+                          entry["from"] | static_cast<uint16_t>(0),
                           entry["to"] | static_cast<uint16_t>(0)};
     if (session.start >= MIN_START && session.seconds <= MAX_SECONDS) visit(session);
   }

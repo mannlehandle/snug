@@ -237,9 +237,9 @@ void CoverGridHomeUi::drawBedsideCurrent(UiScreen& screen, const fui::Rect area,
 
 void CoverGridHomeUi::drawBedsideNav(UiScreen& screen, const fui::Rect rect) {
   const int count = navCount();
-  const std::array<const char*, 5> labels{tr(STR_HOME_FILES), tr(STR_LIBRARY),
-                                          slotTab == SlotTab::OPDS ? "OPDS" : tr(STR_PLUGINS), tr(STR_HOME_TRANSFER),
-                                          tr(STR_SETTINGS_TITLE)};
+  const std::array<const char*, 6> labels{tr(STR_HOME_FILES),    tr(STR_LIBRARY),
+                                          tr(STR_JOURNAL),       slotTab == SlotTab::OPDS ? "OPDS" : tr(STR_PLUGINS),
+                                          tr(STR_HOME_TRANSFER), tr(STR_SETTINGS_TITLE)};
   for (int i = 0; i < count; ++i) {
     // Equal columns, so the menu items are evenly spaced.
     const int cellLeft = rect.x + rect.width * i / count;
@@ -247,7 +247,7 @@ void CoverGridHomeUi::drawBedsideNav(UiScreen& screen, const fui::Rect rect) {
     const int value = static_cast<int>(books->size()) + i;
     screen.frame().hit(makeRect(cellLeft, rect.y - 10, cellWidth, rect.height + 20), SELECT, value, fui::InputTouch);
     renderer.drawIcon(navIcon(i), cellLeft + (cellWidth - ICON_SIZE) / 2, rect.y, ICON_SIZE);
-    const char* text = labels[slotTab == SlotTab::NONE && i >= 2 ? i + 1 : i];
+    const char* text = labels[slotTab == SlotTab::NONE && i >= 3 ? i + 1 : i];
     const auto label = renderer.truncatedText(SMALL_FONT_ID, text, cellWidth - 4);
     const int labelWidth = renderer.getTextWidth(SMALL_FONT_ID, label.c_str());
     const int labelTop = rect.y + ICON_SIZE + 4;

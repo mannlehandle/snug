@@ -18,7 +18,7 @@ class CoverGridHomeUi final : public UiAppHost {
   static constexpr int GRID_ROWS = 2;
   static constexpr int MAX_BOOKS = 1 + GRID_COLUMNS * GRID_ROWS;
   static_assert(MAX_BOOKS <= HomeCoverCache::MAX_COVERS);
-  // What the third tab opens; NONE hides it.
+  // What the fourth tab opens; NONE hides it.
   enum class SlotTab : uint8_t { NONE, PLUGINS, OPDS };
 
   // Bedside: the current book large, a row of smaller covers beneath it.
@@ -77,7 +77,7 @@ class CoverGridHomeUi final : public UiAppHost {
   void drawBedsideNav(UiScreen& screen, freeink::ui::Rect rect);
   // Which icon the nav item at `index` shows (the slot tab can be hidden).
   const uint8_t* navIcon(int index) const;
-  int navCount() const { return slotTab == SlotTab::NONE ? 4 : 5; }
+  int navCount() const { return slotTab == SlotTab::NONE ? 5 : 6; }
   bool showsCursor() const;
 
   HomeCoverCache coverCache;
@@ -105,5 +105,5 @@ class CoverGridHomeUi final : public UiAppHost {
   freeink::ui::CoverGridProps grid;
   freeink::ui::Rect gridBounds{};
   freeink::ui::TabBarProps tabs;
-  std::array<freeink::ui::TabItem, 5> tabItems;
+  std::array<freeink::ui::TabItem, 6> tabItems;
 };

@@ -44,6 +44,8 @@
 #include "listIcons2x.h"
 #include "opdsIcons.h"
 #include "opdsIcons2x.h"
+#include "quill.h"
+#include "quill_96.h"
 #include "readerToolbarIcons.h"
 #include "readerToolbarIcons2x.h"
 #include "recent.h"
@@ -76,6 +78,7 @@ static const GfxRenderer::HiResIcon kHiResIcons[] = {
     {FolderIcon, Folder_96Icon, 32, 96},
     {HotspotIcon, Hotspot_96Icon, 32, 96},
     {LibraryIcon, Library_96Icon, 32, 96},
+    {QuillIcon, Quill_96Icon, 32, 96},
     {RecentIcon, Recent_96Icon, 32, 96},
     {Settings2Icon, Settings2_96Icon, 32, 96},
     {TransferIcon, Transfer_96Icon, 32, 96},

@@ -36,6 +36,39 @@ std::string readingDuration(const uint32_t minutes) {
   return text;
 }
 
+std::string shortDuration(const uint32_t minutes) {
+  char text[48];
+  if (minutes < 60) {
+    snprintf(text, sizeof(text), tr(STR_DURATION_MINUTES), static_cast<int>(minutes));
+  } else {
+    snprintf(text, sizeof(text), tr(STR_DURATION_HOURS), static_cast<int>(minutes / 60),
+             static_cast<int>(minutes % 60));
+  }
+  return text;
+}
+
+std::string calendarDate(const int year, const int month, const int day) {
+  const auto now = static_cast<time_t>(readingSessionLog::clockNow());
+  struct tm today{};
+  localtime_r(&now, &today);
+  char text[64];
+  const char* name = I18N.get(MONTHS[month - 1]);
+  if (now > 0 && year == today.tm_year + 1900) {
+    snprintf(text, sizeof(text), tr(STR_DATE_DAY), name, day);
+  } else {
+    snprintf(text, sizeof(text), tr(STR_DATE_DAY_YEAR), name, day, year);
+  }
+  return text;
+}
+
+std::string monthOfReading(const int month, const uint32_t minutes, const int finished) {
+  std::string text = std::string(I18N.get(MONTHS[month - 1])) + ": " + shortDuration(minutes);
+  if (finished == 0) return text;
+  char books[48];
+  snprintf(books, sizeof(books), finished == 1 ? tr(STR_BOOKS_FINISHED_ONE) : tr(STR_BOOKS_FINISHED), finished);
+  return text + ", " + books;
+}
+
 std::string startedOn(const int64_t epoch) {
   const auto started = static_cast<time_t>(epoch);
   const auto now = static_cast<time_t>(readingSessionLog::clockNow());

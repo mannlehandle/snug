@@ -25,6 +25,7 @@ THRESHOLD = 125
 MENU = {
     "folder": ("folder", "Folder"),
     "library": ("library", "Library"),
+    "menu-quill": ("quill", "Quill"),
     "transfer": ("transfer", "Transfer"),
     "settings": ("settings2", "Settings2"),
     "recent": ("recent", "Recent"),

@@ -14,6 +14,7 @@
 #include "icons/book.h"
 #include "icons/folder.h"
 #include "icons/library.h"
+#include "icons/quill.h"
 #include "icons/settings2.h"
 #include "icons/transfer.h"
 #include "util/BookProgress.h"
@@ -301,15 +302,16 @@ void CoverGridHomeUi::drawGrid(UiScreen& screen) {
 }
 
 const uint8_t* CoverGridHomeUi::navIcon(const int index) const {
-  static constexpr const uint8_t* ICONS[] = {FolderIcon, LibraryIcon, BlocksIcon, TransferIcon, Settings2Icon};
-  const int icon = slotTab == SlotTab::NONE && index >= 2 ? index + 1 : index;
-  return icon == 2 && slotTab == SlotTab::OPDS ? BookIcon : ICONS[icon];
+  static constexpr const uint8_t* ICONS[] = {FolderIcon, LibraryIcon,  QuillIcon,
+                                             BlocksIcon, TransferIcon, Settings2Icon};
+  const int icon = slotTab == SlotTab::NONE && index >= 3 ? index + 1 : index;
+  return icon == 3 && slotTab == SlotTab::OPDS ? BookIcon : ICONS[icon];
 }
 
 void CoverGridHomeUi::drawTabs(UiScreen& screen, fui::Rect rect) {
   int count = 0;
-  for (int i = 0; i < 5; ++i) {
-    if (i == 2 && slotTab == SlotTab::NONE) continue;
+  for (int i = 0; i < 6; ++i) {
+    if (i == 3 && slotTab == SlotTab::NONE) continue;
     auto& tab = tabItems[count];
     tab.value = books->size() + count;
     tab.selected = selected == tab.value;

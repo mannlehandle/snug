@@ -110,6 +110,7 @@ add_subdirectory(glyph_bitmap)
 add_subdirectory(bmp_stream_writer)
 
 add_subdirectory(clipping_store)
+add_subdirectory(journal)
 add_subdirectory(reader_session)
 add_subdirectory(reading_pace)
 add_subdirectory(book_history)

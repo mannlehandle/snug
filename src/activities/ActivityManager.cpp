@@ -26,6 +26,7 @@
 #include "home/CrashActivity.h"
 #include "home/FileBrowserActivity.h"
 #include "home/HomeActivity.h"
+#include "library/JournalActivity.h"
 #include "library/LibraryListActivity.h"
 #include "library/UpNextActivity.h"
 #include "network/CrossPointWebServerActivity.h"
@@ -395,6 +396,15 @@ void ActivityManager::goToUpNext() {
   replaceActivity(std::move(activity));
 }
 
+void ActivityManager::goToJournal() {
+  auto activity = makeUniqueNoThrow<JournalActivity>(renderer, mappedInput);
+  if (!activity) {
+    LOG_ERR("ACT", "OOM: journal");
+    return;
+  }
+  replaceActivity(std::move(activity));
+}
+
 void ActivityManager::goToBrowser() {
   const auto& servers = OPDS_STORE.getServers();
   // Skip the server picker when there's only one server configured
@@ -453,6 +463,8 @@ void ActivityManager::goHome(HomeMenuItem initialMenuItem, bool cleanInitialRefr
       initialMenuItem = HomeMenuItem::FILE_BROWSER;
     } else if (activityName == "Library") {
       initialMenuItem = HomeMenuItem::LIBRARY;
+    } else if (activityName == "Journal") {
+      initialMenuItem = HomeMenuItem::JOURNAL;
     } else if (activityName == "PluginCatalog") {
       initialMenuItem = HomeMenuItem::PLUGINS;
     } else if (activityName == "OpdsBookBrowser") {
