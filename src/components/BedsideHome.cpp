@@ -1,5 +1,5 @@
 // The Bedside home screen: the current book beside its title, progress and a
-// Resume button, a row of four more covers, and a quiet menu below a hairline.
+// Resume button, a row of smaller covers, and a quiet menu below a hairline.
 #include <BoardConfig.h>
 #include <GfxRenderer.h>
 #include <I18n.h>
@@ -241,7 +241,7 @@ void CoverGridHomeUi::drawBedsideNav(UiScreen& screen, const fui::Rect rect) {
                                           slotTab == SlotTab::OPDS ? "OPDS" : tr(STR_PLUGINS), tr(STR_HOME_TRANSFER),
                                           tr(STR_SETTINGS_TITLE)};
   for (int i = 0; i < count; ++i) {
-    // Equal columns, so four items sit centered under the four covers.
+    // Equal columns, so the menu items are evenly spaced.
     const int cellLeft = rect.x + rect.width * i / count;
     const int cellWidth = rect.x + rect.width * (i + 1) / count - cellLeft;
     const int value = static_cast<int>(books->size()) + i;

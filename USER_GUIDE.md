@@ -119,7 +119,7 @@ The Home screen is the main entry point to the firmware. From here you can navig
 
 When saved reading progress is available, Lyra shows the percentage and a progress bar below the book title and author.
 
-With the Bedside theme, tap the large book to carry on reading it, or tap one of the four books below to open that one. On devices without a touchscreen, step to a book and press **Confirm**. The four books are your recent books, topped up from your library; [Bedside Bottom Row](#361-display) can show your reading list or suggestions instead. The Up and Down buttons step through every book and menu item, and Left and Right, where a device has them, step through the menu.
+With the Bedside theme, tap the large book to carry on reading it, or tap one of the smaller books below to open that one. There are four of them, or three on the taller screens of the Xteink X4 Classic and BOOX Picco. On devices without a touchscreen, step to a book and press **Confirm**. The smaller books are your recent books, topped up from your library; [Bedside Bottom Row](#361-display) can show your reading list or suggestions instead. The Up and Down buttons step through every book and menu item, and Left and Right, where a device has them, step through the menu.
 
 Hold a book's cover, or hold **Confirm** on a book, for its options:
 
@@ -276,14 +276,14 @@ Settings are grouped into **System**, **Display**, **Reader**, **Controls**, **L
   - "Classic" - The original Crosspoint theme
   - "Lyra" - The new theme for Crosspoint featuring rounded elements and menu icons
   - "Lyra Extended" - Lyra, but displays 3 books instead of 1 on the **[Home Screen](#31-home-screen)**
-  - "Bedside" - The current book shown large beside its title and progress, with four more books below, and menus drawn as cards. The default on the EEGO A4, Xteink X4 Classic, and BOOX Picco; updating from an earlier version switches to it once, and choosing another theme here changes back. On devices with less memory, such as the Xteink X3, it replaces Lyra: the menus are cards, and the home screen is a list
+  - "Bedside" - The current book shown large beside its title and progress, with a row of smaller books below, and menus drawn as cards. The default on the EEGO A4, Xteink X4 Classic, and BOOX Picco; updating from an earlier version switches to it once, and choosing another theme here changes back. On devices with less memory, such as the Xteink X3, it replaces Lyra: the menus are cards, and the home screen is a list
   - "Cover Grid" - Lyra, with up to seven covers on the **[Home Screen](#31-home-screen)**. Shown only on devices with enough memory
   - "RoundedRaff" - A rounded theme with additional visual styling
 
-- **Bedside Bottom Row**: What the four smaller books on the Bedside home screen are. On the reader, shown only with the Bedside theme:
+- **Bedside Bottom Row**: What the smaller books on the Bedside home screen are. On the reader, shown only with the Bedside theme:
 
   - "Recent books" (default) - The books you opened last, topped up from your library
-  - "Up next" - The first four unfinished books on your reading list. If the large book is not the one you are currently reading, that one comes first in the row, under "Reading now", followed by the first three. Choose the "Up next" heading, or the "+" in an empty space, to change the list
+  - "Up next" - The first unfinished books on your reading list, as many as fit in the row. If the large book is not the one you are currently reading, that one comes first in the row, under "Reading now", followed by the next ones on the list. Choose the "Up next" heading, or the "+" in an empty space, to change the list
   - "You might like" - Unread books from your library, most like the one you are reading. A shared author (up to two books), genre, theme, and folder all count. Genres come from the tags inside each EPUB, and themes from its description (English only). The reader looks these up a book at a time while the home screen is open with this row, so after adding books, suggestions get better the next time you return to the home screen
 
 - **UI Font**: Choose the font used for menus, library titles, and other interface text. See [Menu Fonts](docs/sd-card-fonts.md#menu-fonts) for supported files and sizes.
@@ -818,7 +818,7 @@ Available options include:
 - **Create Clipping** – Select a range of text on the current page and save it as a highlighted clipping.
 - **View Clippings** – Open this book's saved clippings *(shown after the first clipping is saved)*.
 - **Reading Orientation** – Cycle through screen orientations without leaving the reader.
-- **Last orders at the chapter's end** – Turn this on to stop at the end of the chapter. When you turn the last page, choose **Goodnight** to sleep, **One more chapter** to carry on and stop at the end of the next one, or **Keep reading** to carry on without stopping. If you don't choose, the reader goes to sleep after half a minute. It switches itself off when you leave the book.
+- **Last orders** – Turn this on to stop at the end of the chapter. When you turn the last page, choose **Goodnight** to sleep, **One more chapter** to carry on and stop at the end of the next one, or **Keep reading** to carry on without stopping. If you don't choose, the reader goes to sleep after half a minute. It switches itself off when you leave the book.
 - **Auto Turn (Pages Per Minute)** – Cycle through automatic page turn speed options for hands-free reading.
 - **Go to %** – Jump to a specific position in the book by percentage.
 - **Take screenshot** – Save a screenshot of the current page to the `screenshots/` folder.

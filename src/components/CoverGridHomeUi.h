@@ -21,7 +21,7 @@ class CoverGridHomeUi final : public UiAppHost {
   // What the third tab opens; NONE hides it.
   enum class SlotTab : uint8_t { NONE, PLUGINS, OPDS };
 
-  // Bedside: the current book large, four more covers in a row beneath it.
+  // Bedside: the current book large, a row of smaller covers beneath it.
   enum class Layout : uint8_t { GRID, BEDSIDE };
 
   CoverGridHomeUi(GfxRenderer& renderer, Layout layout);
