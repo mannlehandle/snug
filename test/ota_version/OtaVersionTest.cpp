@@ -1,6 +1,8 @@
 #include <OtaVersion.h>
 #include <gtest/gtest.h>
 
+#include "util/VersionName.h"
+
 TEST(OtaVersion, NumericCorePrecedence) {
   EXPECT_TRUE(ota_version::isNewerThan("2.1.1", "2.1.0"));
   EXPECT_TRUE(ota_version::isNewerThan("2.2.0", "2.1.0"));
@@ -31,4 +33,14 @@ TEST(OtaVersion, BuildMetadataDoesNotAffectPrecedence) {
   EXPECT_FALSE(ota_version::isNewerThan("2.1.0", "2.1.0+slim-c3"));
   EXPECT_TRUE(ota_version::isNewerThan("2.1.1", "2.1.0+slim"));
   EXPECT_FALSE(ota_version::isNewerThan("2.1.0", "2.1.1+slim"));
+}
+
+TEST(VersionName, ShowsSnugsOwnNumber) {
+  EXPECT_EQ(versionName("2.1.0+snug.0.11"), "Snug 0.11");
+  EXPECT_EQ(versionName("2.1.0+snug.1.0"), "Snug 1.0");
+}
+
+TEST(VersionName, LeavesOtherVersionsAlone) {
+  EXPECT_EQ(versionName("2.1.0"), "2.1.0");
+  EXPECT_EQ(versionName("2.1.0-rc+abc123"), "2.1.0-rc+abc123");
 }

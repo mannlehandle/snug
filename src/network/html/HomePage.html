@@ -52,7 +52,7 @@
           throw new Error('Failed to fetch status: ' + response.status + ' ' + response.statusText);
         }
         const data = await response.json();
-        document.getElementById('version').textContent = data.version || 'N/A';
+        document.getElementById('version').textContent = data.versionName || data.version || 'N/A';
         document.getElementById('serial').textContent = data.serial;
         document.getElementById('ip-address').textContent = data.ip || 'N/A';
         document.getElementById('free-heap').textContent = Number.isFinite(data.freeHeap)

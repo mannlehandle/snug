@@ -422,7 +422,7 @@ void LibraryListActivity::recentsChanged() {
   resolvePinned();
   closeRouting();
   auto& nav = activeNav();
-  nav.selected = std::min(nav.selected, listCount());
+  nav.selected = std::min(nav.selected.load(), listCount());
   nav.followOnBuild = true;
 }
 

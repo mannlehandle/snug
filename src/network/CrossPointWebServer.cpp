@@ -69,6 +69,7 @@
 #include "util/PluginLocations.h"
 #include "util/TaskWatchdog.h"
 #include "util/UrlUtils.h"
+#include "util/VersionName.h"
 
 static void sendStaticContent(WebServer* server, const char* data, size_t len, const char* etag,
                               const char* contentType);
@@ -665,6 +666,7 @@ void CrossPointWebServer::handleStatus() const {
 
   JsonDocument doc;
   doc["version"] = CROSSPOINT_VERSION;
+  doc["versionName"] = versionName(CROSSPOINT_VERSION);
   doc["firmwareFamily"] = firmwareidentity::FAMILY;
   doc["pluginApi"] = firmwareidentity::PLUGIN_API_VERSION;
   doc["pluginCapabilities"] = firmwareidentity::PLUGIN_CAPABILITIES;

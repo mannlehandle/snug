@@ -4,6 +4,7 @@ add_executable(OtaVersionTest
 
 target_include_directories(OtaVersionTest PRIVATE
   ${REPO_ROOT}/src/network
+  ${REPO_ROOT}/src
 )
 
 target_link_libraries(OtaVersionTest PRIVATE
