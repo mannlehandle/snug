@@ -494,6 +494,12 @@ void EpubReaderActivity::showBuildPopup(GfxRenderer& renderer, int& pagesUntilFu
   buildPopupPending = false;
 }
 
+bool EpubReaderActivity::fingerDown() {
+  float x = 0.0f;
+  float y = 0.0f;
+  return gpio.hasTouch() && gpio.isTouchHeldAt(x, y);
+}
+
 // Debounced state of every button. Covers the frame between a raw release and its debounced
 // release edge, which would otherwise run a build step before the page turn.
 bool EpubReaderActivity::anyButtonPressed() const {
@@ -509,8 +515,11 @@ bool EpubReaderActivity::backgroundBuildTick() {
   RenderLock lock(RenderLock::Mode::Try);
   // Not under an open toolbar or panel: those repaint straight onto the page in the framebuffer.
   if (!lock.ownsLock() || overlay != Overlay::None || !backgroundBuildWanted()) return false;
-  // A button is down or a page turn is queued: the next loop frames act on it first.
-  if (buttonContactClosed() || anyButtonPressed() || pendingManualTurn != 0 || !buildTickHeapGate()) return false;
+  // A button or finger is down, or a page turn is queued: the next loop frames act on it first. A step
+  // between touch samples would make the edge light slide jump.
+  if (buttonContactClosed() || anyButtonPressed() || fingerDown() || pendingManualTurn != 0 || !buildTickHeapGate()) {
+    return false;
+  }
   // A build step can lend the framebuffer (image probes), which hands it back white while the
   // panel still shows the page; redraw so nothing is later painted over the blank buffer.
   const uint32_t loansBefore = renderer.frameBufferLoanCount();
@@ -570,12 +579,7 @@ void EpubReaderActivity::idlePrewarmTick() {
     return;
   }
 
-  float nx = 0.0f;
-  float ny = 0.0f;
-  if (buttonContactClosed() || anyButtonPressed() || pendingManualTurn != 0 ||
-      (gpio.hasTouch() && gpio.isTouchHeldAt(nx, ny))) {
-    return;
-  }
+  if (buttonContactClosed() || anyButtonPressed() || pendingManualTurn != 0 || fingerDown()) return;
 
   const int step = idlePrewarmOffset + 1;
   const int targetPage = idlePrewarmBackward ? section->currentPage - step : section->currentPage + step;

@@ -129,8 +129,10 @@ void FrontlightPanelActivity::onExit() {
 void FrontlightPanelActivity::onBrightnessEvent(const fui::ActionEvent& event, void* user) {
   auto* self = static_cast<FrontlightPanelActivity*>(user);
   if (event.dragPermille < 0) return;
-  self->brightness = std::max(MIN_BRIGHTNESS, percentFromPermille(event.dragPermille));
-  Frontlight.setBrightness(self->brightness);
+  const uint8_t level = std::max(MIN_BRIGHTNESS, percentFromPermille(event.dragPermille));
+  // A held finger reports every frame; only a new level needs the light's bus.
+  if (level != Frontlight.brightness()) Frontlight.setBrightness(level);
+  self->brightness = level;
   if (!self->lightOn && !slideSwitchOwnsLight()) {
     self->lightOn = true;
     self->lightOnChanged = true;
@@ -141,8 +143,9 @@ void FrontlightPanelActivity::onBrightnessEvent(const fui::ActionEvent& event, v
 void FrontlightPanelActivity::onWarmthEvent(const fui::ActionEvent& event, void* user) {
   auto* self = static_cast<FrontlightPanelActivity*>(user);
   if (event.dragPermille < 0) return;
-  self->warmth = percentFromPermille(event.dragPermille);
-  Frontlight.setWarmth(self->warmth);
+  const uint8_t level = percentFromPermille(event.dragPermille);
+  if (level != self->warmth) Frontlight.setWarmth(level);
+  self->warmth = level;
 }
 
 void FrontlightPanelActivity::onToggleEvent(const fui::ActionEvent&, void* user) {
@@ -245,7 +248,10 @@ void FrontlightPanelActivity::toggleLight() {
   requestUpdate();
 }
 
-void FrontlightPanelActivity::close() { finish(); }
+void FrontlightPanelActivity::close() {
+  if (cleanOnClose) renderer.promoteNextRefresh(HalDisplay::HALF_REFRESH);
+  finish();
+}
 
 bool FrontlightPanelActivity::handleHomeGesture() {
   close();
@@ -279,7 +285,8 @@ void FrontlightPanelActivity::loop() {
   if (draggingSlider) {
     if (!touch.snap.touchHeld) {
       draggingSlider = false;
-      cleanRefreshPending = true;
+      // Settle the bar with a fast repaint; the screen underneath clears its trail on the way out.
+      cleanOnClose = true;
       requestUpdate();
     }
     return;
