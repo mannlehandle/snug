@@ -553,7 +553,9 @@ bool ActivityManager::isForegroundReader() const {
 }
 
 bool ActivityManager::isReadingPage() const {
-  return isForegroundReader() && !static_cast<const ReaderActivity*>(currentActivity.get())->inputOverPage();
+  if (!isForegroundReader()) return false;
+  const auto* reader = static_cast<const ReaderActivity*>(currentActivity.get());
+  return !reader->inputOverPage() && !reader->isAtEndOfBook();
 }
 
 bool ActivityManager::isRemoteReaderContext() const {

@@ -300,7 +300,8 @@ static bool touchscreenOff = false;
 // Runs every pass: the screen decides whether the switch applies.
 void applyTouchscreenState() {
   const bool readingPage = activityManager.isReadingPage();
-  if (!activityManager.isReaderActivity()) touchscreenOff = false;
+  static uint32_t visit = 0;
+  if (std::exchange(visit, activityManager.visit()) != activityManager.visit()) touchscreenOff = false;
   mappedInputManager.setOnReadingPage(readingPage);
   gpio.setTouchEnabled(!touchscreenOff || !readingPage);
 }

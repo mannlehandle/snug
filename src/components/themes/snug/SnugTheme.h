@@ -28,7 +28,7 @@ constexpr ThemeMetrics makeValues() {
   // Black text and progress on a white card.
   m.popupTextInverted = true;
   m.popupProgressFillInverted = true;
-  m.controlRadius = 28;
+  m.controlRadius = 10;
   m.sheetRadius = CARD_RADIUS;
   m.capsuleRadius = 28;
   return m;

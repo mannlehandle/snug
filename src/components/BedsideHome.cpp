@@ -29,6 +29,7 @@ constexpr int SHADOW = 4;
 constexpr int ICON_SIZE = 32;
 constexpr int HAIRLINE_WIDTH = 72;
 constexpr int BUTTON_HEIGHT = 48;
+constexpr int BUTTON_RADIUS = 10;
 constexpr int BAR_HEIGHT = 10;
 constexpr int TITLE_LINES = 5;
 // Cover slots are 3:4, the shape of most covers made for e-readers.
@@ -167,7 +168,7 @@ void CoverGridHomeUi::drawBedsideCurrent(UiScreen& screen, const fui::Rect area,
   const int buttonTop = area.bottom() - BUTTON_HEIGHT;
 
   // Resume button, the lowest item, level with the foot of the cover.
-  renderer.fillRoundedRect(x, buttonTop, width, BUTTON_HEIGHT, BUTTON_HEIGHT / 2, Color::Black);
+  renderer.fillRoundedRect(x, buttonTop, width, BUTTON_HEIGHT, BUTTON_RADIUS, Color::Black);
   const char* action = hasContinueReading ? tr(STR_RESUME) : tr(STR_OPEN);
   const auto label = renderer.truncatedText(UI_10_FONT_ID, action, width - BUTTON_HEIGHT / 2, EpdFontFamily::BOLD);
   renderer.drawText(UI_10_FONT_ID,
@@ -175,7 +176,7 @@ void CoverGridHomeUi::drawBedsideCurrent(UiScreen& screen, const fui::Rect area,
                     buttonTop + (BUTTON_HEIGHT - renderer.getLineHeight(UI_10_FONT_ID)) / 2, label.c_str(), false,
                     EpdFontFamily::BOLD);
   if (selected == 0 && showsCursor()) {
-    renderer.drawRoundedRect(x - 5, buttonTop - 5, width + 10, BUTTON_HEIGHT + 10, 2, BUTTON_HEIGHT / 2 + 5, true);
+    renderer.drawRoundedRect(x - 5, buttonTop - 5, width + 10, BUTTON_HEIGHT + 10, 2, BUTTON_RADIUS + 5, true);
   }
 
   int textBottom = buttonTop - 20;

@@ -38,10 +38,12 @@ void MappedInputManager::update(const bool deferHomeButtonAction) const {
       BoardConfig::ACTIVE.inputStyle == BoardConfig::InputStyle::DigitalConfirmPowerHold &&
       gpio.wasReleased(HalGPIO::BTN_CONFIRM);
   // Shared keys are physically held before the SDK emits logical Power.
+  // One hold keeps the meaning it started with, even if a menu opens under it.
+  if (!powerHeld && !powerReleased) powerHoldOnPage = onReadingPage;
   powerButtonInput.update(isPowerHeld(), powerReleased || sharedConfirmRelease,
                           (powerHeld || powerReleased) ? gpio.getPowerButtonHeldTime() : 0,
-                          SETTINGS.getPowerButtonDuration(onReadingPage),
-                          SETTINGS.hasPowerLongPressAction(onReadingPage) ? SETTINGS.getPowerHoldMs() : 0);
+                          SETTINGS.getPowerButtonDuration(powerHoldOnPage),
+                          SETTINGS.hasPowerLongPressAction(powerHoldOnPage) ? SETTINGS.getPowerHoldMs() : 0);
   const bool pagePressed =
       SETTINGS.vibration == CrossPointSettings::VIBRATION_TOUCH_PAGE && gpio.wasCapacitivePagePressed();
   HalHaptics::feedback(SETTINGS.vibration != CrossPointSettings::VIBRATION_OFF, pagePressed, SETTINGS.hapticIntensity);
@@ -113,7 +115,7 @@ void MappedInputManager::update(const bool deferHomeButtonAction) const {
         break;
       case CrossPointSettings::SLEEP:
         // With a long-press action the hold no longer sleeps on button-down.
-        powerSleepFrame = SETTINGS.hasPowerLongPressAction(onReadingPage);
+        powerSleepFrame = SETTINGS.hasPowerLongPressAction(powerHoldOnPage);
         break;
       default:
         break;

@@ -230,6 +230,7 @@ class MappedInputManager {
   // Power click mapped to Back (PWR_BACK); reported as Button::Back.
   mutable bool powerBackFrame = false;
   bool onReadingPage = false;
+  mutable bool powerHoldOnPage = false;
   mutable bool powerSleepFrame = false;
   mutable bool touchscreenToggleRequested = false;
   mutable bool deferredPowerSleepFrame = false;
