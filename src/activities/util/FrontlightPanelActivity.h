@@ -72,7 +72,9 @@ class FrontlightPanelActivity final : public Activity, private UiAppHost {
   // not use this — it closes the panel and promotes the repaint underneath
   // instead (GfxRenderer::promoteNextRefresh).
   bool cleanRefreshPending = false;
-  bool cleanOnClose = false;  // a slider was dragged
+  // For the repaint underneath, once the panel closes.
+  HalDisplay::RefreshMode refreshOnClose = HalDisplay::FAST_REFRESH;
+  bool closing = false;
 
  public:
   explicit FrontlightPanelActivity(GfxRenderer& renderer, MappedInputManager& mappedInput);

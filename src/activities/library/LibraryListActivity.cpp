@@ -379,17 +379,21 @@ void LibraryListActivity::showRecentBookOptions(const int entry) {
 
 // The book's own files are read here, so the index is closed meanwhile.
 void LibraryListActivity::setBookRead(const std::string& path, const bool read) {
-  RenderLock lock(*this);
-  GUI.drawPopup(renderer, tr(STR_LOADING_POPUP));
-  const bool reopenIndex = index.isOpen();
-  index.close();
-  if (read) {
-    markBookRead(path);
-  } else {
-    markBookUnread(path);
+  bool done = true;
+  {
+    RenderLock lock(*this);
+    GUI.drawPopup(renderer, tr(STR_LOADING_POPUP));
+    const bool reopenIndex = index.isOpen();
+    index.close();
+    if (read) {
+      done = markBookRead(path);
+    } else {
+      done = markBookUnread(path);
+    }
+    if (reopenIndex && !index.open(library::libraryIndexPath())) LOG_ERR("LIB", "cannot reopen library index");
+    recentsChanged();
   }
-  if (reopenIndex && !index.open(library::libraryIndexPath())) LOG_ERR("LIB", "cannot reopen library index");
-  recentsChanged();
+  if (!done) activityManager.showNotice(StrId::STR_FILE_OPEN_FAILED);
 }
 
 void LibraryListActivity::showBookInfo(const std::string& path, const std::string& title, const std::string& author) {

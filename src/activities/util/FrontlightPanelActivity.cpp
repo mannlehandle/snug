@@ -123,6 +123,8 @@ void FrontlightPanelActivity::persistLightSettings() {
 
 void FrontlightPanelActivity::onExit() {
   persistLightSettings();
+  // Under the render lock, so a repaint of the panel cannot use it up. Sleep picks its own refresh.
+  if (closing && refreshOnClose != HalDisplay::FAST_REFRESH) renderer.promoteNextRefresh(refreshOnClose);
   Activity::onExit();
 }
 
@@ -178,7 +180,7 @@ void FrontlightPanelActivity::runTile(const int idx) {
       // Refreshing with the panel still up would clean a frame the user is
       // about to dismiss anyway: drop the panel first and let the repaint of
       // the screen underneath carry the clean waveform instead.
-      renderer.promoteNextRefresh(HalDisplay::FULL_REFRESH);
+      refreshOnClose = HalDisplay::FULL_REFRESH;
       close();
       break;
     case 2:  // Cycle the reading orientation
@@ -249,7 +251,7 @@ void FrontlightPanelActivity::toggleLight() {
 }
 
 void FrontlightPanelActivity::close() {
-  if (cleanOnClose) renderer.promoteNextRefresh(HalDisplay::HALF_REFRESH);
+  closing = true;
   finish();
 }
 
@@ -286,7 +288,7 @@ void FrontlightPanelActivity::loop() {
     if (!touch.snap.touchHeld) {
       draggingSlider = false;
       // Settle the bar with a fast repaint; the screen underneath clears its trail on the way out.
-      cleanOnClose = true;
+      refreshOnClose = HalDisplay::HALF_REFRESH;
       requestUpdate();
     }
     return;

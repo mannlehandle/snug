@@ -547,6 +547,17 @@ void HomeActivity::loop() {
   const int coverColumnCount = std::max(1, metrics.homeRecentBooksCount);
   const int recentCount = std::min(static_cast<int>(recentBooks.size()), coverColumnCount);
   const int coverColumnWidth = (content.width - 2 * metrics.contentSidePadding) / coverColumnCount;
+  int heldX = 0;
+  int heldY = 0;
+  if (mappedInput.wasScreenLongPress(heldX, heldY)) {
+    const int column = heldX - content.x - metrics.contentSidePadding;
+    const int row = heldY - metrics.homeTopPadding;
+    if (column >= 0 && column < recentCount * coverColumnWidth && row >= 0 && row < metrics.homeCoverTileHeight) {
+      haptic_feedback::touchAction(true);
+      showBookOptions(column / coverColumnWidth);
+    }
+    return;
+  }
   int touchedBook = -1;
   const auto coverTouch = mappedInput.colTouch(touchedBook, content.x + metrics.contentSidePadding, coverColumnWidth,
                                                recentCount, metrics.homeTopPadding,
@@ -710,7 +721,11 @@ void HomeActivity::render(RenderLock&&) {
 void HomeActivity::onRecentBookSelected(const std::string& path) { activityManager.goToReader(path); }
 
 void HomeActivity::showBookOptions(const int index) {
-  const RecentBook book = recentBooks[index];
+  // Not the whole record: the render task may be filling in its cover path.
+  RecentBook book;
+  book.path = recentBooks[index].path;
+  book.title = recentBooks[index].title;
+  book.author = recentBooks[index].author;
   const bool read = isBookRead(book.path);
   const bool current = READING_LIST.isCurrent(book.path);
   const bool listed = READING_LIST.contains(book.path);
@@ -722,7 +737,8 @@ void HomeActivity::showBookOptions(const int index) {
     choices.push_back(choice);
     options.push_back(label);
   };
-  offer(showsUpNext && !current && !read, Choice::Current, tr(STR_MAKE_CURRENT));
+  // A full list has no room for the book that would stop being current.
+  offer(showsUpNext && !current && !read && (listed || !READING_LIST.isFull()), Choice::Current, tr(STR_MAKE_CURRENT));
   offer(!current && !listed && !read && !READING_LIST.isFull(), Choice::AddNext, tr(STR_UP_NEXT_ADD_THIS));
   offer(listed, Choice::RemoveNext, tr(STR_UP_NEXT_REMOVE));
   offer(!read, Choice::Read, tr(STR_MARK_READ));
@@ -734,6 +750,7 @@ void HomeActivity::showBookOptions(const int index) {
                        showBookInfo(book);
                        return;
                      }
+                     bool done = true;
                      {
                        RenderLock lock(*this);
                        switch (choices[picked]) {
@@ -748,14 +765,19 @@ void HomeActivity::showBookOptions(const int index) {
                            break;
                          case Choice::Read:
                            GUI.drawPopup(renderer, tr(STR_LOADING_POPUP));
-                           markBookRead(book.path);
+                           done = markBookRead(book.path);
                            break;
                          case Choice::Unread:
-                           markBookUnread(book.path);
+                           done = markBookUnread(book.path);
                            break;
                          case Choice::Info:
                            break;
                        }
+                     }
+                     if (!done) {
+                       requestUpdate();
+                       activityManager.showNotice(StrId::STR_FILE_OPEN_FAILED);
+                       return;
                      }
                      activityManager.goHome();  // every row can have changed
                    });

@@ -122,8 +122,8 @@ With the Bedside theme, tap the large book to carry on reading it, or tap one of
 
 Hold a book's cover, or hold **Confirm** on a book, for its options:
 
-- **Make currently reading** (when the bottom row shows "Up next"), and **Add to Up next** or **Remove from Up next**.
-- **Mark as read**: Takes the book off your reading list and puts it behind your other recent books. Your place is remembered, so **Mark as unread** brings it back. Find the book again in the Library's Recent view.
+- **Make currently reading** (when the bottom row shows "Up next" and the list has room), and **Add to Up next** or **Remove from Up next**.
+- **Mark as read**: Takes the book off your reading list and puts it behind your other recent books. Your place is remembered, so **Mark as unread** brings it back. Find the book again in the Library's Recent view, unless **Clear Read Books from Recent List** is on, which takes it off that list.
 - **Book info**: How far you are, when you started, how long you have read, and the book's description.
 
 ### 3.2 Reading Mode
@@ -154,7 +154,7 @@ On a button-only device:
 - Use **Up/Down** or **Left/Right** to move one row at a time. Hold a direction to move a page at a time.
 - Press **Confirm** to open the selected book.
 - Press **Back** from the book list to focus the tabs. While the tabs are focused, press **Confirm** to switch to the next tab, hold **Confirm** to reverse the sort direction, press **Up** to open Search, or press **Down** to return to the list.
-- In the Recent view, hold **Confirm** on a book to open its options: **Open**, **Book info**, **Mark as read** or **Mark as unread**, **Remove from Recents** (opened books only), **Delete**, **Refresh Library**, and **Add to Up next** or **Remove from Up next** (adding is hidden for the book you are currently reading, and while the list has ten books).
+- In the Recent view, hold **Confirm** on a book to open its options: **Open**, **Book info**, **Mark as read** or **Mark as unread**, **Remove from Recents** (opened books only), **Delete**, **Refresh Library**, and **Add to Up next** or **Remove from Up next** (adding is hidden for the book you are currently reading, for finished books, and while the list has ten books).
 - In the Title or Author views, hold **Confirm** on a book to collapse the list to its letter or author groups. The matching group remains selected. Press **Confirm** to enter a group, or **Back** to restore the exact book and position you came from.
 - While a search is active in the Title or Author views, hold **Confirm** on a book to delete it. Press **Back** to clear the search.
 
@@ -283,7 +283,7 @@ Settings are grouped into **System**, **Display**, **Reader**, **Controls**, **L
 
   - "Recent books" (default) - The books you opened last, topped up from your library
   - "Up next" - The first four unfinished books on your reading list. If the large book is not the one you are currently reading, that one comes first in the row, under "Reading now", followed by the first three. Choose the "Up next" heading, or the "+" in an empty space, to change the list
-  - "You might like" - Unread books from your library, most like the one you are reading. A shared author (up to two books), genre, theme and folder all count. Genres come from the tags inside each EPUB, and themes from its description (English only). The reader looks these up a book at a time while the home screen is open with this row, so after adding books, suggestions get better the next time you return to the home screen
+  - "You might like" - Unread books from your library, most like the one you are reading. A shared author (up to two books), genre, theme, and folder all count. Genres come from the tags inside each EPUB, and themes from its description (English only). The reader looks these up a book at a time while the home screen is open with this row, so after adding books, suggestions get better the next time you return to the home screen
 
 - **UI Font**: Choose the font used for menus, library titles, and other interface text. See [Menu Fonts](docs/sd-card-fonts.md#menu-fonts) for supported files and sizes.
 
@@ -349,7 +349,7 @@ Settings are grouped into **System**, **Display**, **Reader**, **Controls**, **L
 
 - **Focus Reading**: Bolds the first part of each word to create visual fixation points, similar to Bionic Reading. This can help improve reading speed and focus; options are "ON" or "OFF" (default).
 
-- **Reading Guidelines**: Draws a thin horizontal line under each line of body text in EPUB, TXT and Markdown books. Headings and blank lines get no line. With a line spacing of 0%, the line can touch tall letters below it. In Japanese books, it can also touch the small reading marks (ruby) of the next line at +10% and +20% spacing. Options are "ON" or "OFF" (default).
+- **Reading Guidelines**: Draws a thin horizontal line under each line of body text in EPUB, TXT, and Markdown books. Headings and blank lines get no line. With a line spacing of 0%, the line can touch tall letters below it. In Japanese books, it can also touch the small reading marks (ruby) of the next line at +10% and +20% spacing. Options are "ON" or "OFF" (default).
 
 #### 3.6.3 Controls
 
@@ -786,7 +786,7 @@ CrossPoint renders text using the following Unicode character blocks, enabling s
 * **Cyrillic Script (Standard and Extended):** Covers Russian, Ukrainian, Belarusian, Bulgarian, Serbian, Macedonian, Kazakh, Kyrgyz, Mongolian, and others.
 * **Vietnamese:** Supported via extended Latin glyph coverage in the built-in reader fonts.
 
-The UI includes Arabic and Hebrew (menus use built-in fonts with presentation-form coverage). Built-in **reader** fonts do not cover Chinese, Japanese, Korean, Arabic, Indic scripts (Hindi, Bengali, Tamil, ...), Greek, Hebrew, or Farsi for book text. **CJK, Hebrew, Arabic, Indic, Greek, and other extended scripts can be enabled for reading by installing custom SD card fonts** — see [Custom Fonts (SD Card)](#38-custom-fonts-sd-card). Devanagari, Bengali, Gurmukhi, Gujarati, Odia, Tamil, Telugu, Kannada, Malayalam and Sinhala text is fully shaped (conjuncts, reph and vowel-sign placement) with the matching `NotoSans…` or `NotoSerif…` download fonts; see [docs/sd-card-fonts.md](docs/sd-card-fonts.md#indic-scripts).
+The UI includes Arabic and Hebrew (menus use built-in fonts with presentation-form coverage). Built-in **reader** fonts do not cover Chinese, Japanese, Korean, Arabic, Indic scripts (Hindi, Bengali, Tamil, ...), Greek, Hebrew, or Farsi for book text. **CJK, Hebrew, Arabic, Indic, Greek, and other extended scripts can be enabled for reading by installing custom SD card fonts** — see [Custom Fonts (SD Card)](#38-custom-fonts-sd-card). Devanagari, Bengali, Gurmukhi, Gujarati, Odia, Tamil, Telugu, Kannada, Malayalam, and Sinhala text is fully shaped (conjuncts, reph and vowel-sign placement) with the matching `NotoSans…` or `NotoSerif…` download fonts; see [docs/sd-card-fonts.md](docs/sd-card-fonts.md#indic-scripts).
 
 ---
 
@@ -854,7 +854,7 @@ Local book and folder moves carry clipping data with them. Deleting a local book
 Please note that this firmware is currently in active development. The following features are **not yet supported** but are planned for future updates:
 
 * **Cover Images:** Large cover images embedded into EPUB require several seconds (~10s for ~2000 pixel tall image) to convert for sleep screen and home screen thumbnail. Consider optimizing the EPUB with e.g. https://github.com/bigbag/epub-to-xtc-converter to speed this up.
-* **Image Support:** Most JPG, PNG and non-interlaced GIF images in EPUBs render correctly, including book covers. Animated GIFs show only the first frame. Interlaced GIFs are not supported and use an outlined image placeholder.
+* **Image Support:** Most JPG, PNG, and non-interlaced GIF images in EPUBs render correctly, including book covers. Animated GIFs show only the first frame. Interlaced GIFs are not supported and use an outlined image placeholder.
 
 ---
 

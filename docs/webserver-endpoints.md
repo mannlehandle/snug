@@ -41,6 +41,7 @@ Response:
 ```json
 {
   "version": "1.0.0",
+  "versionName": "1.0.0",
   "firmwareFamily": "crosspoint",
   "pluginApi": 1,
   "pluginCapabilities": "catalog.lists,catalog.notices,catalog.bundle_install,catalog.version_tracking,catalog.compatibility,catalog.item_details,catalog.encoded_item_fields,catalog.list_index_mapping",
@@ -59,6 +60,7 @@ Response:
 | Field | Type | Description |
 |-------|------|-------------|
 | `version` | string | Firmware version |
+| `versionName` | string | Firmware version as the screens show it, such as `Snug 0.11` |
 | `firmwareFamily` | string | Stable compatibility family; stock CrossPoint uses `crosspoint` |
 | `pluginApi` | number | Numeric plugin API level used for catalog compatibility |
 | `pluginCapabilities` | string | Comma-separated firmware capabilities used for catalog compatibility |
