@@ -745,12 +745,20 @@ void BaseTheme::drawRecentBookCover(GfxRenderer& renderer, Rect rect, const std:
 
 int BaseTheme::getMenuRowHeight(const GfxRenderer&) const { return UITheme::getInstance().getMetrics().menuRowHeight; }
 
+int BaseTheme::getMenuRowStep(const GfxRenderer& renderer, const int menuTop, const int rows) const {
+  const auto& metrics = UITheme::getInstance().getMetrics();
+  const int full = metrics.menuRowHeight + metrics.menuSpacing;
+  if (rows < 2) return full;
+  const int space = renderer.getScreenHeight() - metrics.buttonHintsHeight - menuTop - metrics.menuRowHeight;
+  return std::clamp(space / (rows - 1), metrics.menuRowHeight, full);
+}
+
 void BaseTheme::drawButtonMenu(GfxRenderer& renderer, Rect rect, int buttonCount, int selectedIndex,
                                const std::function<std::string(int index)>& buttonLabel,
                                const std::function<UIIcon(int index)>& rowIcon) const {
+  const int step = getMenuRowStep(renderer, rect.y + BaseMetrics::values.verticalSpacing, buttonCount);
   for (int i = 0; i < buttonCount; ++i) {
-    const int tileY = BaseMetrics::values.verticalSpacing + rect.y +
-                      static_cast<int>(i) * (BaseMetrics::values.menuRowHeight + BaseMetrics::values.menuSpacing);
+    const int tileY = BaseMetrics::values.verticalSpacing + rect.y + i * step;
 
     const bool selected = selectedIndex == i;
 

@@ -1,25 +1,29 @@
 #include "JournalActivity.h"
 
 #include <GfxRenderer.h>
+#include <HalStorage.h>
 #include <I18n.h>
+#include <LibraryIndexFile.h>
 #include <Logging.h>
 #include <Memory.h>
 
 #include <algorithm>
 
 #include "MappedInputManager.h"
+#include "RecentBooksStore.h"
 #include "activities/reader/DictionaryDefinitionActivity.h"
 #include "components/TitleFont.h"
 #include "components/UITheme.h"
 #include "components/UiAppHelpers.h"
 #include "fontIds.h"
 #include "sync/ReadingSessionLog.h"
+#include "util/BookHistory.h"
 #include "util/ReadingTime.h"
 
 namespace fui = freeink::ui;
 
 namespace {
-constexpr uint16_t FINISHED_BP = 9900;
+constexpr char READ_FOLDER[] = "/read/";
 constexpr uint8_t QUOTE_LINES = 3;
 constexpr char SEPARATOR[] = " \u00B7 ";
 }  // namespace
@@ -32,7 +36,7 @@ JournalActivity::JournalActivity(GfxRenderer& renderer, MappedInputManager& mapp
 void JournalActivity::onEnter() {
   RenderLock lock(*this);
   UiTabListActivity::onEnter();
-  highlights.load();
+  highlights.load([this] { GUI.drawPopup(renderer, tr(STR_LOADING_POPUP)); });
   windowFirst = -1;
   ignoreConfirmRelease = mappedInput.isPressed(MappedInputManager::Button::Confirm);
   requestUpdate();
@@ -60,7 +64,8 @@ void JournalActivity::loadDiary() {
       title.erase(0, title.find_last_of('/') + 1);
     }
     if (title.empty()) return;
-    diary.add(date, session.seconds, title.c_str(), session.fromBp < FINISHED_BP && session.toBp >= FINISHED_BP);
+    diary.add(date, session.seconds, title.c_str(),
+              session.fromBp < BookHistory::FINISHED_BP && session.toBp >= BookHistory::FINISHED_BP);
   });
   if (!read) LOG_ERR("JRNL", "cannot read the session log");
 }
@@ -87,27 +92,52 @@ void JournalActivity::stepTab(const int direction) { selectTab((tab + (direction
 void JournalActivity::activateIndex(const int index) {
   if (tab != HIGHLIGHTS || optionPopup.isActive() || index < 0 || index >= listCount()) return;
   app.clearTapFlash();
-  const std::string path = highlights.bookPath(index);
   enum class Choice : uint8_t { Read, Open, Delete };
-  std::vector<Choice> choices{Choice::Read};
-  std::vector<const char*> options{tr(STR_JOURNAL_READ)};
-  if (!path.empty()) {
-    choices.push_back(Choice::Open);
-    options.push_back(tr(STR_JOURNAL_OPEN_BOOK));
-  }
-  choices.push_back(Choice::Delete);
-  options.push_back(tr(STR_DELETE));
-  optionPopup.show(tr(STR_TOOL_HIGHLIGHT), highlights.bookTitle(index).c_str(), options.data(),
-                   static_cast<int>(options.size()), 0, [this, index, path, choices](const int picked) {
-                     if (choices[picked] == Choice::Read) {
+  const char* options[] = {tr(STR_JOURNAL_READ), tr(STR_JOURNAL_OPEN_BOOK), tr(STR_DELETE)};
+  optionPopup.show(tr(STR_TOOL_HIGHLIGHT), highlights.bookTitle(index).c_str(), options, 3, 0,
+                   [this, index](const int picked) {
+                     if (static_cast<Choice>(picked) == Choice::Read) {
                        readHighlight(index);
-                     } else if (choices[picked] == Choice::Open) {
-                       onSelectBook(path);
+                     } else if (static_cast<Choice>(picked) == Choice::Open) {
+                       openBook(index);
                      } else {
                        confirmDelete(index);
                      }
                    });
   requestUpdate();
+}
+
+// A moved book keeps its highlights, but they still name its old place.
+std::string JournalActivity::findBook(const int index) const {
+  const auto isIt = [&](const std::string& path) {
+    return !path.empty() && highlights.isFrom(index, path) && Storage.exists(path.c_str());
+  };
+  const std::string saved = highlights.savedBookPath(index);
+  if (isIt(saved)) return saved;
+  const std::string read = READ_FOLDER + saved.substr(saved.find_last_of('/') + 1);
+  if (isIt(read)) return read;
+  for (const auto& book : RECENT_BOOKS.getBooks()) {
+    if (isIt(book.path)) return book.path;
+  }
+  library::LibraryIndexFile library;
+  if (!library.open(library::libraryIndexPath())) return {};
+  library::ClixRecord record{};
+  std::string path;
+  for (uint16_t i = 0; i < library.bookCount(); ++i) {
+    if (library.readRecord(i, record) && library.readPath(record, path) && highlights.isFrom(index, path)) break;
+    path.clear();
+  }
+  library.close();
+  return isIt(path) ? path : std::string();
+}
+
+void JournalActivity::openBook(const int index) {
+  const std::string path = findBook(index);
+  if (path.empty()) {
+    activityManager.showNotice(StrId::STR_JOURNAL_BOOK_GONE);
+  } else {
+    onSelectBook(path);
+  }
 }
 
 void JournalActivity::present() {
@@ -130,6 +160,7 @@ void JournalActivity::readHighlight(const int index) {
 }
 
 void JournalActivity::confirmDelete(const int index) {
+  RenderLock lock(*this);
   behindPopup = true;
   const char* options[] = {tr(STR_CANCEL), tr(STR_DELETE)};
   optionPopup.show(tr(STR_JOURNAL_DELETE_CONFIRM), options, 2, 0, [this, index](const int picked) {
@@ -137,11 +168,11 @@ void JournalActivity::confirmDelete(const int index) {
     bool removed = false;
     {
       RenderLock lock(*this);
-      removed = highlights.remove(index);
+      removed = highlights.remove(index, [this] { GUI.drawPopup(renderer, tr(STR_LOADING_POPUP)); });
       windowFirst = -1;
       activeNav().selected = std::min<int>(activeNav().selected, listCount());
     }
-    if (!removed) activityManager.showNotice(StrId::STR_FILE_OPEN_FAILED);
+    if (!removed) activityManager.showNotice(StrId::STR_JOURNAL_DELETE_FAILED);
   });
   requestUpdate();
 }

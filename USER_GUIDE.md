@@ -15,6 +15,7 @@ Welcome to the **CrossPoint** firmware. This guide outlines the hardware control
     - [3.2 Reading Mode](#32-reading-mode)
     - [3.3 Browse Files Screen](#33-browse-files-screen)
     - [3.4 Library Screen](#34-library-screen)
+    - [3.4.1 Journal Screen](#341-journal-screen)
     - [3.5 File Transfer Screen](#35-file-transfer-screen)
     - [3.5.1 Calibre Wireless Transfers](#351-calibre-wireless-transfers)
       - [Installing the Plugin in Calibre](#installing-the-plugin-in-calibre)
@@ -115,7 +116,7 @@ Upon turning the device on for the first time, you will be placed on the **[Home
 
 ### 3.1 Home Screen
 
-The Home screen is the main entry point to the firmware. From here you can navigate to **[Reading Mode](#4-reading-mode)** with the most recently read book, **[Browse Files](#33-browse-files-screen)**, the **[Library](#34-library-screen)**, **[File Transfer](#35-file-transfer-screen)**, or **[Settings](#36-settings)**.
+The Home screen is the main entry point to the firmware. From here you can navigate to **[Reading Mode](#4-reading-mode)** with the most recently read book, **[Browse Files](#33-browse-files-screen)**, the **[Library](#34-library-screen)**, the **[Journal](#341-journal-screen)**, **[File Transfer](#35-file-transfer-screen)**, or **[Settings](#36-settings)**.
 
 When saved reading progress is available, Lyra shows the percentage and a progress bar below the book title and author.
 
@@ -168,7 +169,7 @@ The index is created automatically the first time the Library is opened, and it 
 The Journal keeps two things. Change between them with the tabs at the top.
 
 - **Highlights** – Every highlight and clipping from every book, newest first, with the book and chapter it came from. Select one to **Read it in full**, **Open the book** where you last left it, or **Delete** it. Deleting it here also removes it from the book. The Journal shows the newest 2,000 highlights (500 on the X3 and X4).
-- **Diary** – The books you read each day, how long you spent on each, and when you finished one. The line at the top adds up the month. It uses the reading sessions already saved on the card, so days from before you installed Snug 0.15 are there too.
+- **Diary** – The books you read each day, how long you spent on each, and when you finished one. The line at the top adds up the month. The Diary shows the newest 800 entries (200 on the X3 and X4), one for each book you read in a day. It uses the reading sessions already saved on the card, so days from before you installed Snug 0.15 are there too.
 
 The Diary needs the date. If your reader has never connected to Wi-Fi or set its clock, sessions are not recorded.
 
@@ -823,7 +824,7 @@ Available options include:
 - **Create Clipping** – Select a range of text on the current page and save it as a highlighted clipping.
 - **View Clippings** – Open this book's saved clippings *(shown after the first clipping is saved)*.
 - **Reading Orientation** – Cycle through screen orientations without leaving the reader.
-- **Last call** – Turn this on to stop at the end of the chapter. When you turn the last page, choose **Goodnight** to sleep, **One more chapter** to carry on and stop at the end of the next one, or **Keep reading** to carry on without stopping. If you don't choose, the reader goes to sleep after half a minute. Press **Back** to stay on the page; it asks again when you next turn forward. At the end of the book, you see the usual ending instead. Last orders switches itself off when you leave the book.
+- **Last call** – Turn this on to stop at the end of the chapter. When you turn the last page, choose **Goodnight** to sleep, **One more chapter** to carry on and stop at the end of the next one, or **Keep reading** to carry on without stopping. If you don't choose, the reader goes to sleep after half a minute. Press **Back** to stay on the page; it asks again when you next turn forward. At the end of the book, you see the usual ending instead. Last call switches itself off when you leave the book.
 - **Auto Turn (Pages Per Minute)** – Cycle through automatic page turn speed options for hands-free reading.
 - **Go to %** – Jump to a specific position in the book by percentage.
 - **Take screenshot** – Save a screenshot of the current page to the `screenshots/` folder.

@@ -14,13 +14,18 @@ bool ReadingDiary::begin() {
   return entries != nullptr;
 }
 
-uint16_t ReadingDiary::bookFor(const char* title) {
+int ReadingDiary::findBook(const char* title) const {
   // The book is usually the one from the session before.
-  for (size_t i = titles.size(); i-- > 0;) {
-    if (titles[i] == title) return static_cast<uint16_t>(i);
+  for (int i = static_cast<int>(titles.size()) - 1; i >= 0; --i) {
+    if (titles[i] == title) return i;
   }
-  titles.emplace_back(title);
-  return static_cast<uint16_t>(titles.size() - 1);
+  return -1;
+}
+
+void ReadingDiary::dropOldest() {
+  const uint16_t book = entries[--used].book;
+  const bool kept = std::any_of(entries.get(), entries.get() + used, [&](const Entry& e) { return e.book == book; });
+  if (!kept) titles[book].clear();
 }
 
 void ReadingDiary::add(const struct tm& start, const uint32_t seconds, const char* title, const bool finished) {
@@ -36,9 +41,8 @@ void ReadingDiary::add(const struct tm& start, const uint32_t seconds, const cha
   // Newest day first. The log is in order unless the clock was changed.
   Entry* const begin = entries.get();
   Entry* const day = std::find_if(begin, begin + used, [&](const Entry& e) { return e.date.key() <= date.key(); });
-  const bool full = used == MAX_ENTRIES;
-  if (full && day == begin + used) return;
-  const uint16_t book = bookFor(title);
+  if (used == MAX_ENTRIES && day == begin + used) return;
+  int book = findBook(title);
   Entry* const same =
       std::find_if(day, begin + used, [&](const Entry& e) { return !(e.date == date) || e.book == book; });
   if (same != begin + used && same->date == date) {
@@ -46,9 +50,16 @@ void ReadingDiary::add(const struct tm& start, const uint32_t seconds, const cha
     same->finished = same->finished || finished;
     return;
   }
-  if (!full) ++used;
+  if (used == MAX_ENTRIES) dropOldest();
+  if (book < 0 || titles[book] != title) book = findBook("");  // the place of a book that was dropped
+  if (book < 0) {
+    book = static_cast<int>(titles.size());
+    titles.emplace_back();
+  }
+  titles[book] = title;
+  ++used;
   std::move_backward(day, begin + used - 1, begin + used);
-  *day = Entry{date, book, finished, seconds};
+  *day = Entry{date, static_cast<uint16_t>(book), finished, seconds};
 }
 
 const ReadingDiary::Month* ReadingDiary::month(const int year, const int month) const {

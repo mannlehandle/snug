@@ -37,6 +37,10 @@ void setDate(const std::string& title, const size_t record, const uint32_t date)
   }
 }
 
+bool load(HighlightIndex& index) {
+  return index.load([] {});
+}
+
 std::string preview(const HighlightIndex& index, const size_t i) {
   char text[clippingPreview::BUFFER_BYTES];
   EXPECT_TRUE(index.readPreview(i, text, sizeof(text)));
@@ -55,7 +59,7 @@ struct tm on(const int year, const int month, const int day) {
 TEST(HighlightIndex, AnEmptyCardHasNoHighlights) {
   fake::reset();
   HighlightIndex index;
-  EXPECT_TRUE(index.load());
+  EXPECT_TRUE(load(index));
   EXPECT_EQ(index.count(), 0u);
 }
 
@@ -67,7 +71,7 @@ TEST(HighlightIndex, PutsEveryBooksHighlightsTogetherNewestFirst) {
   setDate("Emma", 1, 300);
   setDate("Dracula", 0, 200);
   HighlightIndex index;
-  ASSERT_TRUE(index.load());
+  ASSERT_TRUE(load(index));
   ASSERT_EQ(index.count(), 3u);
   EXPECT_EQ(preview(index, 0), "second");
   EXPECT_EQ(preview(index, 1), "third");
@@ -81,7 +85,7 @@ TEST(HighlightIndex, PutsEveryBooksHighlightsTogetherNewestFirst) {
   std::string text;
   EXPECT_TRUE(index.readText(2, text));
   EXPECT_EQ(text, "first");
-  EXPECT_EQ(index.bookPath(0), "/a.epub");
+  EXPECT_EQ(index.savedBookPath(0), "/a.epub");
 }
 
 TEST(HighlightIndex, UndatedOnesComeLast) {
@@ -90,7 +94,7 @@ TEST(HighlightIndex, UndatedOnesComeLast) {
   setDate("Emma", 0, 0);
   setDate("Emma", 1, 5);
   HighlightIndex index;
-  ASSERT_TRUE(index.load());
+  ASSERT_TRUE(load(index));
   ASSERT_EQ(index.count(), 2u);
   EXPECT_EQ(preview(index, 0), "dated");
 }
@@ -100,27 +104,50 @@ TEST(HighlightIndex, RemovingOneAlsoTakesItFromTheBook) {
   highlight("/a.epub", "Emma", {"one", "two", "three"});
   for (int i = 0; i < 3; ++i) setDate("Emma", i, 10 + i);
   HighlightIndex index;
-  ASSERT_TRUE(index.load());
+  ASSERT_TRUE(load(index));
   ASSERT_EQ(preview(index, 1), "two");
-  ASSERT_TRUE(index.remove(1));
+  ASSERT_TRUE(index.remove(1, [] {}));
   ASSERT_EQ(index.count(), 2u);
   EXPECT_EQ(preview(index, 0), "three");
   EXPECT_EQ(preview(index, 1), "one");
-  EXPECT_EQ(index.bookPath(0), "/a.epub");
+  EXPECT_EQ(index.savedBookPath(0), "/a.epub");
   ClippingStore store;
   ASSERT_TRUE(store.loadForBook("/a.epub", "Emma", "Author", "epub"));
   EXPECT_EQ(store.clippingCount(), 2u);
 }
 
-TEST(HighlightIndex, FindsABookInTheReadFolderAndNoticesAMissingOne) {
+TEST(HighlightIndex, KnowsItsBookAfterAMove) {
   fake::reset();
   highlight("/shelf/a.epub", "Emma", {"one"});
+  ASSERT_TRUE(ClippingStore::moveBook("/shelf/a.epub", "/read/a (2).epub"));
   HighlightIndex index;
-  ASSERT_TRUE(index.load());
-  fake::files.erase("/shelf/a.epub");
-  EXPECT_EQ(index.bookPath(0), "");
-  fake::add("/Read/a.epub");
-  EXPECT_EQ(index.bookPath(0), "/Read/a.epub");
+  ASSERT_TRUE(load(index));
+  ASSERT_EQ(index.count(), 1u);
+  EXPECT_FALSE(index.isFrom(0, index.savedBookPath(0)));
+  EXPECT_FALSE(index.isFrom(0, "/read/a.epub"));
+  EXPECT_TRUE(index.isFrom(0, "/read/a (2).epub"));
+}
+
+TEST(HighlightIndex, BringsBackABackup) {
+  fake::reset();
+  highlight("/a.epub", "Emma", {"one"});
+  const std::string file = ClippingStore::filePathFor("/a.epub");
+  fake::files[file + ".bak"] = fake::files[file];
+  fake::files.erase(file);
+  HighlightIndex index;
+  ASSERT_TRUE(load(index));
+  ASSERT_EQ(index.count(), 1u);
+  EXPECT_TRUE(fake::files.count(file));
+}
+
+TEST(HighlightIndex, MentionsALongWait) {
+  fake::reset();
+  for (char c = 'a'; c < 'z'; ++c) highlight((std::string("/") + c + ".epub").c_str(), "Emma", {"one"});
+  HighlightIndex index;
+  int waits = 0;
+  ASSERT_TRUE(index.load([&] { ++waits; }));
+  EXPECT_EQ(waits, 1);
+  EXPECT_EQ(index.count(), 25u);
 }
 
 TEST(HighlightIndex, ADamagedFileDoesNotHideTheOthers) {
@@ -128,7 +155,7 @@ TEST(HighlightIndex, ADamagedFileDoesNotHideTheOthers) {
   highlight("/a.epub", "Emma", {"one", "two"});
   fake::add(std::string(ClippingStore::DIRECTORY) + "/epub_0.bin", "rubbish");
   HighlightIndex index;
-  ASSERT_TRUE(index.load());
+  ASSERT_TRUE(load(index));
   EXPECT_EQ(index.count(), 2u);
 }
 
@@ -141,7 +168,7 @@ TEST(HighlightIndex, KeepsTheNewestWhenThereAreTooMany) {
   const uint32_t future = 4000000000u;
   setDate("/b.epub", 3, future);
   HighlightIndex index;
-  ASSERT_TRUE(index.load());
+  ASSERT_TRUE(load(index));
   ASSERT_EQ(index.count(), HighlightIndex::MAX_HIGHLIGHTS);
   EXPECT_EQ(index.bookTitle(0), "/b.epub");
 }
@@ -186,4 +213,17 @@ TEST(ReadingDiary, LeavesOutTheOldestDaysButCountsTheirMonth) {
   EXPECT_EQ(diary.count(), ReadingDiary::MAX_ENTRIES);
   EXPECT_EQ(diary.entry(diary.count() - 1).date.key(), 20000102);
   EXPECT_EQ(diary.month(2000, 1)->seconds, 28u * 60);
+}
+
+TEST(ReadingDiary, ReusesThePlacesOfForgottenBooks) {
+  ReadingDiary diary;
+  ASSERT_TRUE(diary.begin());
+  for (size_t i = 0; i < 3 * ReadingDiary::MAX_ENTRIES; ++i) {
+    diary.add(on(2000 + static_cast<int>(i / 336), 1 + static_cast<int>(i / 28 % 12), 1 + static_cast<int>(i % 28)), 60,
+              std::to_string(i).c_str(), false);
+  }
+  ASSERT_EQ(diary.count(), ReadingDiary::MAX_ENTRIES);
+  for (size_t i = 0; i < diary.count(); ++i) {
+    EXPECT_EQ(diary.title(i), std::to_string(3 * ReadingDiary::MAX_ENTRIES - 1 - i));
+  }
 }

@@ -54,19 +54,23 @@ class ClippingStore {
 
   // One .bin file for each book with highlights.
   static constexpr char DIRECTORY[] = "/.crosspoint/clippings";
+  static constexpr uint8_t VERSION = 4;
+  // Where a book keeps its highlights.
+  static std::string filePathFor(const std::string& bookPath);
   // Each highlight in a file: this many bytes, ending in the chapter's title and the length
   // of the text, then the text. 0 for a version this firmware can't read.
   static constexpr size_t recordHeaderSize(const uint8_t version) {
-    if (version == 0 || version > 4) return 0;
+    if (version == 0 || version > VERSION) return 0;
     const size_t anchors = version >= 4 ? 82 : 0;  // offsets and sync details
     return 20 + (version >= 3 ? 4 : 0) + anchors + CLIPPING_CHAPTER_TITLE_MAX + textLengthSize(version);
   }
+  static constexpr size_t TIMESTAMP_OFFSET = 16;  // in a highlight, in every version
   static constexpr size_t textLengthSize(const uint8_t version) { return version == 1 ? 4 : 2; }
   static constexpr size_t MAX_RECORD_HEADER = 20 + 4 + 82 + CLIPPING_CHAPTER_TITLE_MAX + 2;
 
   bool loadForBook(const std::string& filePath, const std::string& title, const std::string& author,
                    const std::string& bookType);
-  // The same, from one of the files in DIRECTORY.
+  // Loads one of the files in DIRECTORY without knowing its book.
   bool loadFile(const std::string& path);
   void unload();
 

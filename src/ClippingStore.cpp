@@ -18,7 +18,6 @@
 namespace {
 constexpr uint8_t LEGACY_VERSION = 1;
 constexpr uint8_t LAYOUT_VERSION = 3;
-constexpr uint8_t VERSION = 4;
 constexpr auto& CLIPPINGS_DIR = ClippingStore::DIRECTORY;
 constexpr size_t TEXT_COPY_BUFFER_SIZE = 128;
 constexpr size_t HEADER_STRING_MAX = CLIPPING_TEXT_MAX;
@@ -135,6 +134,8 @@ bool moveTreeStores(const std::string& from, const std::string& to, const MovePh
 }  // namespace
 
 ClippingStore ClippingStore::instance;
+
+std::string ClippingStore::filePathFor(const std::string& bookPath) { return storeFilePathForBook(bookPath, "epub"); }
 
 bool ClippingStore::loadForBook(const std::string& filePath, const std::string& title, const std::string& author,
                                 const std::string& bookType) {

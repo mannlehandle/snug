@@ -49,7 +49,8 @@ class ReadingDiary {
   const Month* month(int year, int month) const;
 
  private:
-  uint16_t bookFor(const char* title);
+  int findBook(const char* title) const;
+  void dropOldest();
 
   std::unique_ptr<Entry[]> entries;
   size_t used = 0;

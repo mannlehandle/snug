@@ -3,7 +3,6 @@
 #include <array>
 #include <atomic>
 #include <string>
-#include <vector>
 
 #include "ClippingStore.h"
 #include "activities/UiTabListActivity.h"
@@ -51,6 +50,9 @@ class JournalActivity final : public UiTabListActivity {
   void readHighlightRows(int first);
   void listRows(UiScreen& screen, freeink::ui::ListProps& props);
   void readHighlight(int index);
+  // Empty when the book is no longer on the card.
+  std::string findBook(int index) const;
+  void openBook(int index);
   void confirmDelete(int index);
 
   int tab = HIGHLIGHTS;

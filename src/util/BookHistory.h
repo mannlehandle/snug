@@ -5,6 +5,9 @@
 
 // How one book has been read, over all its sessions.
 struct BookHistory {
+  // Whole-book progress that counts as finished, in basis points.
+  static constexpr uint16_t FINISHED_BP = 9900;
+
   int64_t started = 0;    // Unix time of the first session
   int64_t lastRead = 0;   // end of the latest one
   uint32_t seconds = 0;   // active reading

@@ -3,7 +3,6 @@
 #include <algorithm>
 
 namespace {
-constexpr uint16_t FINISHED_BP = 9900;
 constexpr uint16_t BEGINNING_BP = 500;
 }  // namespace
 
