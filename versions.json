@@ -7,6 +7,10 @@
       "picco": {
         "file": "firmware/snug.0.15-picco.bin",
         "sha256": "750a48a109cba49733ff7f62486d4d90ca04f76126743ea1bb179ab23045c18a"
+      },
+      "x4c": {
+        "file": "firmware/snug.0.15-x4c.bin",
+        "sha256": "c8adc7a75dae94f2dd66f4883f30c3abd280b0ee7d3ee77dc9b46ab7e7032467"
       }
     }
   },
