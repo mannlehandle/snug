@@ -1,5 +1,16 @@
 [
   {
+    "id": "snug.0.15",
+    "name": "Snug 0.15",
+    "note": "The Journal: every highlight in one place, and a diary of your reading.",
+    "builds": {
+      "picco": {
+        "file": "firmware/snug.0.15-picco.bin",
+        "sha256": "750a48a109cba49733ff7f62486d4d90ca04f76126743ea1bb179ab23045c18a"
+      }
+    }
+  },
+  {
     "id": "snug.0.14",
     "name": "Snug 0.14",
     "note": "Last orders at the end of the chapter, back taps both soft and hard, and bigger covers on the Picco and X4 Classic.",
