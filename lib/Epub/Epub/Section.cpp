@@ -98,7 +98,10 @@ namespace {
 // v84: Record non-TOC anchors on their exact rendered page (including multi-page paragraphs and carry-over).
 // v85: Footnotes are stored on the page their reference is drawn on, also after hyphenated words.
 // v86: Headings follow the font weight of the book's CSS.
-constexpr uint8_t SECTION_FILE_VERSION = 86;
+// Fork v145 (upstream v86): A container's bottom spacing comes before the next paragraph.
+// Fork builds count from 145 so that neither this value nor the partial one below matches an
+// upstream layout: going back to official firmware rebuilds the cache instead of misreading it.
+constexpr uint8_t SECTION_FILE_VERSION = 145;
 // Written into the version field while a build is in progress; patched to
 // SECTION_FILE_VERSION only when the build is finalized. An abandoned /
 // crash-interrupted .bin therefore carries version 0, which loadSectionFile rejects

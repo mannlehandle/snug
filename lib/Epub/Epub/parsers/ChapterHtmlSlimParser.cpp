@@ -1058,7 +1058,16 @@ void ChapterHtmlSlimParser::emitHorizontalRule(const BlockStyle& blockStyle) {
     flushPartWordBuffer();
   }
 
+  // Spacing waiting on an empty block belongs above the rule, not above the paragraph after it.
+  int16_t pendingMarginTop = 0;
+  int16_t pendingPaddingTop = 0;
   if (currentTextBlock) {
+    if (currentTextBlock->isEmpty()) {
+      BlockStyle& pending = currentTextBlock->getBlockStyle();
+      pendingMarginTop = pending.marginTop;
+      pendingPaddingTop = pending.paddingTop;
+      pending.marginTop = pending.paddingTop = 0;
+    }
     BlockStyle parentBlockStyle = currentTextBlock->getBlockStyle();
     if (!currentTextBlock->isEmpty()) parentBlockStyle.pageBreakBefore = false;
     startNewTextBlock(parentBlockStyle);
@@ -1078,9 +1087,9 @@ void ChapterHtmlSlimParser::emitHorizontalRule(const BlockStyle& blockStyle) {
 
   const int16_t lineHeight = static_cast<int16_t>(renderer.getLineHeight(fontId, lineCompression));
   const int16_t defaultVerticalSpacing = static_cast<int16_t>(lineHeight / 2);
-  const int16_t topSpacing =
-      static_cast<int16_t>((blockStyle.marginTop > 0 ? blockStyle.marginTop : defaultVerticalSpacing) +
-                           (blockStyle.paddingTop > 0 ? blockStyle.paddingTop : 0));
+  const int16_t topSpacing = static_cast<int16_t>(
+      std::max(blockStyle.marginTop > 0 ? blockStyle.marginTop : defaultVerticalSpacing, pendingMarginTop) +
+      pendingPaddingTop + (blockStyle.paddingTop > 0 ? blockStyle.paddingTop : 0));
   const int16_t bottomSpacing =
       static_cast<int16_t>((blockStyle.marginBottom > 0 ? blockStyle.marginBottom : defaultVerticalSpacing) +
                            (blockStyle.paddingBottom > 0 ? blockStyle.paddingBottom : 0));
@@ -2078,8 +2087,8 @@ void XMLCALL ChapterHtmlSlimParser::startElement(void* userData, const XML_Char*
 
                 // Apply vertical margins from the container to the image.
                 // Top margin lives on the empty text block (deposited via vertical merge
-                // in startNewTextBlock). Bottom margin was stripped by withoutBottom() for
-                // deferred application at element close, so read it from the stack.
+                // in startNewTextBlock). The bottom margin is applied when the container closes;
+                // read it from the stack only to check that the image fits with it.
                 int16_t imageMarginTop = 0;
                 int16_t imageMarginBottom = 0;
                 if (self->currentTextBlock && self->currentTextBlock->isEmpty()) {
@@ -2156,7 +2165,7 @@ void XMLCALL ChapterHtmlSlimParser::startElement(void* userData, const XML_Char*
                 self->flushPendingAnchorsToPage(static_cast<uint16_t>(self->completedPageCount));
                 self->noteContent(self->currentPageNextY, self->currentPageNextY + displayHeight);
                 self->keepWithNextLines = 0;
-                self->currentPageNextY += displayHeight + imageMarginBottom;
+                self->currentPageNextY += displayHeight;
 
                 // The image consumed the empty block's accumulated vertical spacing.
                 // Reset the block so the Vertical merge in startNewTextBlock doesn't
@@ -3056,6 +3065,11 @@ void XMLCALL ChapterHtmlSlimParser::endElement(void* userData, const XML_Char* n
       self->startNewTextBlock(self->blockStyleStack.back().withoutTop().withoutBottom());
       self->updateEffectiveInlineStyle();
       if (!self->boxScopes.empty() && self->boxScopes.back().depth == self->depth) self->closeBoxScope();
+      // When the last child already flushed its text, the closing element's bottom spacing is on an
+      // empty block that the next paragraph reuses. It belongs above that paragraph, not below it.
+      if (self->currentTextBlock && self->currentTextBlock->isEmpty()) {
+        self->currentTextBlock->setBlockStyle(self->currentTextBlock->getBlockStyle().withBottomMovedToTop());
+      }
       // Set after the closing element's own text was laid out above.
       if (breakAfter) self->pendingPageBreak = true;
     }

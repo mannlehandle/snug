@@ -79,6 +79,14 @@ struct BlockStyle {
     return result;
   }
 
+  // Return a copy whose bottom spacing sits above the content instead. Margins collapse (max); padding adds up.
+  [[nodiscard]] BlockStyle withBottomMovedToTop() const {
+    BlockStyle result = withoutBottom();
+    result.marginTop = std::max(marginTop, marginBottom);
+    result.paddingTop = static_cast<int16_t>(paddingTop + paddingBottom);
+    return result;
+  }
+
   enum class CombineAxis : uint8_t {
     Horizontal = 1,  // margins left/right, padding left/right, text-align, text-indent
     Vertical = 2,    // margins top/bottom, padding top/bottom

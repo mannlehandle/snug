@@ -1597,8 +1597,153 @@ TEST_F(ChapterBlockDecorationTest, BoxFrameUsesOnlyThePaddingItNeeds) {
   }
   const auto lines = elementsWithTag(TAG_PageLine);
   ASSERT_EQ(lines.size(), 3u);
-  EXPECT_EQ(lines[1]->yPos, lines[0]->yPos + 16 + 5);
-  EXPECT_EQ(lines[2]->yPos, lines[1]->yPos + 16 + 2);  // the margin already covered 2 px of the padding
+  EXPECT_EQ(lines[1]->yPos, lines[0]->yPos + 16 + 2 + 5);  // 2 px margin, 4 px gap, 1 px border
+  EXPECT_EQ(lines[2]->yPos, lines[1]->yPos + 16);
+}
+
+// Line height is 16 px here, so consecutive lines without spacing are 16 px apart.
+TEST_F(ChapterBlockDecorationTest, ContainerBottomSpacingComesBeforeTheNextParagraph) {
+  for (const char* container : {"blockquote", "div", "ul"}) {
+    for (const char* spacing : {"margin-bottom: 12px", "padding-bottom: 12px"}) {
+      SCOPED_TRACE(std::string(container) + " " + spacing);
+      pages.clear();
+      parser.currentPage.reset();
+      open(container, spacing);
+      open("p", nullptr);
+      text("Quote");
+      close("p");
+      close(container);
+      for (const char* word : {"First", "Second"}) {
+        open("p", nullptr);
+        text(word);
+        close("p");
+      }
+      const auto lines = elementsWithTag(TAG_PageLine);
+      ASSERT_EQ(lines.size(), 3u);
+      EXPECT_EQ(lines[1]->yPos - lines[0]->yPos, 16 + 12);
+      EXPECT_EQ(lines[2]->yPos - lines[1]->yPos, 16);
+    }
+  }
+}
+
+TEST_F(ChapterBlockDecorationTest, NestedContainerMarginsCollapseIntoOneGap) {
+  open("div", "margin-bottom: 20px");
+  open("blockquote", "margin-bottom: 12px");
+  open("p", nullptr);
+  text("Quote");
+  close("p");
+  close("blockquote");
+  close("div");
+  open("p", "margin-top: 8px");
+  text("First");
+  close("p");
+  open("p", nullptr);
+  text("Second");
+  close("p");
+  const auto lines = elementsWithTag(TAG_PageLine);
+  ASSERT_EQ(lines.size(), 3u);
+  EXPECT_EQ(lines[1]->yPos - lines[0]->yPos, 16 + 20);
+  EXPECT_EQ(lines[2]->yPos - lines[1]->yPos, 16);
+}
+
+TEST_F(ChapterBlockDecorationTest, ListItemSpacingSeparatesItems) {
+  open("ul", nullptr);
+  for (const char* word : {"One", "Two", "Three"}) {
+    open("li", "margin-bottom: 6px");
+    open("p", nullptr);
+    text(word);
+    close("p");
+    close("li");
+  }
+  close("ul");
+  open("p", nullptr);
+  text("After");
+  close("p");
+  const auto lines = elementsWithTag(TAG_PageLine);
+  ASSERT_EQ(lines.size(), 4u);
+  for (size_t i = 1; i < lines.size(); ++i) EXPECT_EQ(lines[i]->yPos - lines[i - 1]->yPos, 16 + 6) << i;
+}
+
+TEST_F(ChapterBlockDecorationTest, ContainerBottomSpacingComesBeforeARule) {
+  const auto ruleOffset = [this](const char* style) {
+    pages.clear();
+    parser.currentPage.reset();
+    open("blockquote", style);
+    open("p", nullptr);
+    text("Quote");
+    close("p");
+    close("blockquote");
+    open("hr", nullptr);
+    close("hr");
+    for (const char* word : {"First", "Second"}) {
+      open("p", nullptr);
+      text(word);
+      close("p");
+    }
+    const auto lines = elementsWithTag(TAG_PageLine);
+    const auto rules = elementsWithTag(TAG_PageHorizontalRule);
+    EXPECT_EQ(lines.size(), 3u);
+    EXPECT_EQ(rules.size(), 1u);
+    if (lines.size() != 3 || rules.size() != 1) return std::pair{0, 0};
+    EXPECT_EQ(lines[2]->yPos - lines[1]->yPos, 16);
+    return std::pair<int, int>{rules[0]->yPos - lines[0]->yPos, lines[1]->yPos - rules[0]->yPos};
+  };
+  const auto plain = ruleOffset(nullptr);
+  const auto spaced = ruleOffset("margin-bottom: 20px");
+  EXPECT_EQ(plain.first, 16 + 8);  // the rule's default spacing is half a line
+  EXPECT_EQ(spaced.first, 16 + 20);
+  EXPECT_EQ(spaced.second, plain.second);
+}
+
+TEST_F(ChapterBlockDecorationTest, ImageContainerBottomSpacingIsAppliedOnce) {
+  parser.epub = std::make_shared<Epub>();
+  parser.epub->imageBytes = {'G', 'I', 'F', '8', '9', 'a', 1, 0, 1, 0};
+  parser.imageRendering = 0;
+  const ScopedTempDir tempDir;
+  parser.imageBasePath = (tempDir.path() / "spacing-").string();
+  Epub::enableGifProbeForTest = true;
+  const XML_Char* image[] = {"src", "ornament.gif", nullptr};
+  const auto offsets = [&](const char* style) {
+    pages.clear();
+    parser.currentPage.reset();
+    open("div", style);
+    ChapterHtmlSlimParser::startElement(&parser, "img", image);
+    close("img");
+    close("div");
+    for (const char* word : {"First", "Second"}) {
+      open("p", nullptr);
+      text(word);
+      close("p");
+    }
+    const auto images = elementsWithTag(TAG_PageImage);
+    const auto lines = elementsWithTag(TAG_PageLine);
+    EXPECT_EQ(images.size(), 1u);
+    EXPECT_EQ(lines.size(), 2u);
+    if (images.size() != 1 || lines.size() != 2) return std::pair{0, 0};
+    return std::pair<int, int>{lines[0]->yPos - images[0]->yPos, lines[1]->yPos - lines[0]->yPos};
+  };
+  const auto plain = offsets(nullptr);
+  const auto spaced = offsets("margin-bottom: 12px");
+  EXPECT_EQ(spaced.first, plain.first + 12);
+  EXPECT_EQ(spaced.second, 16);
+}
+
+TEST_F(ChapterBlockDecorationTest, ContainerBottomSpacingIsDroppedAtAPageBreak) {
+  parser.viewportHeight = 40;
+  open("blockquote", "margin-bottom: 12px");
+  open("p", nullptr);
+  text("Quote");
+  close("p");
+  close("blockquote");
+  for (const char* word : {"First", "Second"}) {
+    open("p", nullptr);
+    text(word);
+    close("p");
+  }
+  const auto lines = elementsWithTag(TAG_PageLine);
+  ASSERT_EQ(lines.size(), 3u);
+  EXPECT_EQ(lines[1]->yPos, 0);
+  EXPECT_EQ(lines[2]->yPos, 16);
 }
 
 TEST_F(ChapterBlockDecorationTest, EmptyBorderedBlockDrawsARule) {
