@@ -160,6 +160,21 @@ export async function checkImage(data, board, sha256) {
   }
 }
 
+// esptool-js leaves the ESP32-S3's watchdogs running over USB, and they can restart
+// the chip partway through. Espressif's own esptool stops them on connecting, as here.
+async function stopWatchdogs(loader) {
+  if (loader.chip?.CHIP_NAME !== S3.name || loader.syncStubDetected) return;
+  if (!(await loader.chip.usesUsbJtagSerial(loader))) return;
+  const RTC = 0x60008000;
+  await loader.writeReg(RTC + 0xb0, 0x50d83aa1);  // unlock the RTC watchdog
+  await loader.writeReg(RTC + 0x98, 0);
+  await loader.writeReg(RTC + 0xb0, 0);
+  await loader.writeReg(RTC + 0xb8, 0x8f1d312a);  // unlock the super watchdog
+  const config = await loader.readReg(RTC + 0xb4);
+  await loader.writeReg(RTC + 0xb4, (config | 0x80000000) >>> 0);  // feed it automatically
+  await loader.writeReg(RTC + 0xb8, 0);
+}
+
 // on.step(index), on.progress(0..1). `sure` skips the refusal when the installed
 // firmware doesn't name its reader; a firmware that names another one is always refused.
 export async function flash(port, data, board, { ESPLoader, Transport }, on, sure = false) {
@@ -172,6 +187,11 @@ export async function flash(port, data, board, { ESPLoader, Transport }, on, sur
   try {
     on.step(0);
     loader = new ESPLoader({ transport, baudrate: 921600, romBaudrate: 115200, enableTracing: false });
+    const detectChip = loader.detectChip.bind(loader);
+    loader.detectChip = async (mode) => {
+      await detectChip(mode);
+      await stopWatchdogs(loader);
+    };
     await loader.main();
     const read = (at, size) => loader.readFlash(at, size);
     if (loader.chip?.CHIP_NAME !== chip.name) throw new Error(`The connected device isn’t the ${name}. Nothing was changed.`);
@@ -219,7 +239,11 @@ export async function flash(port, data, board, { ESPLoader, Transport }, on, sur
     finished = true;
     on.step(3);
     await loader.after('hard_reset');
-  } catch (error) {
+  } catch (e) {
+    const silent = !wrote && /No serial data|Serial data stream|Failed to connect/.test(e?.message);
+    const error = silent
+      ? new Error('The reader stopped answering. Nothing was changed. Unplug it, wake it, plug it back in and try again.', { cause: e })
+      : e;
     error.wrote = wrote;
     error.finished = finished;
     throw error;

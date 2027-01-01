@@ -2,7 +2,7 @@
   {
     "id": "snug.4",
     "name": "Snug 4",
-    "note": "The first Snug for the X4 Classic, Picco and X3",
+    "note": "For every reader listed above. On the A4 it looks the same as Snug 3",
     "builds": {
       "eego_a4": {
         "file": "firmware/snug.4-eego_a4.bin",
