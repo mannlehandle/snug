@@ -76,6 +76,12 @@ ruby -rdigest -e 'puts [
 ].map{|f| Digest::SHA256.hexdigest(File.read(f)).to_i(16) }.sum % (2 ** 32) - (2 ** 31)'
 ))"
 
+echo "#define AUTHOR_FONT_ID ($(
+ruby -rdigest -e 'puts [
+  "./author_10.h",
+].map{|f| Digest::SHA256.hexdigest(File.read(f)).to_i(16) }.sum % (2 ** 32) - (2 ** 31)'
+))"
+
 echo "#define UI_20_DIGITS_FONT_ID ($(
 ruby -rdigest -e 'puts [
   "./figtree_20_bold_digits.h",
@@ -92,6 +98,7 @@ FONT_ID_NAMES=(
   SMALL_FONT_ID
   TITLE_FONT_ID
   TITLE_SMALL_FONT_ID
+  AUTHOR_FONT_ID
   UI_20_DIGITS_FONT_ID
 )
 

@@ -84,7 +84,11 @@ for size in 13 17; do
   echo "Generated ../builtinFonts/title_${size}.h"
 done
 
-# Its reading percentage: digits and percent sign only ("|" is the glyph
+# The author under it, lighter than the menus so the title leads.
+python fontconvert.py author_10 10 ../builtinFonts/source/Figtree/Figtree-Medium.ttf --force-autohint \
+  > ../builtinFonts/author_10.h
+
+# The Bedside reading percentage: digits and percent sign only ("|" is the glyph
 # fontconvert.py measures the line with).
 digits_font=$(mktemp --suffix=.ttf)
 pyftsubset ../builtinFonts/source/Figtree/Figtree-ExtraBold.ttf --text="0123456789% |" --output-file="$digits_font"

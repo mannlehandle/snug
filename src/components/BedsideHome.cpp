@@ -30,7 +30,7 @@ constexpr int TITLE_LINES = 5;
 // Cover slots are 3:4, the shape of most covers made for e-readers.
 constexpr int slotHeight(const int width) { return width * 4 / 3; }
 
-// The large faces are built in only: a custom UI Font, or text they cannot show
+// The Bedside faces are built in only: a custom UI Font, or text they cannot show
 // (they have no fallback fonts), takes the regular UI face instead.
 bool canShow(const GfxRenderer& renderer, const int fontId, const char* text) {
   if (SETTINGS.uiFontFamilyName[0] != '\0') return false;
@@ -235,7 +235,9 @@ void CoverGridHomeUi::drawBedsideCurrent(UiScreen& screen, const fui::Rect area,
   }
 
   const std::string title = shortTitle(book.title);
-  const int authorHeight = book.author.empty() ? 0 : renderer.getLineHeight(UI_10_FONT_ID);
+  // Lighter than the menus, so the title leads.
+  const int authorFont = canShow(renderer, AUTHOR_FONT_ID, book.author.c_str()) ? AUTHOR_FONT_ID : UI_10_FONT_ID;
+  const int authorHeight = book.author.empty() ? 0 : renderer.getLineHeight(authorFont);
   constexpr int AUTHOR_LINES = 2;
   // The title faces carry generous line spacing for accents; set them tighter.
   const auto lineHeight = [&](const int font) {
@@ -265,8 +267,8 @@ void CoverGridHomeUi::drawBedsideCurrent(UiScreen& screen, const fui::Rect area,
   }
   if (authorHeight == 0) return;
   y += 12;
-  for (const auto& line : renderer.wrappedText(UI_10_FONT_ID, book.author.c_str(), width, AUTHOR_LINES)) {
-    renderer.drawText(UI_10_FONT_ID, x, y, line.c_str());
+  for (const auto& line : renderer.wrappedText(authorFont, book.author.c_str(), width, AUTHOR_LINES)) {
+    renderer.drawText(authorFont, x, y, line.c_str());
     y += authorHeight;
   }
 }
