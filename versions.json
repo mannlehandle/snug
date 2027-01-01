@@ -1,7 +1,14 @@
 [
   {
+    "id": "snug.3",
+    "name": "Snug 3 (newest)",
+    "note": "Snug 2 with a lighter author name on the home screen.",
+    "file": "firmware/snug.3-eego_a4.bin",
+    "sha256": "192753ef92e374346e05cf92ed75d5e1599a35906578ace9a64a590dc4e89236"
+  },
+  {
     "id": "snug.2",
-    "name": "Snug 2 (newest)",
+    "name": "Snug 2",
     "note": "Up next reading list, suggested books, and new fonts for menus and titles.",
     "file": "firmware/snug.2-eego_a4.bin",
     "sha256": "08e407a53bd97d1d08c9d389a53deac66f43f618d32c3fc9f7402e31194f1326"
