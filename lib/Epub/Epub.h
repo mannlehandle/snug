@@ -1,5 +1,6 @@
 #pragma once
 
+#include <BookThemes.h>
 #include <ContentProtection.h>
 #include <Print.h>
 
@@ -24,6 +25,8 @@ class Epub {
   };
 
  private:
+  bool readPackage(themes::Collector* collector, SyncMetadata* metadata);
+
   // the ncx file (EPUB 2)
   std::string tocNcxItem;
   // the nav file (EPUB 3)
@@ -71,6 +74,8 @@ class Epub {
   bool load(bool buildIfMissing = true, bool skipLoadingCss = false);
   bool loadMetadata(std::string& title, std::string& author);
   bool loadSyncMetadata(SyncMetadata& metadata);
+  // Genres and themes, from the package metadata alone.
+  bool loadThemes(themes::Collector& collector);
   bool clearCache() const;
   void setupCacheDir() const;
   const std::string& getCachePath() const;

@@ -1,4 +1,5 @@
 #pragma once
+#include <BookThemes.h>
 #include <Print.h>
 
 #include <algorithm>
@@ -20,6 +21,8 @@ class ContentOpfParser final : public Print {
     IN_BOOK_AUTHOR,
     IN_BOOK_LANGUAGE,
     IN_BOOK_IDENTIFIER,
+    IN_BOOK_SUBJECT,
+    IN_BOOK_DESCRIPTION,
     IN_META_TEXT,
     IN_MANIFEST,
     IN_SPINE,
@@ -33,6 +36,7 @@ class ContentOpfParser final : public Print {
   ParserState state = START;
   BookMetadataCache* cache;
   const bool metadataOnly;
+  themes::Collector* const collector;
   bool metadataComplete = false;
   HalFile tempItemStore;
   std::string coverItemId;
@@ -88,12 +92,14 @@ class ContentOpfParser final : public Print {
   std::vector<std::string> cssFiles;  // CSS stylesheet paths
 
   explicit ContentOpfParser(const std::string& cachePath, const std::string& baseContentPath, const size_t xmlSize,
-                            BookMetadataCache* cache, const bool metadataOnly = false)
+                            BookMetadataCache* cache, const bool metadataOnly = false,
+                            themes::Collector* collector = nullptr)
       : cachePath(cachePath),
         baseContentPath(baseContentPath),
         remainingSize(xmlSize),
         cache(cache),
-        metadataOnly(metadataOnly) {}
+        metadataOnly(metadataOnly),
+        collector(collector) {}
   ~ContentOpfParser() override;
 
   bool setup();

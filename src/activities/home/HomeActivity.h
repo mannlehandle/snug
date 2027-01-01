@@ -6,6 +6,7 @@
 #include "RecentBooksStore.h"
 #include "activities/Activity.h"
 #include "components/CoverGridHomeUi.h"
+#include "util/BookThemeIndex.h"
 #include "util/ButtonNavigator.h"
 
 struct Rect;
@@ -29,6 +30,9 @@ class HomeActivity final : public Activity {
   bool hasContinueReading = false;
   // Bedside shows the reading list: one more item, after the menu, opens it.
   bool showsUpNext = false;
+  // Learns what the books are about while "You might like" is on screen.
+  std::unique_ptr<book_themes::Indexer> themeIndexer;
+  unsigned long nextThemeStep = 0;
   int continueReadingProgress = -1;
   bool coverRendered = false;      // Track if cover has been rendered once
   bool coverBufferStored = false;  // Track if cover buffer is stored

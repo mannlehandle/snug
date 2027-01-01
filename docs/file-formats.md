@@ -89,6 +89,25 @@ if (parsedSize != fileSize) {
 }
 ```
 
+## `themes.bin`
+
+Genres and themes of the library's books, for the "You might like" row. One file for the whole card,
+`/.crosspoint/themes.bin`: the four bytes `THM1`, then one 64-byte little-endian record per EPUB, in no order.
+
+```c++
+struct BookTerms {
+  u32 fileSize;    // the whole identity: survives a rename or a move
+  u8 tagCount;     // at most 16, from dc:subject
+  u8 blurbCount;   // at most 12, from dc:description
+  u16 terms[28];   // tags, then blurb themes; each a 16-bit hash of a genre name
+  u16 reserved;
+};
+```
+
+Part of a record at the end, left by a power loss, is written over. The file is started again when its first four
+bytes differ or it holds over 512 more books than the library. Change the version character when the record, the hash
+or the word tables in `lib/BookThemes` change, since stored terms depend on them.
+
 ## `section.bin`
 
 ### Version 86

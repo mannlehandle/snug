@@ -6,6 +6,7 @@
 #include <FsHelpers.h>
 #include <GfxRenderer.h>
 #include <HalDisplay.h>
+#include <HalGPIO.h>
 #include <HalStorage.h>
 #include <I18n.h>
 #include <LibraryBuilder.h>
@@ -30,6 +31,13 @@
 #include "fontIds.h"
 #include "util/BookProgress.h"
 #include "util/NextReads.h"
+
+namespace {
+// Reading themes waits for the screen to settle, then leaves time between books
+// for buttons and taps.
+constexpr unsigned long THEME_START_MS = 2500;
+constexpr unsigned long THEME_STEP_MS = 200;
+}  // namespace
 
 int HomeActivity::getMenuItemCount() const {
   int count = 4;  // File Browser, Library, File transfer, Settings
@@ -311,7 +319,11 @@ void HomeActivity::onEnter() {
       coverGridUi->setRowStartsWithCurrent(recentBooks.size() > 1 && READING_LIST.isCurrent(recentBooks[1].path));
     } else {
       const bool suggest = row == CrossPointSettings::ROW_SUGGESTED;
-      if (suggest) coverGridUi->setRow(tr(STR_SUGGESTED), false);
+      if (suggest) {
+        coverGridUi->setRow(tr(STR_SUGGESTED), false);
+        themeIndexer = makeUniqueNoThrow<book_themes::Indexer>();
+        nextThemeStep = millis() + THEME_START_MS;
+      }
       fillCoverGridFromLibrary(suggest);
     }
     resolveGridCoverPaths();
@@ -338,6 +350,7 @@ void HomeActivity::onExit() {
   Activity::onExit();
 
   coverGridUi.reset();
+  themeIndexer.reset();
 
   // Free the stored cover buffer if any
   freeCoverBuffer();
@@ -383,6 +396,9 @@ void HomeActivity::freeCoverBuffer() {
 void HomeActivity::loop() {
   const int menuCount = getMenuItemCount();
   const auto& metrics = UITheme::getInstance().getMetrics();
+  if (themeIndexer && (gpio.wasAnyPressed() || gpio.wasAnyReleased() || gpio.wasTouchActivity())) {
+    nextThemeStep = millis() + THEME_START_MS;
+  }
 
   auto activateSelection = [this] {
     if (selectorIndex < recentBooks.size()) {
@@ -500,6 +516,10 @@ void HomeActivity::loop() {
       const int bookCount = static_cast<int>(recentBooks.size());
       cycleBand(bookCount, getMenuItemCount() - bookCount, +1);
     });
+    if (themeIndexer && recentsLoaded && static_cast<long>(millis() - nextThemeStep) >= 0 && !gpio.rawInputActive()) {
+      if (!themeIndexer->step()) themeIndexer.reset();
+      nextThemeStep = millis() + THEME_STEP_MS;
+    }
     return;
   }
 

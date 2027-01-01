@@ -9,6 +9,7 @@
 
 #include "ReadingListStore.h"
 #include "util/BookProgress.h"
+#include "util/BookThemeIndex.h"
 
 namespace {
 constexpr int FINISHED = 100;
@@ -16,18 +17,57 @@ constexpr int MAX_SAME_AUTHOR = 2;
 // Each check opens files in the book's cache, so a shelf of read books must not stall Home.
 constexpr int MAX_PROGRESS_CHECKS = 40;
 
-enum Closeness : uint8_t { SAME_AUTHOR, SAME_FOLDER, OTHER };
+// Next to these, two books with the same genres score about 1000.
+constexpr uint16_t SAME_AUTHOR_SCORE = 500;
+constexpr uint16_t SAME_FOLDER_SCORE = 250;  // less for a folder that holds much of the library
 
 struct Candidate {
-  uint32_t shuffle;
+  uint32_t fileSize;
   uint16_t ordinal;
-  Closeness closeness;
+  uint16_t score;
+  bool sameAuthor;
+  bool sameFolder;
 };
+
+// Adds what each candidate shares in genre and theme with the current book.
+// Candidates are left sorted by file size.
+void scoreThemes(Candidate* candidates, const size_t count, const uint32_t currentSize) {
+  themes::BookTerms current;
+  book_themes::forEach([&](const themes::BookTerms& book) {
+    if (book.fileSize != currentSize) return true;
+    current = book;
+    return false;
+  });
+  if (current.count() == 0) return;
+
+  std::sort(candidates, candidates + count,
+            [](const Candidate& a, const Candidate& b) { return a.fileSize < b.fileSize; });
+  const auto find = [&](const uint32_t size) {
+    return std::lower_bound(candidates, candidates + count, size,
+                            [](const Candidate& candidate, const uint32_t value) { return candidate.fileSize < value; });
+  };
+  themes::Matcher matcher(current);
+  book_themes::forEach([&](const themes::BookTerms& book) {
+    const Candidate* found = find(book.fileSize);  // books no longer on the card do not count
+    if (found != candidates + count && found->fileSize == book.fileSize) matcher.addToLibrary(book);
+    return true;
+  });
+  matcher.finishLibrary();
+  book_themes::forEach([&](const themes::BookTerms& book) {
+    const auto score = static_cast<uint16_t>(matcher.score(book) * 1000.0f);
+    if (score == 0) return true;
+    for (Candidate* it = find(book.fileSize); it != candidates + count && it->fileSize == book.fileSize; ++it) {
+      it->score += score;
+    }
+    return true;
+  });
+}
 
 struct Picks {
   std::string current;
   size_t wanted = 0;
   uint32_t librarySize = 0;  // the index they came from
+  uint32_t themeRevision = 0;
   std::vector<RecentBook> books;
 };
 Picks lastPicks;
@@ -64,18 +104,28 @@ std::vector<RecentBook> pickSuggestions(const std::vector<RecentBook>& shown, co
     return picks;
   }
   size_t count = 0;
+  size_t folderSize = 0;
   for (uint16_t i = 0; i < total; ++i) {
     if (!index.readRecord(i, record)) continue;
-    Closeness closeness = record.folderId == currentFolder ? SAME_FOLDER : OTHER;
-    if (!currentAuthor.empty() && index.readAuthorIdentity(record, author) && author == currentAuthor) {
-      closeness = SAME_AUTHOR;
-    }
-    // A fixed shuffle per current book: varied between books, steady for one.
-    const uint32_t shuffle = (record.fileSize ^ static_cast<uint32_t>(identity.pathHash)) * 2654435761u;
-    candidates[count++] = {shuffle ^ (shuffle >> 15), i, closeness};
+    const bool sameAuthor =
+        !currentAuthor.empty() && index.readAuthorIdentity(record, author) && author == currentAuthor;
+    const bool sameFolder = record.folderId == currentFolder;
+    if (sameFolder) ++folderSize;
+    const uint16_t score = sameAuthor ? SAME_AUTHOR_SCORE : 0;
+    candidates[count++] = {record.fileSize, i, score, sameAuthor, sameFolder};
   }
-  std::sort(candidates.get(), candidates.get() + count, [](const Candidate& a, const Candidate& b) {
-    return a.closeness != b.closeness ? a.closeness < b.closeness : a.shuffle < b.shuffle;
+  const auto folderScore = static_cast<uint16_t>(SAME_FOLDER_SCORE * (count - folderSize) / std::max<size_t>(1, count));
+  for (size_t i = 0; i < count; ++i) {
+    if (candidates[i].sameFolder) candidates[i].score += folderScore;
+  }
+  scoreThemes(candidates.get(), count, identity.fileSize);
+  // A fixed shuffle per current book: varied between books, steady for one.
+  const auto shuffle = [&](const Candidate& candidate) {
+    const uint32_t mixed = (candidate.fileSize ^ static_cast<uint32_t>(identity.pathHash)) * 2654435761u;
+    return mixed ^ (mixed >> 15);
+  };
+  std::sort(candidates.get(), candidates.get() + count, [&](const Candidate& a, const Candidate& b) {
+    return a.score != b.score ? a.score > b.score : shuffle(a) < shuffle(b);
   });
 
   int sameAuthor = 0;
@@ -83,7 +133,7 @@ std::vector<RecentBook> pickSuggestions(const std::vector<RecentBook>& shown, co
   for (size_t i = 0; i < count; ++i) {
     const auto& candidate = candidates[i];
     if (picks.size() >= wanted || checks >= MAX_PROGRESS_CHECKS) break;
-    if (candidate.closeness == SAME_AUTHOR && sameAuthor >= MAX_SAME_AUTHOR) continue;
+    if (candidate.sameAuthor && sameAuthor >= MAX_SAME_AUTHOR) continue;
     RecentBook book;
     if (!index.readRecord(candidate.ordinal, record) || !index.readPath(record, book.path) ||
         listed(shown, book.path)) {
@@ -93,7 +143,8 @@ std::vector<RecentBook> pickSuggestions(const std::vector<RecentBook>& shown, co
     if (!isUnread(book)) continue;
     if (!index.readTitle(record, book.title) && !index.readName(record, book.title)) continue;
     index.readAuthor(record, book.author);
-    if (candidate.closeness == SAME_AUTHOR) ++sameAuthor;
+    if (candidate.sameAuthor) ++sameAuthor;
+    LOG_DBG("NEXT", "%u %s", static_cast<unsigned>(candidate.score), book.title.c_str());
     picks.push_back(std::move(book));
   }
   LOG_DBG("NEXT", "%u suggestions from %u books, %d checked", static_cast<unsigned>(picks.size()),
@@ -155,12 +206,14 @@ void appendSuggestions(std::vector<RecentBook>& books, const size_t maxBooks, li
   const size_t wanted = maxBooks - books.size();
   const bool keep = lastPicks.current == books.front().path && lastPicks.wanted == wanted &&
                     lastPicks.librarySize == index.header().selfSize &&
+                    lastPicks.themeRevision == book_themes::revision() &&
                     std::all_of(lastPicks.books.begin(), lastPicks.books.end(), isUnread);
   if (!keep) {
     lastPicks.books = pickSuggestions(books, wanted, index, record);
     lastPicks.current = index.ioFailed() ? "" : books.front().path;
     lastPicks.wanted = wanted;
     lastPicks.librarySize = index.header().selfSize;
+    lastPicks.themeRevision = book_themes::revision();
   }
   books.insert(books.end(), lastPicks.books.begin(), lastPicks.books.end());
 }

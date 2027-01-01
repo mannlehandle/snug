@@ -271,7 +271,7 @@ Settings are grouped into **System**, **Display**, **Reader**, **Controls**, **L
 
   - "Recent books" (default) - The books you opened last, topped up from your library
   - "Up next" - The first four unfinished books on your reading list. If the large book is not the one you are currently reading, that one comes first in the row, under "Reading now", followed by the first three. Choose the "Up next" heading, or the "+" in an empty space, to change the list
-  - "You might like" - Unread books from your library, chosen by the book you are reading: up to two by the same author, then books in the same folder, then others
+  - "You might like" - Unread books from your library, most like the one you are reading. A shared author (up to two books), genre, theme and folder all count. Genres come from the tags inside each EPUB, and themes from its description (English only). The reader looks these up a book at a time while the home screen is open with this row, so after adding books, suggestions get better the next time you return to the home screen
 
 - **UI Font**: Choose the font used for menus, library titles, and other interface text. See [Menu Fonts](docs/sd-card-fonts.md#menu-fonts) for supported files and sizes.
 
