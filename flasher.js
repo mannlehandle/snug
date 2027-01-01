@@ -175,6 +175,67 @@ async function stopWatchdogs(loader) {
   await loader.writeReg(RTC + 0xb8, 0);
 }
 
+export function md5(bytes) {
+  const rot = [7, 12, 17, 22, 5, 9, 14, 20, 4, 11, 16, 23, 6, 10, 15, 21];
+  const padded = new Uint8Array(((bytes.length + 8 >> 6) + 1) * 64);
+  padded.set(bytes);
+  padded[bytes.length] = 0x80;
+  const view = new DataView(padded.buffer);
+  view.setUint32(padded.length - 8, bytes.length * 8, true);
+  const sum = [0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476];
+  for (let at = 0; at < padded.length; at += 64) {
+    let [a, b, c, d] = sum;
+    for (let i = 0; i < 64; i++) {
+      const round = i >> 4;
+      const f = [(b & c) | (~b & d), (d & b) | (~d & c), b ^ c ^ d, c ^ (b | ~d)][round];
+      const word = view.getUint32(at + 4 * ([i, 5 * i + 1, 3 * i + 5, 7 * i][round] % 16), true);
+      const x = (a + f + word + Math.floor(Math.abs(Math.sin(i + 1)) * 2 ** 32)) | 0;
+      const s = rot[round * 4 + i % 4];
+      [a, d, c, b] = [d, c, b, (b + (x << s | x >>> 32 - s)) | 0];
+    }
+    [a, b, c, d].forEach((v, i) => (sum[i] = (sum[i] + v) | 0));
+  }
+  const out = new DataView(new ArrayBuffer(16));
+  sum.forEach((v, i) => out.setInt32(i * 4, v, true));
+  return new Uint8Array(out.buffer);
+}
+
+// Reads flash in small blocks, each checked against the chip's own checksum and asked
+// for again if bytes went missing. The library's readFlash gives up on the first loss.
+export async function readFlash(loader, transport, address, size) {
+  const BLOCK = 1024;
+  const TRIES = 10;
+  const WAIT = 1000;
+  const int = (n) => loader._intToByteArray(n);
+  const out = new Uint8Array(size);
+  for (let at = 0; at < size; at += BLOCK) {
+    const length = Math.min(BLOCK, size - at);
+    for (let attempt = 1; ; attempt++) {
+      let owed = true;  // the chip waits for this acknowledgement before it moves on
+      try {
+        const ask = new Uint8Array([...int(address + at), ...int(length), ...int(length), ...int(1)]);
+        await loader.checkCommand('read flash', loader.ESP_READ_FLASH, ask, 0, 0, WAIT);
+        const block = await transport.read(WAIT);
+        owed = false;
+        await transport.write(int(length));
+        const digest = await transport.read(WAIT);
+        const expected = md5(block);
+        if (block.length !== length || digest.length !== 16 || digest.some((b, i) => b !== expected[i])) {
+          throw new Error(`Read ${block.length} of ${length} bytes at 0x${(address + at).toString(16)}`);
+        }
+        out.set(block, at);
+        break;
+      } catch (error) {
+        console.warn(`Flash read, attempt ${attempt}:`, error?.message);
+        if (attempt === TRIES) throw new Error('Serial data stream stopped', { cause: error });
+        if (owed) await transport.write(int(length));
+        await transport.drainInput();
+      }
+    }
+  }
+  return out;
+}
+
 // on.step(index), on.progress(0..1). `sure` skips the refusal when the installed
 // firmware doesn't name its reader; a firmware that names another one is always refused.
 export async function flash(port, data, board, { ESPLoader, Transport }, on, sure = false) {
@@ -193,7 +254,7 @@ export async function flash(port, data, board, { ESPLoader, Transport }, on, sur
       await stopWatchdogs(loader);
     };
     await loader.main();
-    const read = (at, size) => loader.readFlash(at, size);
+    const read = (at, size) => readFlash(loader, transport, at, size);
     if (loader.chip?.CHIP_NAME !== chip.name) throw new Error(`The connected device isn’t the ${name}. Nothing was changed.`);
     const table = await read(0x8000, SECTOR);
     const layout = layouts.find((candidate) => layoutMatches(table, candidate.table));
@@ -242,7 +303,7 @@ export async function flash(port, data, board, { ESPLoader, Transport }, on, sur
   } catch (e) {
     const silent = !wrote && /No serial data|Serial data stream|Failed to connect/.test(e?.message);
     const error = silent
-      ? new Error('The reader stopped answering. Nothing was changed. Unplug it, wake it, plug it back in and try again.', { cause: e })
+      ? new Error(`The connection to the reader keeps dropping. Nothing was changed. Try another cable or USB port${spare ? ', or install from the card instead (see below)' : ''}.`, { cause: e })
       : e;
     error.wrote = wrote;
     error.finished = finished;
