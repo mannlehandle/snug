@@ -1,5 +1,16 @@
 [
   {
+    "id": "snug.0.18",
+    "name": "Snug 0.18",
+    "note": "The Snug fox on the start-up and sleep screens.",
+    "builds": {
+      "picco": {
+        "file": "firmware/snug.0.18-picco.bin",
+        "sha256": "994c524c51729768d5d61e8418cadd92f5b35f90a99bb5f6a45aeaa080dacdd8"
+      }
+    }
+  },
+  {
     "id": "snug.0.17",
     "name": "Snug 0.17",
     "note": "Sweet dreams: one of your own highlights on the sleep screen.",
