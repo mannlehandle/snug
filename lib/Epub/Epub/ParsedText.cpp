@@ -1292,6 +1292,7 @@ std::vector<size_t> ParsedText::computeEvenLineBreaks(const GfxRenderer& rendere
                                                       const std::vector<bool>& noSpaceBeforeVec) {
   constexpr float UNREACHED = std::numeric_limits<float>::max();
   constexpr float GOOD_BADNESS = 100;
+  constexpr float MAX_STRETCH = 12;  // a worse line would drown the cost of the others in rounding
   constexpr float HYPHEN_DEMERITS = 100 * 100;
   constexpr float CONSECUTIVE_HYPHEN_DEMERITS = 500 * 500;
   // Bounds the memory on devices without PSRAM. Words past it stay whole.
@@ -1300,17 +1301,12 @@ std::vector<size_t> ParsedText::computeEvenLineBreaks(const GfxRenderer& rendere
   const int firstLineIndent = resolveFirstLineIndent(true, renderer, fontId);
   if (!rubyTexts.empty() || hasRtlWord || blockStyle.isRtl) return {};
   for (size_t i = 0; i < words.size(); ++i) {
+    // The greedy breaks cut up a word wider than a line where it stands.
+    if (wordWidths[i] > pageWidth - (i == 0 ? firstLineIndent : 0)) return {};
     // Chinese, Japanese, and Korean lines stretch between characters, not words.
     if (noSpaceBeforeVec[i] && !continuesVec[i]) return {};
     // Korean words split between syllables, which the greedy breaks know how to do.
     if (!hangulLineEndBreaks(std::string{wordAt(i)}).empty()) return {};
-  }
-  // A word wider than a line has to be split wherever it starts.
-  for (size_t i = 0; i < words.size(); ++i) {
-    const int width = pageWidth - (i == 0 ? firstLineIndent : 0);
-    while (wordWidths[i] > width) {
-      if (!hyphenateWordAtIndex(i, width, renderer, fontId, wordWidths, true)) break;
-    }
   }
   const size_t count = words.size();
   if (count + MAX_SPLITS >= UINT16_MAX) return {};
@@ -1372,7 +1368,7 @@ std::vector<size_t> ParsedText::computeEvenLineBreaks(const GfxRenderer& rendere
     const auto reach = [&](Start& target, const int slack, const int lineGapWidth, const float extra) {
       // Gaps can comfortably grow by half. A word alone on its line has none to stretch, and is as bad as one gap
       // taking all of the slack.
-      const float stretch = 2.0f * slack / std::max(lineGapWidth, spaceWidth);
+      const float stretch = std::min(MAX_STRETCH, 2.0f * slack / std::max(lineGapWidth, spaceWidth));
       const float badness = 100 * stretch * stretch * stretch;
       const float total = base + (10 + badness) * (10 + badness) + extra;
       if (total < target.demerits) target = {total, static_cast<uint16_t>(from)};
@@ -1457,15 +1453,19 @@ std::vector<size_t> ParsedText::computeEvenLineBreaks(const GfxRenderer& rendere
       continue;
     }
     // Out of memory: the word stays whole, and the lines after it just take what fits.
-    size_t next = split.word + added;
-    while (next > 0 && !TokenBoundary::allowsBreak(continuesVec[next], noSpaceBeforeVec[next])) --next;
-    lineBreakIndices.push_back(next);
-    for (int length = 0; next < words.size(); ++next) {
-      length += wordWidths[next] + (length == 0 || continuesVec[next] ? 0 : spaceWidth);
-      if (length <= pageWidth || next == lineBreakIndices.back()) continue;
-      if (!TokenBoundary::allowsBreak(continuesVec[next], noSpaceBeforeVec[next])) continue;
-      lineBreakIndices.push_back(next);
-      length = wordWidths[next];
+    size_t lineStart = lineBreakIndices.empty() ? 0 : lineBreakIndices.back();
+    size_t lastBoundary = lineStart;
+    int length = lineStart == 0 ? firstLineIndent : 0;
+    for (size_t next = lineStart; next < words.size(); ++next) {
+      if (next > lineStart && TokenBoundary::allowsBreak(continuesVec[next], noSpaceBeforeVec[next])) {
+        lastBoundary = next;
+      }
+      length += wordWidths[next] + (next == lineStart || continuesVec[next] ? 0 : spaceWidth);
+      if (length <= pageWidth || lastBoundary == lineStart) continue;
+      lineBreakIndices.push_back(lastBoundary);
+      lineStart = lastBoundary;
+      next = lineStart - 1;
+      length = 0;
     }
     break;
   }
