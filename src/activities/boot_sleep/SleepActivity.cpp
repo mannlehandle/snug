@@ -26,6 +26,9 @@
 #include <limits>
 #include <string>
 
+// PNGdec's zlib leaves this behind, and FreeInkUI has variables with the name.
+#undef local
+
 #include "CrossPointSettings.h"
 #include "CrossPointState.h"
 #include "activities/reader/ReaderUtils.h"
