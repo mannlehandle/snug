@@ -102,6 +102,28 @@ std::vector<RecentBook> pickSuggestions(const std::vector<RecentBook>& shown, co
 }
 }  // namespace
 
+void refreshCurrentBook() {
+  const std::string current = READING_LIST.getCurrent().path;
+  if (!current.empty()) {
+    if (Storage.exists(current.c_str()) && loadBookProgress(current) < FINISHED) return;
+    READING_LIST.clearCurrent();
+  }
+  for (const auto& book : RECENT_BOOKS.getBooks()) {
+    if (RecentBooksStore::isMissing(book)) continue;
+    if (loadBookProgress(book.path) < FINISHED) READING_LIST.setCurrent(book.path, book.title, book.author, false);
+    return;
+  }
+}
+
+void setCurrentBook(const std::string& path, const std::string& title, const std::string& author) {
+  const std::string previous = READING_LIST.getCurrent().path;
+  const bool keep = path != previous && !previous.empty() && Storage.exists(previous.c_str()) &&
+                    loadBookProgress(previous) < FINISHED;
+  // Never lose an unfinished book for want of room: it stays current instead.
+  if (keep && READING_LIST.isFull() && !READING_LIST.contains(path)) return;
+  READING_LIST.setCurrent(path, title, author, keep);
+}
+
 void pruneFinishedUpNext() {
   const auto list = READING_LIST.getBooks();  // a copy: the loop removes from the list
   for (const auto& entry : list) {
@@ -110,6 +132,10 @@ void pruneFinishedUpNext() {
 }
 
 void appendUpNext(std::vector<RecentBook>& books, const size_t maxBooks) {
+  const auto& current = READING_LIST.getCurrent();
+  if (!current.path.empty() && books.size() < maxBooks && !listed(books, current.path)) {
+    books.push_back({current.path, current.title, current.author, ""});
+  }
   const auto list = READING_LIST.getBooks();  // a copy: finished books are removed below
   for (const auto& entry : list) {
     if (books.size() >= maxBooks) return;

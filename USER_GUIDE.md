@@ -144,7 +144,7 @@ On a button-only device:
 - Use **Up/Down** or **Left/Right** to move one row at a time. Hold a direction to move a page at a time.
 - Press **Confirm** to open the selected book.
 - Press **Back** from the book list to focus the tabs. While the tabs are focused, press **Confirm** to switch to the next tab, hold **Confirm** to reverse the sort direction, press **Up** to open Search, or press **Down** to return to the list.
-- In the Recent view, hold **Confirm** on a book to open its options: **Open**, **Remove from Recents** (opened books only), **Delete**, **Refresh Library**, and **Add to Up next** or **Remove from Up next** (adding is hidden while the list has ten books).
+- In the Recent view, hold **Confirm** on a book to open its options: **Open**, **Remove from Recents** (opened books only), **Delete**, **Refresh Library**, and **Add to Up next** or **Remove from Up next** (adding is hidden for the book you are currently reading, and while the list has ten books).
 - In the Title or Author views, hold **Confirm** on a book to collapse the list to its letter or author groups. The matching group remains selected. Press **Confirm** to enter a group, or **Back** to restore the exact book and position you came from.
 - While a search is active in the Title or Author views, hold **Confirm** on a book to delete it. Press **Back** to clear the search.
 
@@ -270,7 +270,7 @@ Settings are grouped into **System**, **Display**, **Reader**, **Controls**, **L
 - **Bedside Bottom Row**: What the four smaller books on the Bedside home screen are. On the reader, shown only with the Bedside theme:
 
   - "Recent books" (default) - The books you opened last, topped up from your library
-  - "Up next" - The first four unfinished books on your reading list. Choose the "Up next" heading, or the "+" in an empty space, to change the list
+  - "Up next" - The first four unfinished books on your reading list. If the large book is not the one you are currently reading, that one comes first in the row, under "Reading now", followed by the first three. Choose the "Up next" heading, or the "+" in an empty space, to change the list
   - "You might like" - Unread books from your library, chosen by the book you are reading: up to two by the same author, then books in the same folder, then others
 
 - **UI Font**: Choose the font used for menus, library titles, and other interface text. See [Menu Fonts](docs/sd-card-fonts.md#menu-fonts) for supported files and sizes.
@@ -405,7 +405,7 @@ Older settings carry over when you update: your old tap page-turn choices become
 
 - **Use book metadata**: Read the title and author stored inside each book when the Library index is rebuilt. When disabled or unavailable, the Library uses the filename.
 
-- **Up next** (**Settings → Library**): Your reading list, up to ten books in the order you want to read them. Choose **Add a book** to pick one from the library, or choose a book to open, move, or remove it. To see the list on the Bedside home screen, set **Bedside Bottom Row** to "Up next"; a book you have finished then leaves the list once it is no longer the large one.
+- **Up next** (**Settings → Library**): The book you are currently reading, then your reading list: up to ten books in the order you want to read them. A book becomes the current one once you have read 20 pages of it in one sitting (sleep or a progress sync ends a sitting), so a quick look at another book changes nothing; you can also choose a book on the list and then **Make currently reading**. The unfinished book it replaces goes to the top of the list; while the list is full, reading another book does not replace it. If there is no current book, or you have finished it, the last book you opened takes its place, unless that one is finished. Choose **Add a book** to pick one from the library, choose the current book to open it, or choose a book on the list to open, move, or remove it. To see the list on the Bedside home screen, set **Bedside Bottom Row** to "Up next"; a book you have finished then leaves the list once it is no longer the large one.
 
 - **Refresh Library** (**Settings → Library**): Rescan the SD card for books while preserving the arrival history of books already in the index.
 

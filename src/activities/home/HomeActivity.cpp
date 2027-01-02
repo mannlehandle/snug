@@ -24,6 +24,7 @@
 #include "HapticFeedback.h"
 #include "MappedInputManager.h"
 #include "OpdsServerStore.h"
+#include "ReadingListStore.h"
 #include "RecentBooksStore.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
@@ -301,11 +302,13 @@ void HomeActivity::onEnter() {
   showsUpNext = row == CrossPointSettings::ROW_UP_NEXT;
   const int recentCount = coverGridUi ? coverGridUi->maxBooks() : metrics.homeRecentBooksCount;
   loadRecentBooks(row == CrossPointSettings::ROW_RECENT ? recentCount : 1);
-  hasContinueReading = !recentBooks.empty();
+  if (showsUpNext) refreshCurrentBook();
+  hasContinueReading = !recentBooks.empty() || (showsUpNext && !READING_LIST.getCurrent().path.empty());
   if (coverGridUi) {
     if (showsUpNext) {
       appendUpNext(recentBooks, coverGridUi->maxBooks());
       coverGridUi->setRow(tr(STR_UP_NEXT), true);
+      coverGridUi->setRowStartsWithCurrent(recentBooks.size() > 1 && READING_LIST.isCurrent(recentBooks[1].path));
     } else {
       const bool suggest = row == CrossPointSettings::ROW_SUGGESTED;
       if (suggest) coverGridUi->setRow(tr(STR_SUGGESTED), false);

@@ -321,7 +321,7 @@ void LibraryListActivity::showRecentBookOptions(const int entry) {
   }
 
   const bool upNext = READING_LIST.contains(path);
-  const bool offerUpNext = upNext || !READING_LIST.isFull();
+  const bool offerUpNext = !READING_LIST.isCurrent(path) && (upNext || !READING_LIST.isFull());
   const char* upNextLabel = upNext ? tr(STR_UP_NEXT_REMOVE) : tr(STR_UP_NEXT_ADD_THIS);
   const char* STORE_OPTIONS[] = {tr(STR_OPEN), tr(STR_REMOVE_FROM_RECENTS), tr(STR_DELETE), tr(STR_LIBRARY_REBUILD),
                                  upNextLabel};
@@ -474,7 +474,7 @@ void LibraryListActivity::promptDeleteBookByPath(const std::string& path, const 
         LOG_DBG("LIB", "deleting %s", path.c_str());
         if (!removeBookFile(path)) LOG_ERR("LIB", "cannot delete %s", path.c_str());
         RECENT_BOOKS.removeByPath(path);  // saves on removal
-        READING_LIST.removeByPath(path);
+        READING_LIST.forget(path);
         GUI.drawPopup(renderer, tr(STR_LIBRARY_REBUILDING));
         rebuildIndex();
       }

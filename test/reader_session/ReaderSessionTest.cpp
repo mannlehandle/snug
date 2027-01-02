@@ -50,6 +50,20 @@ TEST(ReaderSession, ExcludesBackwardSkipAndFailedTurns) {
   EXPECT_EQ(session.durationSeconds(), 0u);
 }
 
+TEST(ReaderSession, CountsReadPagesWithoutAClock) {
+  ReaderSession session;
+  anchor(session, 1000, 0, 1000);
+  turnAndRender(session, true, true, 6000, 0, 1100);
+  turnAndRender(session, true, true, 7000, 0, 1200);    // flipped past
+  turnAndRender(session, false, true, 12000, 0, 1100);  // paged back
+  turnAndRender(session, true, true, 17000, 0, 1200);
+
+  EXPECT_EQ(session.pagesRead(), 2u);
+  EXPECT_FALSE(session.isEmitWorthy());
+  session.reset();
+  EXPECT_EQ(session.pagesRead(), 0u);
+}
+
 TEST(ReaderSession, CapsOneDwellAtThirtyMinutes) {
   ReaderSession session;
   anchor(session, 1000, 100, 1000);

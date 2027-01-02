@@ -15,11 +15,13 @@
 #include "CrossPointState.h"
 #include "EpubReaderActivity.h"
 #include "ReaderUtils.h"
+#include "ReadingListStore.h"
 #include "RecentBooksStore.h"
 #include "SdCardFontSystem.h"
 #include "XtcReaderActivity.h"
 #include "activities/RenderLock.h"
 #include "sync/ReadingSessionLog.h"
+#include "util/NextReads.h"
 #include "util/PluginEvents.h"
 
 ReaderActivity::ReaderActivity(const char* name, GfxRenderer& renderer, MappedInputManager& mappedInput,
@@ -94,9 +96,17 @@ void ReaderActivity::rememberBookOnceRendered() {
   bookRemembered = true;
   APP_STATE.openEpubPath = bookPath;
   APP_STATE.saveToFile();
+  // With no current book, the one open before this may be it.
+  if (READING_LIST.getCurrent().path.empty()) refreshCurrentBook();
   RECENT_BOOKS.addBook(bookPath, getBookTitle(), getBookAuthor(), getBookThumbBmpPath());
   const pluginevents::Var openVars[] = {{"book", bookPath.c_str()}};
   pluginevents::emit(pluginevents::Event::ReaderOpen, openVars, 1);
+}
+
+void ReaderActivity::noteCurrentBookOnceRead() {
+  if (currentBookNoted || readerSession.pagesRead() < CURRENT_BOOK_PAGES) return;
+  currentBookNoted = true;
+  setCurrentBook(bookPath, getBookTitle(), getBookAuthor());
 }
 
 void ReaderActivity::onExit() {
@@ -104,6 +114,7 @@ void ReaderActivity::onExit() {
 
   // The first page can finish rendering after the last reader loop.
   rememberBookOnceRendered();
+  noteCurrentBookOnceRead();
 
   // Keep rebuildable font buffers from pinning the heap between reading sessions.
   if (auto* fontCache = renderer.getFontCacheManager()) {
@@ -297,6 +308,7 @@ bool ReaderActivity::handleEndOfBookPageTurn(const bool prevTriggered, const boo
 
 void ReaderActivity::loop() {
   rememberBookOnceRendered();
+  noteCurrentBookOnceRead();
   clearEndOfBookOptionsIfNeeded();
   if (handleEndOfBookReached()) return;
   if (handleEndOfBookMenu()) return;

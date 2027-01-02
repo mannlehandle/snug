@@ -16,9 +16,10 @@ void ReaderSession::noteTurn(const bool forward, const bool succeeded) { pending
 void ReaderSession::onRenderComplete(const uint32_t monotonicMs, const int64_t sessionEpoch, const bool epochFromChip,
                                      const int progressBp) {
   const uint16_t progress = clampProgress(progressBp);
-  if (pendingForward && hasAnchor && anchorEpoch > 0) {
+  if (pendingForward && hasAnchor) {
     const uint32_t elapsedSeconds = (monotonicMs - anchorMs) / 1000;
-    if (elapsedSeconds >= MIN_DWELL_SECONDS) {
+    if (elapsedSeconds >= MIN_DWELL_SECONDS && pages < UINT16_MAX) ++pages;
+    if (elapsedSeconds >= MIN_DWELL_SECONDS && anchorEpoch > 0) {
       const uint32_t contribution = std::min(elapsedSeconds, MAX_DWELL_SECONDS);
       if (duration == 0) {
         startEpoch = anchorEpoch;
@@ -46,6 +47,7 @@ void ReaderSession::reset() {
   anchorChip = false;
   startChip = false;
   duration = 0;
+  pages = 0;
   anchorProgress = 0;
   startProgress = 0;
   endProgress = 0;

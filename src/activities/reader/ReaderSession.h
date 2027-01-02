@@ -11,6 +11,8 @@ class ReaderSession {
   void onRenderComplete(uint32_t monotonicMs, int64_t sessionEpoch, bool epochFromChip, int progressBp);
   void reset();
 
+  // Pages turned after at least MIN_DWELL_SECONDS on them, clock or no clock.
+  uint16_t pagesRead() const { return pages; }
   bool isEmitWorthy() const { return startEpoch > 0 && duration >= 10 && endTime() > startEpoch; }
   int64_t startTime() const { return startEpoch; }
   bool startFromChip() const { return startChip; }
@@ -31,6 +33,7 @@ class ReaderSession {
   uint16_t endProgress = 0;
   bool anchorChip = false;
   bool startChip = false;
+  uint16_t pages = 0;
   bool hasAnchor = false;
   bool pendingForward = false;
 };

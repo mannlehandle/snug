@@ -151,18 +151,24 @@ void CoverGridHomeUi::drawBedsideRow(UiScreen& screen, const fui::Rect rect, con
     const int height = renderer.getLineHeight(SMALL_FONT_ID);
     const int top = rect.y - 6 - height;
     const int textWidth = renderer.getTextWidth(SMALL_FONT_ID, rowCaption);
-    renderer.drawText(SMALL_FONT_ID, rect.x, top, rowCaption);
+    int left = rect.x;
+    if (rowStartsWithCurrent) {
+      // Its own caption; the list's moves along to the next cover.
+      const auto caption = renderer.truncatedText(SMALL_FONT_ID, tr(STR_READING_NOW), slotWidth + ROW_GAP - 4);
+      renderer.drawText(SMALL_FONT_ID, left, top, caption.c_str());
+      left = slotAt(1).x;
+    }
+    renderer.drawText(SMALL_FONT_ID, left, top, rowCaption);
     if (rowOpensList) {
       // A small chevron: this line opens the list.
-      const int x = rect.x + textWidth + 8;
+      const int x = left + textWidth + 8;
       const int middle = top + height / 2;
       for (int i = 0; i < 5; ++i) {
         renderer.fillRect(x + i, middle - 4 + i, 2, 1);
         renderer.fillRect(x + i, middle + 4 - i, 2, 1);
       }
-      screen.frame().hit(makeRect(rect.x - 10, top - 12, textWidth + 60, height + 14), SELECT, listItem,
-                         fui::InputTouch);
-      if (listSelected) renderer.drawRoundedRect(rect.x - 8, top - 3, textWidth + 30, height + 5, 2, 8, true);
+      screen.frame().hit(makeRect(left - 10, top - 12, textWidth + 60, height + 14), SELECT, listItem, fui::InputTouch);
+      if (listSelected) renderer.drawRoundedRect(left - 8, top - 3, textWidth + 30, height + 5, 2, 8, true);
     }
   }
   const int count = std::min<int>(books->size(), maxBooks());

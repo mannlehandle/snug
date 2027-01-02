@@ -27,6 +27,11 @@ class ReaderActivity : public Activity {
   bool bookRemembered = false;
   void markPageRendered() { pageRendered.store(true, std::memory_order_release); }
   void rememberBookOnceRendered();
+  bool currentBookNoted = false;
+  // A book read for CURRENT_BOOK_PAGES in one sitting is the one being read; a
+  // quick look at another leaves that alone.
+  static constexpr int CURRENT_BOOK_PAGES = 20;
+  void noteCurrentBookOnceRead();
 
   explicit ReaderActivity(const char* name, GfxRenderer& renderer, MappedInputManager& mappedInput,
                           std::string bookPath, bool allowFastInitialRefresh);

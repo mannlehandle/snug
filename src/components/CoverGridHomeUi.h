@@ -36,6 +36,8 @@ class CoverGridHomeUi final : public UiAppHost {
     rowCaption = caption;
     rowOpensList = opensList;
   }
+  // Bedside only: the row opens with the book being read, under its own caption.
+  void setRowStartsWithCurrent(bool starts) { rowStartsWithCurrent = starts; }
   void refreshCoverPaths();
   void setSelection(int selection) {
     cursorUsed = cursorUsed || (selectionSeen && selection != selected);
@@ -90,6 +92,7 @@ class CoverGridHomeUi final : public UiAppHost {
   int progress = -1;
   const char* rowCaption = nullptr;
   bool rowOpensList = false;
+  bool rowStartsWithCurrent = false;
   SlotTab slotTab = SlotTab::NONE;
   bool hasContinueReading = false;
   char progressText[12]{};
