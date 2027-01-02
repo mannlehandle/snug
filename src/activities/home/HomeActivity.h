@@ -19,15 +19,10 @@ class HomeActivity final : public Activity {
   bool recentsLoading = false;
   bool recentsLoaded = false;
   bool firstRenderDone = false;
-  bool hasOpdsServers = false;
   bool hasPlugins = false;
   // The home "library" slot (index 3) shows Plugins while the plugin system is
-  // enabled, otherwise OPDS when a server is configured. NONE hides the slot.
-  // NetworkModeSelectionActivity lists OPDS in exactly the other cases.
-  HomeMenuItem slotItem() const {
-    if (hasPlugins) return HomeMenuItem::PLUGINS;
-    return hasOpdsServers ? HomeMenuItem::OPDS_BROWSER : HomeMenuItem::NONE;
-  }
+  // enabled. NONE hides the slot. File Transfer lists the OPDS browser.
+  HomeMenuItem slotItem() const { return hasPlugins ? HomeMenuItem::PLUGINS : HomeMenuItem::NONE; }
   bool hasContinueReading = false;
   OptionPopup optionPopup;
   // Bedside shows the reading list: one more item, after the menu, opens it.
@@ -65,7 +60,7 @@ class HomeActivity final : public Activity {
     if (slot != HomeMenuItem::NONE && item == slot) return i;
     if (item == HomeMenuItem::PLUGINS) return 0;
     if (slot != HomeMenuItem::NONE) ++i;
-    // File Transfer also opens the OPDS browser, so it returns there without its slot.
+    // File Transfer also opens the OPDS browser, so it returns there.
     if (item == HomeMenuItem::FILE_TRANSFER || item == HomeMenuItem::OPDS_BROWSER) return i;
     ++i;
     if (item == HomeMenuItem::SETTINGS_MENU) return i;
@@ -91,7 +86,6 @@ class HomeActivity final : public Activity {
   void onLibraryOpen();
   void onSettingsOpen();
   void onFileTransferOpen();
-  void onOpdsBrowserOpen();
   void onPluginsOpen();
 
   int getMenuItemCount() const;

@@ -9,6 +9,8 @@ constexpr int32_t KNOCK_LIMIT = ONE_G * 12 / 100;  // the lightest tap that coun
 constexpr int32_t STILL_LIMIT = ONE_G * 8 / 100;
 // In samples of 4 ms.
 constexpr uint16_t STILL_BEFORE = 15;
+constexpr uint16_t LONGEST_NUDGE = 8;  // a hand can move the device a little just before it taps
+constexpr int32_t NUDGE_TO_KNOCK = 4;  // the tap is at least this much stronger
 constexpr uint16_t STILL_AFTER = 3;
 constexpr uint16_t LONGEST_KNOCK = 35;
 constexpr uint16_t SHORTEST_GAP = 18;  // anything sooner is the first knock still ringing
@@ -23,6 +25,9 @@ void BackTapDetector::reset() {
   primed_ = false;
   gathered_ = 0;
   still_ = 0;
+  stillBeforeMove_ = 0;
+  moving_ = 0;
+  nudge_ = 0;
   state_ = State::Idle;
 }
 
@@ -55,8 +60,17 @@ bool BackTapDetector::feed(const int16_t x, const int16_t y, const int16_t z) {
     average_[axis] += sample[axis] - average_[axis] / 16;
     strongest = std::max(strongest, push[axis]);
   }
-  const uint16_t stillBefore = still_;
-  still_ = strongest < STILL_LIMIT ? static_cast<uint16_t>(std::min<int>(still_ + 1, UINT16_MAX)) : 0;
+  if (strongest < STILL_LIMIT) {
+    still_ = static_cast<uint16_t>(std::min<int>(still_ + 1, UINT16_MAX));
+  } else {
+    if (still_ > 0) {
+      stillBeforeMove_ = still_;
+      moving_ = 0;
+      nudge_ = 0;
+    }
+    still_ = 0;
+    moving_ = static_cast<uint16_t>(std::min<int>(moving_ + 1, UINT16_MAX));
+  }
   if (sinceFirstTap_ < UINT16_MAX) ++sinceFirstTap_;
   const int32_t knockPeak = std::max({peak_[0], peak_[1], peak_[2]});
   quiet_ = strongest < std::max(STILL_LIMIT, knockPeak / 4)
@@ -79,11 +93,13 @@ bool BackTapDetector::feed(const int16_t x, const int16_t y, const int16_t z) {
   switch (state_) {
     case State::Idle:
       if (strongest >= KNOCK_LIMIT) {
-        if (stillBefore >= STILL_BEFORE) {
+        if (stillBeforeMove_ >= STILL_BEFORE && moving_ <= LONGEST_NUDGE && strongest >= nudge_ * NUDGE_TO_KNOCK) {
           startKnock(false);
         } else {
           state_ = State::Busy;
         }
+      } else if (still_ == 0) {
+        nudge_ = std::max(nudge_, strongest);
       }
       break;
     case State::Knock:

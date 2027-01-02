@@ -65,6 +65,17 @@ TEST(BackTap, DoubleTapCountsOnceFromEitherSideOfTheBoard) {
   }
 }
 
+TEST(BackTap, ANudgeJustBeforeTheTapIsFine) {
+  // From a recording on a real Picco: the tapping hand moves the reader first.
+  for (const int nudgeMs : {4, 12, 20}) {
+    Reader reader;
+    reader.rest(300);
+    for (int t = 0; t < nudgeMs; t += 4) reader.sample(0, 0, -0.105f);
+    reader.tapTwice(-0.8f);
+    EXPECT_EQ(reader.doubleTaps, 1) << nudgeMs << " ms";
+  }
+}
+
 TEST(BackTap, LongRingingIsStillOneTap) {
   Reader reader;
   reader.ringMs = 22.0f;

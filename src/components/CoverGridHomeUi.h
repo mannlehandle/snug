@@ -1,5 +1,7 @@
 #pragma once
 
+#include <BoardConfig.h>
+
 #include <array>
 #include <string>
 #include <vector>
@@ -19,7 +21,7 @@ class CoverGridHomeUi final : public UiAppHost {
   static constexpr int MAX_BOOKS = 1 + GRID_COLUMNS * GRID_ROWS;
   static_assert(MAX_BOOKS <= HomeCoverCache::MAX_COVERS);
   // What the fourth tab opens; NONE hides it.
-  enum class SlotTab : uint8_t { NONE, PLUGINS, OPDS };
+  enum class SlotTab : uint8_t { NONE, PLUGINS };
 
   // Bedside: the current book large, a row of smaller covers beneath it.
   enum class Layout : uint8_t { GRID, BEDSIDE };
@@ -29,8 +31,12 @@ class CoverGridHomeUi final : public UiAppHost {
   bool tallScreen() const { return renderer.getScreenHeight() * 2 > renderer.getScreenWidth() * 3; }
   int bedsideRowBooks() const { return tallScreen() ? 3 : 4; }
   int maxBooks() const { return layout == Layout::BEDSIDE ? 1 + bedsideRowBooks() : MAX_BOOKS; }
-  // Bedside walks every item with the Up/Down buttons, for boards without Left/Right.
-  bool walksAllItems() const { return layout == Layout::BEDSIDE; }
+  // Bedside on a touch reader, which may have no Left/Right: Up/Down walk every item.
+  bool walksAllItems() const { return layout == Layout::BEDSIDE && BoardConfig::hasTouch(); }
+  // Bedside on a button reader: Up/Down change row, Left/Right move along it.
+  bool walksRows() const { return layout == Layout::BEDSIDE && !BoardConfig::hasTouch(); }
+  int nextRow(int from, int direction) const;
+  int nextInRow(int from, int direction) const;
   void begin(const std::vector<RecentBook>& books, SlotTab slotTab, bool hasContinueReading);
   // Bedside only, before begin(): a caption over the row, and whether it opens a
   // list (the item after the menu), which also fills the row's first gap with a "+".
@@ -98,7 +104,6 @@ class CoverGridHomeUi final : public UiAppHost {
   bool rowOpensList = false;
   bool rowStartsWithCurrent = false;
   SlotTab slotTab = SlotTab::NONE;
-  bool hasContinueReading = false;
   char progressText[12]{};
   // Component styles and interaction tables stay off the render task's stack.
   freeink::ui::BookCardProps card;

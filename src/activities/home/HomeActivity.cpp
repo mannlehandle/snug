@@ -24,7 +24,6 @@
 #include "CrossPointState.h"
 #include "HapticFeedback.h"
 #include "MappedInputManager.h"
-#include "OpdsServerStore.h"
 #include "ReadingListStore.h"
 #include "RecentBooksStore.h"
 #include "components/TitleFont.h"
@@ -294,7 +293,6 @@ bool HomeActivity::loadRecentCovers(int coverHeight) {
 void HomeActivity::onEnter() {
   Activity::onEnter();
 
-  hasOpdsServers = OPDS_STORE.hasServers();
   // Plugin System is the global opt-in. Once enabled, expose the Plugins entry
   // even when no SD plugins are installed yet so Plugin Hub can be installed
   // from inside the Plugins screen (or users can sideload plugins manually).
@@ -331,11 +329,9 @@ void HomeActivity::onEnter() {
     }
     resolveGridCoverPaths();
     const HomeMenuItem slot = slotItem();
-    coverGridUi->begin(recentBooks,
-                       slot == HomeMenuItem::PLUGINS        ? CoverGridHomeUi::SlotTab::PLUGINS
-                       : slot == HomeMenuItem::OPDS_BROWSER ? CoverGridHomeUi::SlotTab::OPDS
-                                                            : CoverGridHomeUi::SlotTab::NONE,
-                       hasContinueReading);
+    coverGridUi->begin(
+        recentBooks, slot == HomeMenuItem::PLUGINS ? CoverGridHomeUi::SlotTab::PLUGINS : CoverGridHomeUi::SlotTab::NONE,
+        hasContinueReading);
   } else if (hasContinueReading &&
              (SETTINGS.uiTheme == CrossPointSettings::LYRA || SETTINGS.uiTheme == CrossPointSettings::COVER_GRID ||
               SETTINGS.uiTheme == CrossPointSettings::BEDSIDE)) {
@@ -423,9 +419,6 @@ void HomeActivity::loop() {
         break;
       case HomeMenuItem::PLUGINS:
         onPluginsOpen();
-        break;
-      case HomeMenuItem::OPDS_BROWSER:
-        onOpdsBrowserOpen();
         break;
       case HomeMenuItem::FILE_TRANSFER:
         onFileTransferOpen();
@@ -521,20 +514,35 @@ void HomeActivity::loop() {
         selectorIndex = ButtonNavigator::nextIndex(selectorIndex, menuCount);
         requestUpdate();
       });
-    } else {
+    } else if (!coverGridUi->walksRows()) {
       buttonNavigator.onPressAndContinuous({MappedInputManager::Button::Up},
                                            [&cycleBand, bookCount] { cycleBand(0, bookCount, -1); });
       buttonNavigator.onPressAndContinuous({MappedInputManager::Button::Down},
                                            [&cycleBand, bookCount] { cycleBand(0, bookCount, +1); });
     }
-    buttonNavigator.onPressAndContinuous({MappedInputManager::Button::Left}, [this, &cycleBand] {
-      const int bookCount = static_cast<int>(recentBooks.size());
-      cycleBand(bookCount, getMenuItemCount() - bookCount, -1);
-    });
-    buttonNavigator.onPressAndContinuous({MappedInputManager::Button::Right}, [this, &cycleBand] {
-      const int bookCount = static_cast<int>(recentBooks.size());
-      cycleBand(bookCount, getMenuItemCount() - bookCount, +1);
-    });
+    if (coverGridUi->walksRows()) {
+      const auto move = [this](const int next) {
+        selectorIndex = next;
+        requestUpdate();
+      };
+      buttonNavigator.onPressAndContinuous({MappedInputManager::Button::Up},
+                                           [&] { move(coverGridUi->nextRow(selectorIndex, -1)); });
+      buttonNavigator.onPressAndContinuous({MappedInputManager::Button::Down},
+                                           [&] { move(coverGridUi->nextRow(selectorIndex, 1)); });
+      buttonNavigator.onPressAndContinuous({MappedInputManager::Button::Left},
+                                           [&] { move(coverGridUi->nextInRow(selectorIndex, -1)); });
+      buttonNavigator.onPressAndContinuous({MappedInputManager::Button::Right},
+                                           [&] { move(coverGridUi->nextInRow(selectorIndex, 1)); });
+    } else {
+      buttonNavigator.onPressAndContinuous({MappedInputManager::Button::Left}, [this, &cycleBand] {
+        const int bookCount = static_cast<int>(recentBooks.size());
+        cycleBand(bookCount, getMenuItemCount() - bookCount, -1);
+      });
+      buttonNavigator.onPressAndContinuous({MappedInputManager::Button::Right}, [this, &cycleBand] {
+        const int bookCount = static_cast<int>(recentBooks.size());
+        cycleBand(bookCount, getMenuItemCount() - bookCount, +1);
+      });
+    }
     if (themeIndexer && recentsLoaded && static_cast<long>(millis() - nextThemeStep) >= 0 && !gpio.rawInputActive()) {
       if (!themeIndexer->step()) themeIndexer.reset();
       nextThemeStep = millis() + THEME_STEP_MS;
@@ -688,8 +696,8 @@ void HomeActivity::render(RenderLock&&) {
   std::vector<UIIcon> menuIcons = {Folder, Library, Quill, Transfer, Settings};
 
   if (slotItem() != HomeMenuItem::NONE) {
-    menuItems.insert(menuItems.begin() + 3, hasPlugins ? tr(STR_PLUGINS) : tr(STR_OPDS_BROWSER));
-    menuIcons.insert(menuIcons.begin() + 3, hasPlugins ? Plugins : Book);
+    menuItems.insert(menuItems.begin() + 3, tr(STR_PLUGINS));
+    menuIcons.insert(menuIcons.begin() + 3, Plugins);
   }
 
   if (metrics.homeContinueReadingInMenu && !recentBooks.empty()) {
@@ -816,7 +824,5 @@ void HomeActivity::onLibraryOpen() { activityManager.goToLibrary(); }
 void HomeActivity::onSettingsOpen() { activityManager.goToSettings(); }
 
 void HomeActivity::onFileTransferOpen() { activityManager.goToFileTransfer(); }
-
-void HomeActivity::onOpdsBrowserOpen() { activityManager.goToBrowser(); }
 
 void HomeActivity::onPluginsOpen() { activityManager.goToPlugins(); }

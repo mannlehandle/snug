@@ -120,7 +120,7 @@ The Home screen is the main entry point to the firmware. From here you can navig
 
 When saved reading progress is available, Lyra shows the percentage and a progress bar below the book title and author.
 
-With the Bedside theme, tap the large book to carry on reading it, or tap one of the smaller books below to open that one. There are four of them, or three on taller screens such as the Xteink X4 Classic and BOOX Picco. On devices without a touchscreen, step to a book and press **Confirm**. The smaller books are your recent books, topped up from your library; [Bedside Bottom Row](#361-display) can show your reading list or suggestions instead. The Up and Down buttons step through every book and menu item, and Left and Right, where a device has them, step through the menu.
+With the Bedside theme, tap the large book to carry on reading it, or tap one of the smaller books below to open that one. There are four of them, or three on taller screens such as the Xteink X4 Classic and BOOX Picco. On devices without a touchscreen, step to a book and press **Confirm**. The path beside the large book shows how far you have read, from the start of the book to the pub at the end. The smaller books are your recent books, topped up from your library; [Bedside Bottom Row](#361-display) can show your reading list or suggestions instead. On devices without a touchscreen, the Up and Down buttons move between the large book, the smaller books, and the menu, and Left and Right move along them. On the others, Up and Down step through every book and menu item.
 
 Hold a book's cover, or hold **Confirm** on a book, for its options:
 
@@ -459,7 +459,7 @@ Older settings carry over when you update: your old tap page-turn choices become
 
 #### 3.6.5 OPDS Servers (Multiple Libraries)
 
-CrossPoint supports saving multiple OPDS servers and switching between them when browsing catalogs. Browse them from **OPDS Browser** on the Home screen (plugin system off and a server saved), otherwise from **File Transfer -> OPDS Browser**.
+CrossPoint supports saving multiple OPDS servers and switching between them when browsing catalogs. Browse them from **File Transfer -> OPDS Browser**.
 
 1. Open **Settings -> Connectivity -> OPDS Servers**.
 

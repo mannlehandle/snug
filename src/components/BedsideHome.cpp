@@ -1,5 +1,5 @@
-// The Bedside home screen: the current book beside its title, progress and a
-// Resume button, a row of smaller covers, and a quiet menu below a hairline.
+// The Bedside home screen: the current book beside its title and
+// progress, a row of smaller covers, and a quiet menu below a hairline.
 #include <BoardConfig.h>
 #include <GfxRenderer.h>
 #include <I18n.h>
@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstring>
 #include <string>
 
@@ -15,6 +16,7 @@
 #include "TitleFont.h"
 #include "UITheme.h"
 #include "fontIds.h"
+#include "images/snug/SnugTrail.h"
 
 namespace fui = freeink::ui;
 using titleFont::canShow;
@@ -28,10 +30,10 @@ constexpr int ROW_GAP = 20;     // between the small covers
 constexpr int SHADOW = 4;
 constexpr int ICON_SIZE = 32;
 constexpr int HAIRLINE_WIDTH = 72;
-constexpr int BUTTON_HEIGHT = 44;
-constexpr int BUTTON_RADIUS = 10;
-constexpr int BUTTON_PADDING = 24;  // either side of the word
 constexpr int BAR_HEIGHT = 10;
+constexpr int TRAIL_MIN_WIDTH = 104;
+constexpr int TRAIL_MIN_HEIGHT = 108;
+constexpr int TRAIL_MAX_HEIGHT = 190;
 constexpr int TITLE_LINES = 5;
 // Cover slots are 3:4, the shape of most covers made for e-readers.
 constexpr int slotHeight(const int width) { return width * 4 / 3; }
@@ -45,10 +47,116 @@ fui::Rect makeRect(const int x, const int y, const int width, const int height) 
   return fui::Rect{static_cast<int16_t>(x), static_cast<int16_t>(y), static_cast<int16_t>(width),
                    static_cast<int16_t>(height)};
 }
+
+void drawArt(const GfxRenderer& renderer, const uint8_t* ink, const uint8_t* paper, const int left, const int top,
+             const int width, const int height) {
+  const int stride = (width + 7) / 8;
+  for (int y = 0; y < height; ++y) {
+    for (int x = 0; x < width; ++x) {
+      const int at = y * stride + x / 8;
+      const uint8_t bit = 0x80 >> (x % 8);
+      if (ink[at] & bit) {
+        renderer.drawPixel(left + x, top + y, true);
+      } else if (paper[at] & bit) {
+        renderer.drawPixel(left + x, top + y, false);
+      }
+    }
+  }
+}
+
+// The book as a walk to the pub: a solid path behind the fox, dots still to go.
+void drawTrail(const GfxRenderer& renderer, const fui::Rect rect, const int percent) {
+  constexpr int STEPS = 160;
+  constexpr float BENDS = 2.0f * 3.14159265f * 1.25f;
+  constexpr float DOT_GAP = 10.0f;
+  const float bottom = rect.bottom() - TRAIL_FOX_HEIGHT / 2.0f;
+  const float top = rect.y + TRAIL_PUB_HEIGHT + TRAIL_FOX_HEIGHT / 2.0f + 2.0f;
+  const float middle = rect.x + rect.width / 2.0f;
+  const float reach = (rect.width - TRAIL_FOX_WIDTH) / 2.0f - 2.0f;
+  const auto pointAt = [&](const int step, float& x, float& y) {
+    const float t = static_cast<float>(step) / STEPS;
+    x = middle - reach * std::cos(BENDS * t) * (t < 0.6f ? 1.0f : 1.0f - 0.5f * (t - 0.6f) / 0.4f);
+    y = bottom + (top - bottom) * t;
+  };
+  float x = 0;
+  float y = 0;
+  float nextX = 0;
+  float nextY = 0;
+  float length = 0;
+  pointAt(0, x, y);
+  for (int i = 1; i <= STEPS; ++i, x = nextX, y = nextY) {
+    pointAt(i, nextX, nextY);
+    length += std::hypot(nextX - x, nextY - y);
+  }
+  const float walked = length * std::clamp(percent, 0, 100) / 100.0f;
+
+  pointAt(0, x, y);
+  float foxX = x;
+  float foxY = y;
+  float along = 0;
+  float nextDot = walked + DOT_GAP;
+  for (int i = 1; i <= STEPS; ++i, x = nextX, y = nextY) {
+    pointAt(i, nextX, nextY);
+    const float step = std::hypot(nextX - x, nextY - y);
+    if (along < walked) {
+      renderer.fillRoundedRect(std::lround(nextX) - 2, std::lround(nextY) - 2, 5, 5, 2, Color::Black);
+      foxX = nextX;
+      foxY = nextY;
+    }
+    along += step;
+    if (along >= nextDot) {
+      renderer.fillRoundedRect(std::lround(nextX) - 2, std::lround(nextY) - 2, 4, 4, 2, Color::Black);
+      nextDot += DOT_GAP;
+    }
+  }
+  pointAt(STEPS, x, y);
+  drawArt(renderer, TrailPubInk, TrailPubPaper, std::lround(x) - TRAIL_PUB_WIDTH / 2, rect.y, TRAIL_PUB_WIDTH,
+          TRAIL_PUB_HEIGHT);
+  // A clear space around the fox, so it stands out from its path.
+  const int left = std::lround(foxX) - TRAIL_FOX_WIDTH / 2;
+  const int head = std::lround(foxY) - TRAIL_FOX_HEIGHT / 2;
+  renderer.fillRoundedRect(left - 3, head - 2, TRAIL_FOX_WIDTH + 6, TRAIL_FOX_HEIGHT + 4, 12, Color::White);
+  drawArt(renderer, TrailFoxInk, TrailFoxPaper, left, head, TRAIL_FOX_WIDTH, TRAIL_FOX_HEIGHT);
+}
 }  // namespace
 
 // Touch readers need no cursor until a button or swipe has moved it.
 bool CoverGridHomeUi::showsCursor() const { return cursorUsed || !BoardConfig::hasTouch(); }
+
+// The rows, from the top: the current book, the smaller books, and the menu.
+// The list that the smaller books can open comes last in their row.
+int CoverGridHomeUi::nextRow(const int from, const int direction) const {
+  const int bookCount = static_cast<int>(books->size());
+  const int list = bookCount + navCount();
+  const bool inMenu = from >= bookCount && from < list;
+  const int smallBooks = std::max(0, bookCount - 1);
+  const auto across = [](const int column, const int columns, const int target) {
+    return std::min((2 * column + 1) * target / (2 * columns), target - 1);
+  };
+  if (inMenu) {
+    if (direction > 0 && bookCount > 0) return 0;
+    if (smallBooks > 0) return 1 + across(from - bookCount, navCount(), smallBooks);
+    if (rowOpensList) return list;
+    return bookCount > 0 ? 0 : from;
+  }
+  if (bookCount > 0 && from == 0) {
+    if (direction < 0) return bookCount;
+    if (smallBooks > 0) return 1;
+    return rowOpensList ? list : bookCount;
+  }
+  if (direction < 0 && bookCount > 0) return 0;
+  return from == list ? bookCount : bookCount + across(from - 1, smallBooks, navCount());
+}
+
+int CoverGridHomeUi::nextInRow(const int from, const int direction) const {
+  const int bookCount = static_cast<int>(books->size());
+  const int list = bookCount + navCount();
+  if (from >= bookCount && from < list) return bookCount + (from - bookCount + navCount() + direction) % navCount();
+  // The books, large and small, read as one line, with their list at the end.
+  const int count = bookCount + (rowOpensList ? 1 : 0);
+  const int next = ((from == list ? bookCount : from) + count + direction) % count;
+  return next == bookCount ? list : next;
+}
 
 void CoverGridHomeUi::drawBedside(UiScreen& screen) {
   const auto& metrics = UITheme::getInstance().getMetrics();
@@ -153,7 +261,7 @@ fui::Rect CoverGridHomeUi::drawBedsideCover(fui::Rect slot, const size_t index, 
   renderer.fillRoundedRect(slot.x + SHADOW, slot.y + SHADOW, slot.width, slot.height, RADIUS, Color::Black);
   coverCache.paint(slot, index, coverPaths[index], HomeCoverCache::Frame::Rounded);
   // After the paint: a cached cover is restored with up to a byte of margin.
-  if (index > 0 && selected == static_cast<int>(index)) {
+  if (selected == static_cast<int>(index) && (index > 0 || showsCursor())) {
     renderer.drawRoundedRect(slot.x - 6, slot.y - 6, slot.width + 12 + SHADOW, slot.height + 12 + SHADOW, 3, RADIUS + 6,
                              true);
   }
@@ -167,34 +275,12 @@ void CoverGridHomeUi::drawBedsideCurrent(UiScreen& screen, const fui::Rect area,
   const auto& book = books->front();
   const int x = cover.right() + COLUMN_GAP;  // a narrow cover leaves its title more room
   const int width = area.right() - x;
-  const int buttonTop = area.bottom() - BUTTON_HEIGHT;
 
-  // Resume button, the lowest item, level with the foot of the cover.
-  const char* action = hasContinueReading ? tr(STR_RESUME) : tr(STR_OPEN);
-  const auto label = renderer.truncatedText(UI_10_FONT_ID, action, width - 2 * BUTTON_PADDING, EpdFontFamily::BOLD);
-  const int buttonWidth = renderer.getTextWidth(UI_10_FONT_ID, label.c_str(), EpdFontFamily::BOLD) + 2 * BUTTON_PADDING;
-  renderer.fillRoundedRect(x, buttonTop, buttonWidth, BUTTON_HEIGHT, BUTTON_RADIUS, Color::Black);
-  renderer.drawText(UI_10_FONT_ID, x + BUTTON_PADDING,
-                    buttonTop + (BUTTON_HEIGHT - renderer.getLineHeight(UI_10_FONT_ID)) / 2, label.c_str(), false,
-                    EpdFontFamily::BOLD);
-  if (selected == 0 && showsCursor()) {
-    renderer.drawRoundedRect(x - 5, buttonTop - 5, buttonWidth + 10, BUTTON_HEIGHT + 10, 2, BUTTON_RADIUS + 5, true);
-  }
-
-  int textBottom = buttonTop - 20;
-  if (progress >= 0) {
-    const int barTop = textBottom - BAR_HEIGHT;
-    renderer.drawRoundedRect(x, barTop + 2, width, BAR_HEIGHT - 4, 1, (BAR_HEIGHT - 4) / 2, true);
-    const int filled = width * std::min(progress, 100) / 100;
-    if (filled > 0) {
-      renderer.fillRoundedRect(x, barTop, std::max(filled, BAR_HEIGHT), BAR_HEIGHT, BAR_HEIGHT / 2, Color::Black);
-    }
-    const bool large = canShow(renderer, UI_20_DIGITS_FONT_ID, progressText);
-    const int font = large ? UI_20_DIGITS_FONT_ID : UI_12_FONT_ID;
-    const int percentTop = barTop - 4 - renderer.getLineHeight(font);
-    renderer.drawText(font, x, percentTop, progressText, true, large ? EpdFontFamily::REGULAR : EpdFontFamily::BOLD);
-    textBottom = percentTop - 8;
-  }
+  // The progress bar sits level with the foot of the cover. Tapping the cover opens the book.
+  const bool large = canShow(renderer, UI_20_DIGITS_FONT_ID, progressText);
+  const int percentFont = large ? UI_20_DIGITS_FONT_ID : UI_12_FONT_ID;
+  const int percentHeight = renderer.getLineHeight(percentFont);
+  const int textBottom = progress < 0 ? area.bottom() : area.bottom() - BAR_HEIGHT - 4 - percentHeight - 8;
 
   const std::string title = shortTitle(book.title);
   // Lighter than the menus, so the title leads.
@@ -227,19 +313,38 @@ void CoverGridHomeUi::drawBedsideCurrent(UiScreen& screen, const fui::Rect area,
     renderer.drawText(titleFont, x, y, line.c_str(), true, titleStyle);
     y += titleHeight;
   }
-  if (authorHeight == 0) return;
-  y += 12;
-  for (const auto& line : renderer.wrappedText(authorFont, book.author.c_str(), width, AUTHOR_LINES)) {
-    renderer.drawText(authorFont, x, y, line.c_str());
-    y += authorHeight;
+  if (authorHeight > 0) {
+    y += 12;
+    for (const auto& line : renderer.wrappedText(authorFont, book.author.c_str(), width, AUTHOR_LINES)) {
+      renderer.drawText(authorFont, x, y, line.c_str());
+      y += authorHeight;
+    }
   }
+  if (progress < 0) return;
+
+  // A trail where the title leaves room for one, otherwise a plain bar.
+  const auto percentStyle = large ? EpdFontFamily::REGULAR : EpdFontFamily::BOLD;
+  const int trailTop = y + 14;
+  const int trailHeight = area.bottom() - percentHeight - 6 - trailTop;
+  if (width >= TRAIL_MIN_WIDTH && trailHeight >= TRAIL_MIN_HEIGHT) {
+    const int height = std::min(trailHeight, TRAIL_MAX_HEIGHT);
+    drawTrail(renderer, makeRect(x, trailTop + trailHeight - height, width, height), progress);
+    renderer.drawText(percentFont, x, area.bottom() - percentHeight, progressText, true, percentStyle);
+    return;
+  }
+  const int barTop = area.bottom() - BAR_HEIGHT;
+  renderer.drawRoundedRect(x, barTop + 2, width, BAR_HEIGHT - 4, 1, (BAR_HEIGHT - 4) / 2, true);
+  const int filled = width * std::min(progress, 100) / 100;
+  if (filled > 0) {
+    renderer.fillRoundedRect(x, barTop, std::max(filled, BAR_HEIGHT), BAR_HEIGHT, BAR_HEIGHT / 2, Color::Black);
+  }
+  renderer.drawText(percentFont, x, barTop - 4 - percentHeight, progressText, true, percentStyle);
 }
 
 void CoverGridHomeUi::drawBedsideNav(UiScreen& screen, const fui::Rect rect) {
   const int count = navCount();
-  const std::array<const char*, 6> labels{tr(STR_HOME_FILES),    tr(STR_LIBRARY),
-                                          tr(STR_JOURNAL),       slotTab == SlotTab::OPDS ? "OPDS" : tr(STR_PLUGINS),
-                                          tr(STR_HOME_TRANSFER), tr(STR_SETTINGS_TITLE)};
+  const std::array<const char*, 6> labels{tr(STR_HOME_FILES), tr(STR_LIBRARY),       tr(STR_JOURNAL),
+                                          tr(STR_PLUGINS),    tr(STR_HOME_TRANSFER), tr(STR_SETTINGS_TITLE)};
   for (int i = 0; i < count; ++i) {
     // Equal columns, so the menu items are evenly spaced.
     const int cellLeft = rect.x + rect.width * i / count;

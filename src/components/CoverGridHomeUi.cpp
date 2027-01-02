@@ -37,14 +37,13 @@ CoverGridHomeUi::CoverGridHomeUi(GfxRenderer& renderer, const Layout layout)
 void CoverGridHomeUi::begin(const std::vector<RecentBook>& recent, const SlotTab slot, bool continuing) {
   books = &recent;
   slotTab = slot;
-  hasContinueReading = continuing;
   if (!recent.empty()) coverCache.begin();
   resetUi();
   app.on(SELECT, &CoverGridHomeUi::onAction, this);
   app.setScreen(&CoverGridHomeUi::screenFn, this);
   thumbHeights = rememberedThumbHeights[static_cast<size_t>(layout)];
   refreshCoverPaths();
-  progress = hasContinueReading && !books->empty() ? loadBookProgress(books->front().path) : -1;
+  progress = continuing && !books->empty() ? loadBookProgress(books->front().path) : -1;
   if (progress >= 0) snprintf(progressText, sizeof(progressText), "%d%%", progress);
 }
 
@@ -305,7 +304,7 @@ const uint8_t* CoverGridHomeUi::navIcon(const int index) const {
   static constexpr const uint8_t* ICONS[] = {FolderIcon, LibraryIcon,  QuillIcon,
                                              BlocksIcon, TransferIcon, Settings2Icon};
   const int icon = slotTab == SlotTab::NONE && index >= 3 ? index + 1 : index;
-  return icon == 3 && slotTab == SlotTab::OPDS ? BookIcon : ICONS[icon];
+  return ICONS[icon];
 }
 
 void CoverGridHomeUi::drawTabs(UiScreen& screen, fui::Rect rect) {
