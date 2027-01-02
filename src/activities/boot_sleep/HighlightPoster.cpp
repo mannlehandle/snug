@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <vector>
 
+#include "components/TitleFont.h"
 #include "fontIds.h"
 #include "util/HeadlineWords.h"
 
@@ -164,12 +165,14 @@ class Poster {
     }
 
     const int screenHeight = renderer.getScreenHeight();
-    const int authorSize = width / 16;
     Extent by;
     if (!italics.measure(author, by)) return false;
+    const int authorSize = std::min(width / 16, width * MEASURED_AT / std::max(1, by.width));
+    if (authorSize < width / 26) return false;
     by = by.at(authorSize);
-    const std::string book = renderer.truncatedText(AUTHOR_FONT_ID, title.c_str(), width);
-    const int bookHeight = book.empty() ? 0 : renderer.getLineHeight(AUTHOR_FONT_ID);
+    const int bookFont = titleFont::canShow(renderer, AUTHOR_FONT_ID, title.c_str()) ? AUTHOR_FONT_ID : UI_10_FONT_ID;
+    const std::string book = renderer.truncatedText(bookFont, title.c_str(), width);
+    const int bookHeight = book.empty() ? 0 : renderer.getLineHeight(bookFont);
     constexpr int CREDIT_GAP = 32;
     const int credit = CREDIT_GAP + bookHeight + (author.empty() ? 0 : authorSize * 5 / 4);
 
@@ -196,12 +199,9 @@ class Poster {
       y += step > 0 ? step : above + below + gap;
     }
     y = (screenHeight + height - credit) / 2 + CREDIT_GAP;
-    if (!book.empty()) renderer.drawCenteredText(AUTHOR_FONT_ID, y, book.c_str());
-    if (by.width <= width) {
-      italics.draw(renderer, author, (renderer.getScreenWidth() - by.width) / 2, y + bookHeight + authorSize * 4 / 5,
-                   authorSize);
-    }
-    renderer.invertScreen();
+    if (!book.empty()) renderer.drawCenteredText(bookFont, y, book.c_str());
+    italics.draw(renderer, author, (renderer.getScreenWidth() - by.width) / 2, y + bookHeight + authorSize * 4 / 5,
+                 authorSize);
     return true;
   }
 
@@ -224,8 +224,7 @@ class Poster {
       for (const Range& range : breakLines(widths, size / 4, width)) {
         Run run{"", little, 0, {}};
         for (size_t i = range.first; i < range.end; ++i) {
-          // No space after a dash: U+2014 ends in 0x94.
-          if (!run.text.empty() && run.text.back() != '\x94') run.text += ' ';
+          if (!run.text.empty() && !run.text.ends_with("\xE2\x80\x94")) run.text += ' ';  // none after a dash
           run.text += words[first + i].text;
         }
         if (!face(little).measure(run.text, run.extent)) return false;
@@ -245,6 +244,7 @@ class Poster {
       height = -gap;
       for (const Run& run : runs) {
         const int widest = width * MEASURED_AT / std::max(1, run.extent.width);
+        if (widest < width / 15) return false;  // one very long word
         const int size = std::min(run.little ? small : largest, widest);
         const Extent extent = run.extent.at(size);
         height += extent.above + extent.below + gap;

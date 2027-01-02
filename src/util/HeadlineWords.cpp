@@ -54,6 +54,17 @@ bool isLittle(std::string_view word) {
   return std::binary_search(std::begin(LITTLE_WORDS), std::end(LITTLE_WORDS), std::string_view(plain));
 }
 
+// Letters or figures, and not just marks.
+bool hasLetters(const std::string& text) {
+  auto cursor = reinterpret_cast<const unsigned char*>(text.c_str());
+  while (const uint32_t cp = utf8NextCodepoint(&cursor)) {
+    const bool isMark = cp < '0' || (cp > '9' && cp < 'A') || (cp > 'Z' && cp < 'a') || (cp > 'z' && cp < 0xC0) ||
+                        (cp >= 0x2010 && cp <= 0x205E);
+    if (!isMark) return true;
+  }
+  return false;
+}
+
 std::string withCurlyApostrophes(const std::string& word) {
   std::string out;
   for (size_t i = 0; i < word.size(); ++i) {
@@ -78,6 +89,11 @@ std::vector<HeadlineWord> headlineWords(const std::string& passage) {
   std::vector<HeadlineWord> words;
   const auto add = [&](const std::string& word) {
     if (word.empty()) return;
+    // A closing quote after a dash belongs to the dash.
+    if (!words.empty() && words.back().text.ends_with(DASH) && !hasLetters(word)) {
+      words.back().text += word;
+      return;
+    }
     const bool little = isLittle(word);
     const std::string text = withCurlyApostrophes(word);
     words.push_back({little ? text : inCapitals(text), little});

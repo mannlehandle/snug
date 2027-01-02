@@ -24,6 +24,7 @@ TEST(HeadlineWords, LittleWordsStaySmall) {
 
 TEST(HeadlineWords, DashesNeverStartALine) {
   EXPECT_EQ(shown("nothing—absolutely nothing — half"), "NOTHING— ABSOLUTELY NOTHING— HALF");
+  EXPECT_EQ(shown("“gone with you—” she said"), "“GONE [with] [you—”] [she] SAID");
   EXPECT_EQ(shown("—Who goes there?"), "[—] [Who] GOES [there?]");
 }
 
