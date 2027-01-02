@@ -42,7 +42,38 @@ void HomeCoverCache::prepare() {
   }
 }
 
-bool HomeCoverCache::paint(fui::Rect rect, size_t index, const std::string& path) {
+int HomeCoverCache::thumbWidth(const std::string& path) {
+  int width = 0;
+  if (!path.empty() && Storage.openFileForRead("HOME", path, coverFile)) {
+    if (coverBitmap.parseHeaders() == BmpReaderError::Ok && coverBitmap.getWidth() > 0) {
+      width = renderer.bitmapWidth(coverBitmap);
+    }
+    coverFile.close();
+  }
+  return width;
+}
+
+void HomeCoverCache::roundCorners(const fui::Rect rect) const {
+  constexpr int INNER = CORNER_RADIUS - 1;
+  const int right = rect.x + rect.width - 1;
+  const int bottom = rect.y + rect.height - 1;
+  for (int dy = 0; dy < CORNER_RADIUS; ++dy) {
+    for (int dx = 0; dx < CORNER_RADIUS; ++dx) {
+      const int tx = INNER - dx;
+      const int ty = INNER - dy;
+      const int distance = tx * tx + ty * ty;
+      // Border and shadow meet here, so the border's inner edge is filled too.
+      if (distance > (INNER - 2) * (INNER - 2)) renderer.drawPixel(right - dx, bottom - dy, true);
+      if (distance <= INNER * INNER) continue;
+      renderer.drawPixel(rect.x + dx, rect.y + dy, false);
+      renderer.drawPixel(right - dx, rect.y + dy, false);
+      renderer.drawPixel(rect.x + dx, bottom - dy, false);
+    }
+  }
+  renderer.drawRoundedRect(rect.x, rect.y, rect.width, rect.height, 2, CORNER_RADIUS, true);
+}
+
+bool HomeCoverCache::paint(fui::Rect rect, size_t index, const std::string& path, const Frame frame) {
   if (index >= cachedCovers.size()) return false;
   auto& cached = cachedCovers[index];
   uint8_t* const cacheData = coverCache.get();
@@ -58,8 +89,12 @@ bool HomeCoverCache::paint(fui::Rect rect, size_t index, const std::string& path
       // The art nudges a few px right of center; the spine below hugs its
       // left edge either way.
       constexpr int ART_SHIFT = 3;
-      drawn = GUI.drawCoverThumbFill(renderer, coverBitmap, Rect{rect.x, rect.y, rect.width, rect.height}, ART_SHIFT);
-      if (drawn) {
+      const bool bound = frame == Frame::BoundBook;
+      // White art pixels are transparent, and a rounded cover sits on its own shadow.
+      if (!bound) renderer.fillRect(rect.x, rect.y, rect.width, rect.height, false);
+      drawn = GUI.drawCoverThumbFill(renderer, coverBitmap, Rect{rect.x, rect.y, rect.width, rect.height},
+                                     bound ? ART_SHIFT : 0);
+      if (drawn && bound) {
         renderer.drawRect(rect.x, rect.y, rect.width, rect.height);
         // False spine glued to the art's left edge (centered art means that
         // edge moves with each cover's fit margin): a dark band with a
@@ -77,6 +112,7 @@ bool HomeCoverCache::paint(fui::Rect rect, size_t index, const std::string& path
     GUI.drawCoverPlaceholder(renderer, Rect{rect.x, rect.y, rect.width, rect.height});
     renderer.drawRect(rect.x, rect.y, rect.width, rect.height);
   }
+  if (frame == Frame::Rounded) roundCorners(rect);
   if (coverCache) {
     const size_t needed = renderer.getRegionByteSize(rect.x, rect.y, rect.width, rect.height);
     if (needed > cached.bytes && needed <= coverCacheCapacity - coverCacheUsed) {

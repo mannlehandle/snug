@@ -21,15 +21,26 @@ class CoverGridHomeUi final : public UiAppHost {
   // What the third tab opens; NONE hides it.
   enum class SlotTab : uint8_t { NONE, PLUGINS, OPDS };
 
-  explicit CoverGridHomeUi(GfxRenderer& renderer);
+  // Bedside: the current book large, four more covers in a row beneath it.
+  static constexpr int BEDSIDE_ROW_BOOKS = 4;
+  enum class Layout : uint8_t { GRID, BEDSIDE };
+
+  CoverGridHomeUi(GfxRenderer& renderer, Layout layout);
+  int maxBooks() const { return layout == Layout::BEDSIDE ? 1 + BEDSIDE_ROW_BOOKS : MAX_BOOKS; }
+  // Bedside walks every item with the Up/Down buttons, for boards without Left/Right.
+  bool walksAllItems() const { return layout == Layout::BEDSIDE; }
   void begin(const std::vector<RecentBook>& books, SlotTab slotTab, bool hasContinueReading);
   void refreshCoverPaths();
-  void setSelection(int selection) { selected = selection; }
+  void setSelection(int selection) {
+    cursorUsed = cursorUsed || (selectionSeen && selection != selected);
+    selectionSeen = true;
+    selected = selection;
+  }
   int selectedAction(const MappedInputManager& input);
-  // Exact generation height, shared by every slot and recorded during draw.
-  // Thumbs must be generated at the drawn size: rescaling a dithered 1-bit
-  // image aliases badly.
-  int thumbHeightFor() const;
+  // Exact generation height of a book's slot, recorded during draw: one size
+  // for the whole grid, two for Bedside (current book, row). Thumbs must be generated at the drawn size: rescaling a
+  // dithered 1-bit image aliases badly.
+  int thumbHeightFor(size_t index) const;
   bool takeThumbHeightChanged();
 
  private:
@@ -44,13 +55,28 @@ class CoverGridHomeUi final : public UiAppHost {
   void drawTabs(UiScreen& screen, freeink::ui::Rect rect);
   bool paintFramedCover(freeink::ui::DrawTarget& target, freeink::ui::Rect rect, size_t index);
   void refreshCoverPath(size_t index);
-  void noteThumbHeight(int slotHeight);
+  void noteThumbHeights(int firstHeight, int otherHeight);
+
+  // BedsideHome.cpp
+  void drawBedside(UiScreen& screen);
+  void drawBedsideCurrent(UiScreen& screen, freeink::ui::Rect area, freeink::ui::Rect slot);
+  // Returns the frame, fitted to the art.
+  freeink::ui::Rect drawBedsideCover(freeink::ui::Rect slot, size_t index, bool centered);
+  void drawBedsideNav(UiScreen& screen, freeink::ui::Rect rect);
+  // Which icon the nav item at `index` shows (the slot tab can be hidden).
+  const uint8_t* navIcon(int index) const;
+  int navCount() const { return slotTab == SlotTab::NONE ? 4 : 5; }
+  bool showsCursor() const;
 
   HomeCoverCache coverCache;
   GfxRenderer& renderer;
   const std::vector<RecentBook>* books = nullptr;
   std::array<std::string, MAX_BOOKS> coverPaths;
-  int thumbHeight = 0;
+  const Layout layout;
+  std::array<int, 2> thumbHeights{};           // first book, other books
+  std::array<int16_t, MAX_BOOKS> artWidths{};  // Bedside fits each frame to its art
+  bool selectionSeen = false;                  // the first selection is where Home opened, not a move
+  bool cursorUsed = false;
   bool thumbHeightChanged = false;
   int selected = 0;
   int pending = -1;

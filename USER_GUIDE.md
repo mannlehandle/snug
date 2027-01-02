@@ -114,6 +114,8 @@ The Home screen is the main entry point to the firmware. From here you can navig
 
 When saved reading progress is available, Lyra shows the percentage and a progress bar below the book title and author.
 
+With the Bedside theme, tap the large book to carry on reading it, or tap one of the four books below to open that one. They are your recent books, topped up from your library. The Up and Down buttons step through every book and menu item, and Left and Right, where a device has them, step through the menu.
+
 ### 3.2 Reading Mode
 
 See [Reading Mode](#4-reading-mode) below for more information.
@@ -261,6 +263,8 @@ Settings are grouped into **System**, **Display**, **Reader**, **Controls**, **L
   - "Classic" - The original Crosspoint theme
   - "Lyra" - The new theme for Crosspoint featuring rounded elements and menu icons
   - "Lyra Extended" - Lyra, but displays 3 books instead of 1 on the **[Home Screen](#31-home-screen)**
+  - "Bedside" - Lyra, with the current book shown large beside its title and progress, and four more books below. Shown only on devices with enough memory, such as the EEGO A4, where it is the default. Updating from an earlier version switches to it once; choose another theme here to change back
+  - "Cover Grid" - Lyra, with up to seven covers on the **[Home Screen](#31-home-screen)**. Shown only on devices with enough memory
   - "RoundedRaff" - A rounded theme with additional visual styling
 
 - **UI Font**: Choose the font used for menus, library titles, and other interface text. See [Menu Fonts](docs/sd-card-fonts.md#menu-fonts) for supported files and sizes.

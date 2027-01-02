@@ -24,7 +24,7 @@ def run_case(simulator, artifacts, name, theme, current_crash, script, expected_
     recent = {"books": [{"path": "/" + p, "title": p[:-4], "author": "", "coverBmpPath": ""} for p in recent_paths]}
     (cache / "recent.json").write_text(json.dumps(recent))
     (cache / "state.json").write_text(json.dumps({"openEpubPath": "", "showBootScreen": False}))
-    (cache / "settings.json").write_text(json.dumps({"uiTheme": theme, "orientation": 0}))
+    (cache / "settings.json").write_text(json.dumps({"uiTheme": theme, "bedsideIntroduced": True, "orientation": 0}))
     env = dict(os.environ, CROSSPOINT_SIM_SD=str(root), CROSSPOINT_SIM_SCREEN_TEXT="1",
                CROSSPOINT_SIM_INPUT_SCRIPT=script, SDL_VIDEODRIVER="dummy")
     log = artifacts / (name + ".log")
@@ -42,7 +42,9 @@ def run_case(simulator, artifacts, name, theme, current_crash, script, expected_
         else:
             assert "Alpha | Beta | Gamma | 1/3 books" in library_screens[0], library_screens[0]
     if current_crash:
-        assert any("SCREEN: 100% | crash_report" in line for line in screens), log
+        # Bedside wraps the title in its narrow column.
+        title = "crash_repo" if theme == 5 else "crash_report"
+        assert any("SCREEN: 100% | " + title in line for line in screens), log
     saved_paths = [book["path"] for book in json.loads((cache / "recent.json").read_text())["books"]]
     assert saved_paths[0] == expected_first, saved_paths
     assert "/crash_report.txt" in saved_paths and "/My Clippings.txt" in saved_paths, saved_paths
@@ -92,6 +94,9 @@ def main():
              recent_paths=["crash_report.txt", "My Clippings.txt"])
     run_case(args.simulator.resolve(), artifacts, "grid-recents", 4, False, grid, "/Beta.txt")
     run_case(args.simulator.resolve(), artifacts, "grid-current-crash", 4, True, current, "/Beta.txt")
+    run_case(args.simulator.resolve(), artifacts, "bedside-current-crash", 5, True,
+             current.replace("crash_report", "crash_repo"), "/Beta.txt")
+    run_case(args.simulator.resolve(), artifacts, "bedside-recents", 5, False, grid, "/Beta.txt")
 
 
 if __name__ == "__main__":

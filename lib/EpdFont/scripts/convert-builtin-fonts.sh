@@ -74,6 +74,20 @@ for size in ${UI_FONT_SIZES[@]}; do
   done
 done
 
+# The Bedside home screen's book title, and its reading percentage (digits and
+# percent sign only; "|" is the glyph fontconvert.py measures the line with).
+python fontconvert.py ubuntu_15_bold 15 \
+  ../builtinFonts/source/Ubuntu/UbuntuSans-ExtraBold.ttf \
+  ../builtinFonts/source/NotoSans/NotoSans-ExtraBold.ttf \
+  ../builtinFonts/source/NotoSansHebrew/NotoSansHebrew-ExtraBold.ttf \
+  ../builtinFonts/source/NotoSansArabic/NotoSansArabic-ExtraBold.ttf \
+  ../builtinFonts/source/Ubuntu/Ubuntu-Vietnamese-Bold.ttf \
+  --additional-intervals 0x05D0,0x05EA "${ARABIC_INTERVALS[@]}" --force-autohint > ../builtinFonts/ubuntu_15_bold.h
+digits_font=$(mktemp --suffix=.ttf)
+pyftsubset ../builtinFonts/source/Ubuntu/UbuntuSans-ExtraBold.ttf --text="0123456789% |" --output-file="$digits_font"
+python fontconvert.py ubuntu_20_bold_digits 20 "$digits_font" --force-autohint > ../builtinFonts/ubuntu_20_bold_digits.h
+rm "$digits_font"
+
 # The small UI face is Ubuntu Sans SemiBold too, so UI text stays in one family.
 # At this size the stem of "1" sits across a pixel boundary and comes out 3 px
 # wide next to the 2 px strokes of the other digits; a quarter-pixel nudge

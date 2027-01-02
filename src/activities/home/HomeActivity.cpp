@@ -64,7 +64,8 @@ void HomeActivity::loadRecentBooks(int maxBooks) {
 }
 
 void HomeActivity::fillCoverGridFromLibrary() {
-  if (recentBooks.size() >= CoverGridHomeUi::MAX_BOOKS) return;
+  const size_t maxBooks = coverGridUi->maxBooks();
+  if (recentBooks.size() >= maxBooks) return;
   // Keep the index and record together off the task stack; reuse for every row.
   struct LibraryReader {
     library::LibraryIndexFile index;
@@ -87,7 +88,7 @@ void HomeActivity::fillCoverGridFromLibrary() {
       return;
     }
   }
-  for (uint16_t row = 0; row < index.bookCount() && recentBooks.size() < CoverGridHomeUi::MAX_BOOKS; ++row) {
+  for (uint16_t row = 0; row < index.bookCount() && recentBooks.size() < maxBooks; ++row) {
     RecentBook book;
     if (!index.readRecord(index.ordinalForRow(library::SortOrder::RecentDesc, row), record) ||
         !index.readPath(record, book.path))
@@ -204,15 +205,19 @@ bool HomeActivity::loadRecentCovers(int coverHeight) {
 
   int progress = 0;
   for (RecentBook& book : recentBooks) {
-    // The cover grid shares one slot size; generating at any other height
-    // would rescale the dithered thumb at draw time and alias badly.
-    const int thumbHeight = coverGridUi ? coverGridUi->thumbHeightFor() : coverHeight;
+    // Generating at any height but the slot's own would rescale the dithered
+    // thumb at draw time and alias badly.
+    const size_t bookIndex = &book - recentBooks.data();
+    const int thumbHeight = coverGridUi ? coverGridUi->thumbHeightFor(bookIndex) : coverHeight;
     if (coverGridUi) {
       const bool hadPath = !book.coverBmpPath.empty();
-      loadGridCover(book, thumbHeight, showingLoading, popupRect);
+      const std::string thumb = hadPath ? UITheme::getCoverThumbPath(book.coverBmpPath, thumbHeight) : std::string();
+      const bool ready = hadPath && Storage.exists(thumb.c_str());
+      if (!ready) loadGridCover(book, thumbHeight, showingLoading, popupRect);
       gridChanged = gridChanged || showingLoading || hadPath != !book.coverBmpPath.empty();
       ++progress;
-      if (showingLoading) GUI.fillPopupProgress(renderer, popupRect, progress * 100 / recentBooks.size());
+      // Each step is a panel update, so only covers that had to be made take one.
+      if (showingLoading && !ready) GUI.fillPopupProgress(renderer, popupRect, progress * 100 / recentBooks.size());
       continue;
     }
     if (!book.coverBmpPath.empty()) {
@@ -280,10 +285,12 @@ void HomeActivity::onEnter() {
   const auto& metrics = UITheme::getInstance().getMetrics();
   if (UITheme::getInstance().hasCoverGridHome()) {
     // Screen-lifetime interaction tables and component properties exceed the stack budget.
-    coverGridUi = makeUniqueNoThrow<CoverGridHomeUi>(renderer);
+    coverGridUi = makeUniqueNoThrow<CoverGridHomeUi>(renderer, SETTINGS.uiTheme == CrossPointSettings::BEDSIDE
+                                                                   ? CoverGridHomeUi::Layout::BEDSIDE
+                                                                   : CoverGridHomeUi::Layout::GRID);
     if (!coverGridUi) LOG_ERR("HOME", "OOM: cover grid UI; using standard home");
   }
-  loadRecentBooks(coverGridUi ? CoverGridHomeUi::MAX_BOOKS : metrics.homeRecentBooksCount);
+  loadRecentBooks(coverGridUi ? coverGridUi->maxBooks() : metrics.homeRecentBooksCount);
   hasContinueReading = !recentBooks.empty();
   if (coverGridUi) {
     fillCoverGridFromLibrary();
@@ -295,7 +302,8 @@ void HomeActivity::onEnter() {
                                                             : CoverGridHomeUi::SlotTab::NONE,
                        hasContinueReading);
   } else if (hasContinueReading &&
-             (SETTINGS.uiTheme == CrossPointSettings::LYRA || SETTINGS.uiTheme == CrossPointSettings::COVER_GRID)) {
+             (SETTINGS.uiTheme == CrossPointSettings::LYRA || SETTINGS.uiTheme == CrossPointSettings::COVER_GRID ||
+              SETTINGS.uiTheme == CrossPointSettings::BEDSIDE)) {
     continueReadingProgress = loadBookProgress(recentBooks.front().path);
   }
 
@@ -446,10 +454,21 @@ void HomeActivity::loop() {
       selectorIndex = base + idx;
       requestUpdate();
     };
-    buttonNavigator.onPressAndContinuous({MappedInputManager::Button::Up},
-                                         [&cycleBand, bookCount] { cycleBand(0, bookCount, -1); });
-    buttonNavigator.onPressAndContinuous({MappedInputManager::Button::Down},
-                                         [&cycleBand, bookCount] { cycleBand(0, bookCount, +1); });
+    if (coverGridUi->walksAllItems()) {
+      buttonNavigator.onPressAndContinuous({MappedInputManager::Button::Up}, [this, menuCount] {
+        selectorIndex = ButtonNavigator::previousIndex(selectorIndex, menuCount);
+        requestUpdate();
+      });
+      buttonNavigator.onPressAndContinuous({MappedInputManager::Button::Down}, [this, menuCount] {
+        selectorIndex = ButtonNavigator::nextIndex(selectorIndex, menuCount);
+        requestUpdate();
+      });
+    } else {
+      buttonNavigator.onPressAndContinuous({MappedInputManager::Button::Up},
+                                           [&cycleBand, bookCount] { cycleBand(0, bookCount, -1); });
+      buttonNavigator.onPressAndContinuous({MappedInputManager::Button::Down},
+                                           [&cycleBand, bookCount] { cycleBand(0, bookCount, +1); });
+    }
     buttonNavigator.onPressAndContinuous({MappedInputManager::Button::Left}, [this, &cycleBand] {
       const int bookCount = static_cast<int>(recentBooks.size());
       cycleBand(bookCount, getMenuItemCount() - bookCount, -1);
@@ -536,10 +555,7 @@ void HomeActivity::render(RenderLock&&) {
     // panel is touched and redraw into the framebuffer, so Home paints once
     // instead of three e-ink refreshes (placeholder, placeholder, covers).
     const bool heightChanged = coverGridUi->takeThumbHeightChanged();
-    if (heightChanged) {
-      coverGridUi->refreshCoverPaths();
-      recentsLoaded = false;
-    }
+    if (heightChanged) recentsLoaded = false;
     // Redraw only when the covers changed: the draw above already used them.
     if (!recentsLoaded && !recentsLoading && (loadRecentCovers(CoverGridHomeUi::THUMB_HEIGHT) || heightChanged)) {
       coverGridUi->refreshCoverPaths();

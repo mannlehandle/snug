@@ -19,9 +19,16 @@ class HomeCoverCache {
   void prepare();
   void invalidate();
   void invalidate(size_t index);
-  bool paint(freeink::ui::Rect rect, size_t index, const std::string& path);
+  // BoundBook draws a square cover with a false spine. Rounded cuts the corners
+  // and leaves the art alone; its lower-right corner shows the drop shadow.
+  enum class Frame : uint8_t { BoundBook, Rounded };
+  static constexpr int CORNER_RADIUS = 5;
+  bool paint(freeink::ui::Rect rect, size_t index, const std::string& path, Frame frame = Frame::BoundBook);
+  // Width of a thumbnail in logical pixels, or 0 if it cannot be read.
+  int thumbWidth(const std::string& path);
 
  private:
+  void roundCorners(freeink::ui::Rect rect) const;
   struct CachedCover {
     freeink::ui::Rect rect{};
     size_t offset = 0;

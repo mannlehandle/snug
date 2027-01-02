@@ -129,6 +129,7 @@ void CrossPointSettings::toJson(JsonDocument& doc) const {
   doc["doublePwrBtn"] = doublePwrBtn;
   doc["longPwrBtn"] = longPwrBtn;
   doc["touchscreenOff"] = touchscreenOff;
+  doc["bedsideIntroduced"] = true;
 
   // Language -- managed by LanguageSelectActivity, not in SettingsList.
   // Stored as ISO code string ("EN", "DE", ...) for stability across enum reorders.
@@ -224,6 +225,15 @@ bool CrossPointSettings::fromJson(JsonVariantConst doc) {
     sideButtonFollowOrientation = 0;
     needsResave = true;
   }
+
+#ifdef BOARD_HAS_PSRAM
+  // Bedside became the default theme: move earlier installs to it once. Picking
+  // another theme afterwards sticks.
+  if (doc["bedsideIntroduced"].isNull()) {
+    uiTheme = BEDSIDE;
+    needsResave = true;
+  }
+#endif
 
   // Plugin System did not exist in older settings files. Preserve the behavior
   // of users who already have SD plugins installed, while keeping the new

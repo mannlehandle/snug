@@ -25,13 +25,13 @@ constexpr fui::ActionId SELECT = 1;
 // inset so the cover columns land on the header chrome's inset line.
 constexpr int16_t COVER_CELL_INSET = 6;
 constexpr int COVER_ROW_EXTRA_HEIGHT = 8;
-// The slot height from the last Home visit, so the first draw of the next one
+// The slot heights from the last Home visit, per layout, so the first draw of the next one
 // already has the cover paths instead of drawing twice.
-int rememberedThumbHeight = 0;
+std::array<std::array<int, 2>, 2> rememberedThumbHeights{};
 }  // namespace
 
-CoverGridHomeUi::CoverGridHomeUi(GfxRenderer& renderer)
-    : UiAppHost(renderer), coverCache(renderer), renderer(renderer) {}
+CoverGridHomeUi::CoverGridHomeUi(GfxRenderer& renderer, const Layout layout)
+    : UiAppHost(renderer), coverCache(renderer), renderer(renderer), layout(layout) {}
 
 void CoverGridHomeUi::begin(const std::vector<RecentBook>& recent, const SlotTab slot, bool continuing) {
   books = &recent;
@@ -41,7 +41,7 @@ void CoverGridHomeUi::begin(const std::vector<RecentBook>& recent, const SlotTab
   resetUi();
   app.on(SELECT, &CoverGridHomeUi::onAction, this);
   app.setScreen(&CoverGridHomeUi::screenFn, this);
-  thumbHeight = rememberedThumbHeight;
+  thumbHeights = rememberedThumbHeights[static_cast<size_t>(layout)];
   refreshCoverPaths();
   progress = hasContinueReading && !books->empty() ? loadBookProgress(books->front().path) : -1;
   if (progress >= 0) snprintf(progressText, sizeof(progressText), "%d%%", progress);
@@ -55,26 +55,26 @@ void CoverGridHomeUi::refreshCoverPaths() {
 void CoverGridHomeUi::refreshCoverPath(size_t index) {
   if (index >= books->size() || index >= coverPaths.size()) return;
   coverCache.invalidate(index);
-  coverPaths[index] =
-      thumbHeight > 0 ? UITheme::getCoverThumbPath((*books)[index].coverBmpPath, thumbHeight) : std::string();
+  const int height = thumbHeights[index == 0 ? 0 : 1];
+  coverPaths[index] = height > 0 ? UITheme::getCoverThumbPath((*books)[index].coverBmpPath, height) : std::string();
+  artWidths[index] =
+      layout == Layout::BEDSIDE ? static_cast<int16_t>(coverCache.thumbWidth(coverPaths[index])) : int16_t{0};
 }
 
-int CoverGridHomeUi::thumbHeightFor() const { return thumbHeight > 0 ? thumbHeight : THUMB_HEIGHT; }
+int CoverGridHomeUi::thumbHeightFor(const size_t index) const {
+  const int height = thumbHeights[index == 0 ? 0 : 1];
+  return height > 0 ? height : THUMB_HEIGHT;
+}
 
 bool CoverGridHomeUi::takeThumbHeightChanged() { return std::exchange(thumbHeightChanged, false); }
 
-void CoverGridHomeUi::noteThumbHeight(int slotHeight) {
-  // One shared height for every slot (hero and grid covers are the same
-  // size). The +8 surplus gives the paint clip a little bleed so the art's
-  // rightward nudge never exposes the left edge; covers narrower than the
-  // 2:3 slot may show a thin sliver at the sides rather than being cropped.
-  const int height = std::max(1, slotHeight + 8);
-  if (thumbHeight != height) {
-    thumbHeight = height;
-    rememberedThumbHeight = height;
-    thumbHeightChanged = true;
-    refreshCoverPaths();
-  }
+void CoverGridHomeUi::noteThumbHeights(const int firstHeight, const int otherHeight) {
+  const std::array<int, 2> heights{std::max(1, firstHeight), std::max(1, otherHeight)};
+  if (thumbHeights == heights) return;
+  thumbHeights = heights;
+  rememberedThumbHeights[static_cast<size_t>(layout)] = heights;
+  thumbHeightChanged = true;
+  refreshCoverPaths();
 }
 
 void CoverGridHomeUi::onAction(const fui::ActionEvent& event, void* user) {
@@ -93,6 +93,11 @@ void CoverGridHomeUi::screenFn(UiScreen& screen, void* user) { static_cast<Cover
 
 void CoverGridHomeUi::draw(UiScreen& screen) {
   coverCache.prepare();
+  // Bedside is a portrait page; a rotated Home falls back to the grid.
+  if (layout == Layout::BEDSIDE && renderer.getScreenHeight() > renderer.getScreenWidth()) {
+    drawBedside(screen);
+    return;
+  }
   const auto& theme = screen.theme();
   const auto safe = UITheme::getInstance().getScreenSafeArea(renderer, true);
   // Sides clear the rounded corners like the header, so the grid lines up under it.
@@ -224,7 +229,11 @@ void CoverGridHomeUi::drawCurrent(UiScreen& screen, fui::Rect rect, const int co
   const int maxCoverWidth = rect.width / GRID_COLUMNS - 2 * COVER_CELL_INSET;
   card.coverSize.height = std::max(1, std::min(std::min<int>(rect.height, coverRowHeight) - 12, maxCoverWidth * 3 / 2));
   card.coverSize.width = std::max(1, card.coverSize.height * 2 / 3);
-  noteThumbHeight(card.coverSize.height);
+  // One shared height for every slot (hero and grid covers are the same
+  // size). The +8 surplus gives the paint clip a little bleed so the art's
+  // rightward nudge never exposes the left edge; covers narrower than the
+  // 2:3 slot may show a thin sliver at the sides rather than being cropped.
+  noteThumbHeights(card.coverSize.height + 8, card.coverSize.height + 8);
   gridBounds = layoutGrid(screen.body());
   rect.x = gridBounds.x;
   rect.width = gridBounds.width;
@@ -287,8 +296,13 @@ void CoverGridHomeUi::drawGrid(UiScreen& screen) {
   fui::coverGrid(screen.frame(), rect, grid);
 }
 
-void CoverGridHomeUi::drawTabs(UiScreen& screen, fui::Rect rect) {
+const uint8_t* CoverGridHomeUi::navIcon(const int index) const {
   static constexpr const uint8_t* ICONS[] = {FolderIcon, LibraryIcon, BlocksIcon, TransferIcon, Settings2Icon};
+  const int icon = slotTab == SlotTab::NONE && index >= 2 ? index + 1 : index;
+  return icon == 2 && slotTab == SlotTab::OPDS ? BookIcon : ICONS[icon];
+}
+
+void CoverGridHomeUi::drawTabs(UiScreen& screen, fui::Rect rect) {
   int count = 0;
   for (int i = 0; i < 5; ++i) {
     if (i == 2 && slotTab == SlotTab::NONE) continue;
@@ -307,9 +321,7 @@ void CoverGridHomeUi::drawTabs(UiScreen& screen, fui::Rect rect) {
   tabs.iconPainterUserData = this;
   tabs.iconPainter = [](fui::DrawTarget&, fui::Rect iconRect, const fui::TabItem& tab, uint8_t, void* user) {
     const auto& self = *static_cast<CoverGridHomeUi*>(user);
-    const int index = tab.value - static_cast<int>(self.books->size());
-    const int icon = self.slotTab == SlotTab::NONE && index >= 2 ? index + 1 : index;
-    const uint8_t* bitmap = icon == 2 && self.slotTab == SlotTab::OPDS ? BookIcon : ICONS[icon];
+    const uint8_t* bitmap = self.navIcon(tab.value - static_cast<int>(self.books->size()));
     self.renderer.drawIcon(bitmap, iconRect.x, iconRect.y, iconRect.width);
     return true;
   };

@@ -137,9 +137,11 @@ constexpr auto SLEEP_SCREEN_VALUES = [] {
   return values;
 }();
 
-// Cover Grid must stay last: expand() drops it on boards that do not support it.
-constexpr StrId UI_THEME_IDS[] = {StrId::STR_THEME_CLASSIC, StrId::STR_THEME_LYRA, StrId::STR_THEME_LYRA_EXTENDED,
-                                  StrId::STR_THEME_ROUNDEDRAFF, StrId::STR_THEME_COVER_GRID};
+// The PSRAM_UI_THEMES must stay last: expand() drops them on boards that do not support them.
+constexpr StrId UI_THEME_IDS[] = {StrId::STR_THEME_CLASSIC,       StrId::STR_THEME_LYRA,
+                                  StrId::STR_THEME_LYRA_EXTENDED, StrId::STR_THEME_ROUNDEDRAFF,
+                                  StrId::STR_THEME_COVER_GRID,    StrId::STR_THEME_BEDSIDE};
+constexpr size_t PSRAM_UI_THEMES = 2;
 
 constexpr SettingDef SETTINGS_TABLE[] = {
     // --- Display ---
@@ -470,7 +472,7 @@ SettingInfo expand(const SettingDef& d) {
   } else {
     s.valuePtr = d.access.field;
     if (s.valuePtr == &S::uiTheme && !UITheme::supportsCoverGrid()) {
-      s.staticEnumValues = s.staticEnumValues.first(d.labelCount - 1);
+      s.staticEnumValues = s.staticEnumValues.first(d.labelCount - PSRAM_UI_THEMES);
     }
   }
   return s;
