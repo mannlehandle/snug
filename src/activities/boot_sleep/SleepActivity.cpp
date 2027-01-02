@@ -902,12 +902,14 @@ void SleepActivity::renderCustomSleepScreen() const {
 // One of the reader's own highlights, set like the front page of a book.
 void SleepActivity::renderHighlightSleepScreen() const {
   constexpr int TRIES = 8;
+  constexpr size_t TOO_LONG = 800;  // more bytes than any screen has room for
   HighlightIndex highlights;
   if (!highlights.load([] {}) || highlights.count() == 0) return renderDefaultSleepScreen();
 
   std::string words;
   for (int attempt = 1; attempt <= TRIES; ++attempt) {
     const size_t index = esp_random() % highlights.count();
+    if (attempt < TRIES && highlights.textLength(index) > TOO_LONG) continue;
     if (!highlights.readText(index, words)) continue;
     // Line breaks in the book are not line breaks here.
     std::replace_if(words.begin(), words.end(), [](const unsigned char c) { return std::isspace(c) != 0; }, ' ');

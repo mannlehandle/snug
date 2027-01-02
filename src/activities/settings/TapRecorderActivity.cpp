@@ -63,7 +63,9 @@ void TapRecorderActivity::save() {
   HalFile file;
   const bool saved = count > 0 && number <= MAX_FILES && Storage.openFileForWrite("TAP", path, file) &&
                      file.write(header, sizeof(header)) == sizeof(header) && file.write(samples.get(), bytes) == bytes;
-  file.close();
+  const bool started = static_cast<bool>(file);
+  if (started) file.close();
+  if (started && !saved) Storage.remove(path.c_str());
   LOG_INF("TAP", "Recorded %u samples in %lu ms", static_cast<unsigned>(count), elapsed);
   show(saved ? State::Saved : State::Failed);
 }

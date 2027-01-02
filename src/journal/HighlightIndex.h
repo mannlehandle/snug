@@ -29,6 +29,7 @@ class HighlightIndex {
   std::string savedBookPath(size_t index) const;
   // Whether the highlight belongs to the book at this path.
   bool isFrom(size_t index, const std::string& path) const;
+  size_t textLength(size_t index) const { return entries[index].textLength; }
   // The start of the words, on one line. out needs clippingPreview::BUFFER_BYTES.
   bool readPreview(size_t index, char* out, size_t outSize) const;
   // chapter needs CLIPPING_CHAPTER_TITLE_MAX bytes; it is empty when the chapter has no name.

@@ -310,8 +310,12 @@ void toggleTouchscreen() {
   if (!gpio.hasTouch() || !activityManager.isReadingPage()) return;
   // Off in Settings counts as off too, so that "on" always means the page responds.
   const bool settingOff = SETTINGS.touchReaderControls == CrossPointSettings::TOUCH_READER_OFF;
+  if (settingOff && slideSwitchOwns(CrossPointSettings::SLIDE_SWITCH_TOUCH_CONTROLS)) {
+    activityManager.showNotice(StrId::STR_TOUCHSCREEN_OFF);
+    return;
+  }
   touchscreenOff = !touchscreenOff && !settingOff;
-  if (!touchscreenOff && settingOff && !slideSwitchOwns(CrossPointSettings::SLIDE_SWITCH_TOUCH_CONTROLS)) {
+  if (settingOff) {
     SETTINGS.touchReaderControls = CrossPointSettings::TOUCH_READER_ON;
     SETTINGS.saveToFile();
   }
