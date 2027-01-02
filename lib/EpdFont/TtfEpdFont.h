@@ -223,8 +223,8 @@ class TtfEpdFont {
 
   ComplexShaper shapers_[4];
   uint8_t shapingCoverage_[4] = {};
-  Source sources_[4];                    // indexed by Style role
-  Face faces_[4];                        // 0=regular 1=bold 2=italic 3=bold-italic
+  Source sources_[4];  // indexed by Style role
+  Face faces_[4];      // 0=regular 1=bold 2=italic 3=bold-italic
   Ink ink_ = Ink::Square;
   TtfEpdFont* master_ = nullptr;         // if non-null, this is a variant borrowing master's FT faces
   uint8_t faceLocks_[4] = {0, 0, 0, 0};  // face in use by glyph fault (prevents FT_Face deinit)

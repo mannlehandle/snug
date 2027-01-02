@@ -20,6 +20,16 @@ namespace {
 // hinted inks get, which is strongest at small sizes.
 constexpr int32_t richInk(const uint32_t size26_6) { return static_cast<int32_t>(size26_6 / 150) + 8; }
 
+freeink::font::FtFont::RenderOptions renderOptions(const TtfEpdFont::Ink ink, const uint32_t size26_6) {
+  using Ink = TtfEpdFont::Ink;
+  using Hinting = freeink::font::FtFont::HintingMode;
+  freeink::font::FtFont::RenderOptions options;
+  options.hinting = ink == Ink::Square ? Hinting::Auto : ink == Ink::Rich ? Hinting::None : Hinting::Light;
+  options.stemDarkening = ink != Ink::Rich;
+  if (ink == Ink::Rich) options.embolden26_6 = richInk(size26_6);
+  return options;
+}
+
 // Cache growth policy: PsramAlloc ABORTS when fiFontMalloc fails, and vector
 // doubling transiently needs old+new blocks, so every cache expansion must be
 // an exact, heap-checked reserve. On no-PSRAM boards the block lands in
@@ -279,11 +289,7 @@ void TtfEpdFont::initFace(Face& f) {
     // equalizes stem widths across the face. Darkening nudges borderline-thin
     // strokes over the threshold. The other inks trade that evenness for the
     // designed letter widths, which the gray edge levels carry well enough.
-    using Hinting = freeink::font::FtFont::HintingMode;
-    freeink::font::FtFont::RenderOptions ro;
-    ro.hinting = ink_ == Ink::Square ? Hinting::Auto : ink_ == Ink::Rich ? Hinting::None : Hinting::Light;
-    ro.stemDarkening = ink_ != Ink::Rich;
-    if (!f.ft->setRenderOptions(ro)) {
+    if (!f.ft->setRenderOptions(renderOptions(ink_, size26_6_))) {
       LOG_ERR("TTF", "Auto hinting unavailable (FREEINK_FONT_ENABLE_AUTOHINT not compiled)");
     }
     // GPOS kerning: modern variable fonts (e.g. Merriweather VF) ship pair kerning
@@ -475,10 +481,7 @@ const EpdGlyph* TtfEpdFont::faultGlyph(Face& f, const uint32_t cp, const bool al
   const uint32_t size26_6 = f.owner->size26_6_;
   if ((master_ ? master_ : this)->ink_ == Ink::Rich) {
     // Every size shares the face, so its weight has to follow the size being drawn.
-    freeink::font::FtFont::RenderOptions ro;
-    ro.hinting = freeink::font::FtFont::HintingMode::None;
-    ro.embolden26_6 = richInk(size26_6);
-    f.ft->setRenderOptions(ro);
+    f.ft->setRenderOptions(renderOptions(Ink::Rich, size26_6));
   }
   freeink::font::FtFont::GlyphMetrics gm;
   const bool haveMetrics = f.ft->metricsGlyph26_6(gid, size26_6, gm);
@@ -590,7 +593,14 @@ const EpdGlyph* TtfEpdFont::faultGlyph(Face& f, const uint32_t cp, const bool al
         // page-turn pass inks ANY nonzero level, so the 25% start is what
         // gives CJK strokes their full weight; starting at 50% rendered
         // visibly thinner than cpfont.
-        const uint8_t v = lighter ? (a < 88 ? 0 : a < 144 ? 1 : a < 200 ? 2 : 3) : (a < 64 ? 0 : a < 128 ? 1 : a < 192 ? 2 : 3);
+        const uint8_t v = lighter ? (a < 88    ? 0
+                                     : a < 144 ? 1
+                                     : a < 200 ? 2
+                                               : 3)
+                                  : (a < 64    ? 0
+                                     : a < 128 ? 1
+                                     : a < 192 ? 2
+                                               : 3);
         dst[i >> 2] |= static_cast<uint8_t>(v << ((3 - (i & 3)) * 2));
       } else if (a >= 128) {
         dst[i >> 3] |= static_cast<uint8_t>(1u << (7 - (i & 7)));

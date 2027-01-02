@@ -288,9 +288,10 @@ TEST(EvenLineBreaks, KeepsWordsWholeWhenTheGapsAreGood) {
 
 TEST(EvenLineBreaks, NoTextIsLostAndGapsAreNoWiderThanWithWholeWords) {
   Hyphenator::setPreferredLanguage("en");
-  const std::vector<const char*> words{"the",  "extraordinary", "imagination", "of",        "a",   "wonderful",
-                                       "university", "in",  "the",         "international", "community", "was",
-                                       "considered", "a",   "remarkable",  "development", "by",  "everybody"};
+  const std::vector<const char*> words{
+      "the", "extraordinary", "imagination", "of",  "a",          "wonderful", "university", "in",
+      "the", "international", "community",   "was", "considered", "a",         "remarkable", "development",
+      "by",  "everybody"};
   std::string all;
   for (const char* word : words) all += word;
   for (uint16_t width = 120; width <= 320; width += 8) {
