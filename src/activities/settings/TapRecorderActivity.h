@@ -1,7 +1,8 @@
 #pragma once
 
+#include <HalMemory.h>
+
 #include <cstdint>
-#include <memory>
 #include <string>
 
 #include "activities/Activity.h"
@@ -28,7 +29,7 @@ class TapRecorderActivity final : public Activity {
   void show(State next);
 
   State state = State::Ready;
-  std::unique_ptr<int16_t[]> samples;
+  HalMemory::PsramBuffer samples;  // x, y, and z of each, as int16_t
   unsigned long startedMs = 0;
   std::string path;
 };

@@ -128,6 +128,25 @@ TEST(HighlightIndex, KnowsItsBookAfterAMove) {
   EXPECT_TRUE(index.isFrom(0, "/read/a (2).epub"));
 }
 
+TEST(HighlightIndex, NamesABookThatSyncFoundFirst) {
+  fake::reset();
+  highlight("/shelf/Emma - Jane Austen.epub", "", {"one"});
+  {
+    HighlightIndex index;
+    ASSERT_TRUE(load(index));
+    EXPECT_EQ(index.bookTitle(0), "Emma - Jane Austen");
+  }
+  {
+    ClippingStore store;  // opening the book fills in its title
+    ASSERT_TRUE(store.loadForBook("/shelf/Emma - Jane Austen.epub", "Emma", "Jane Austen", "epub"));
+    store.unload();
+  }
+  HighlightIndex index;
+  ASSERT_TRUE(load(index));
+  ASSERT_EQ(index.count(), 1u);
+  EXPECT_EQ(index.bookTitle(0), "Emma");
+}
+
 TEST(HighlightIndex, BringsBackABackup) {
   fake::reset();
   highlight("/a.epub", "Emma", {"one"});

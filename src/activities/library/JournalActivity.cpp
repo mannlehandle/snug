@@ -95,16 +95,18 @@ void JournalActivity::activateIndex(const int index) {
   app.clearTapFlash();
   enum class Choice : uint8_t { Read, Open, Delete };
   const char* options[] = {tr(STR_JOURNAL_READ), tr(STR_JOURNAL_OPEN_BOOK), tr(STR_DELETE)};
-  optionPopup.show(tr(STR_TOOL_HIGHLIGHT), highlights.bookTitle(index).c_str(), options, 3, 0,
-                   [this, index](const int picked) {
-                     if (static_cast<Choice>(picked) == Choice::Read) {
-                       readHighlight(index);
-                     } else if (static_cast<Choice>(picked) == Choice::Open) {
-                       openBook(index);
-                     } else {
-                       confirmDelete(index);
-                     }
-                   });
+  std::string from = titleFont::shortTitle(highlights.bookTitle(index));
+  char chapter[CLIPPING_CHAPTER_TITLE_MAX];
+  if (highlights.readChapter(index, chapter) && chapter[0] != '\0') from += SEPARATOR + std::string(chapter);
+  optionPopup.show(tr(STR_TOOL_HIGHLIGHT), from.c_str(), options, 3, 0, [this, index](const int picked) {
+    if (static_cast<Choice>(picked) == Choice::Read) {
+      readHighlight(index);
+    } else if (static_cast<Choice>(picked) == Choice::Open) {
+      openBook(index);
+    } else {
+      confirmDelete(index);
+    }
+  });
   requestUpdate();
 }
 
@@ -220,8 +222,7 @@ void JournalActivity::readHighlightRows(const int first) {
     auto& quote = quotes[row];
     if (!highlights.readPreview(index, quote.data(), quote.size())) LOG_ERR("JRNL", "cannot read highlight %d", index);
     details[row] = titleFont::shortTitle(highlights.bookTitle(index));
-    char chapter[CLIPPING_CHAPTER_TITLE_MAX];
-    if (highlights.readChapter(index, chapter) && chapter[0] != '\0') details[row] += SEPARATOR + std::string(chapter);
+    if (!highlights.bookAuthor(index).empty()) details[row] += SEPARATOR + highlights.bookAuthor(index);
     fui::ListItem item;
     item.label = quote.data();
     item.subtitle = details[row].c_str();

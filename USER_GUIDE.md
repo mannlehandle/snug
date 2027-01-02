@@ -168,7 +168,7 @@ The index is created automatically the first time the Library is opened, and it 
 
 The Journal keeps two things. Change between them with the tabs at the top.
 
-- **Highlights** – Every highlight and clipping from every book, newest first, with the book and chapter it came from. Select one to **Read it in full**, **Open the book** where you last left it, or **Delete** it. Deleting it here also removes it from the book. The Journal shows the newest 2,000 highlights, from up to 500 books (500 highlights and 120 books on the X3 and X4). If it can't find a book you have moved or renamed, open the **Library** so it can update its list, then try again.
+- **Highlights** – Every highlight and clipping from every book, newest first, with the book and author it came from. Select one to **Read it in full**, **Open the book** where you last left it, or **Delete** it. Deleting it here also removes it from the book. The Journal shows the newest 2,000 highlights, from up to 500 books (500 highlights and 120 books on the X3 and X4). If it can't find a book you have moved or renamed, open the **Library** so it can update its list, then try again.
 - **Diary** – The books you read each day, how long you spent on each, and when you finished one. The line at the top adds up the month. The Diary shows the newest 800 entries (200 on the X3 and X4), one for each book you read in a day. It uses the reading sessions already saved on the card, so days from before you installed Snug 0.15 are there too.
 
 The Diary needs the date. If your reader has never connected to Wi-Fi or set its clock, sessions are not recorded.
@@ -342,7 +342,7 @@ Settings are grouped into **System**, **Display**, **Reader**, **Controls**, **L
 
   Headings that a book leaves without space below them get half a line when **Extra Paragraph Spacing** is off.
 
-- **Dictionary**: Select the StarDict dictionary used for word lookups while reading, or "None" to disable lookups. *(Only shown when at least one dictionary folder exists under `/dictionaries/` on the SD card — see [docs/dictionary.md](docs/dictionary.md) for setup and usage.)*
+- **Dictionary**: Select the StarDict dictionary used for word lookups while reading, or "None" to disable lookups. *(Until a dictionary folder exists under `/dictionaries/` on the SD card, this only reminds you to add one — see [docs/dictionary.md](docs/dictionary.md) for setup and usage.)*
 
 - **Ink**: How text in `.ttf`, `.otf`, and `.ttc` fonts is drawn, including fonts embedded in books, on devices with external RAM. Open **Text Settings → Style**. It does not change built-in fonts or `.cpfont` files.
   - "Crisp" (default) - True letter shapes with sharp top and bottom edges
@@ -764,9 +764,9 @@ On readers with a gyroscope, such as the **Xteink X3**, **X4 Classic**, and **Pi
 
 ### Double-Tap the Back
 
-On readers with a suitable motion sensor, such as the **Xteink X3**, **X4 Classic**, and **Picco**, two quick taps on the back of the reader turn to the next page. Switch it on with **Double-Tap the Back** in the Controls settings. Light and hard taps both work, and so do taps on the front. Fingers resting on the back soften a tap, so leave it a little room.
+On readers with a suitable motion sensor, such as the **Xteink X3**, **X4 Classic**, and **Picco**, two quick taps on the back of the reader turn to the next page. Switch it on with **Double-Tap the Back** in the Controls settings. Light and hard taps both work, and so do taps on the front (on the Picco, only with the touchscreen off). Fingers resting on the back soften a tap, so leave it a little room.
 
-If taps are missed, **Tap Recorder** in the Controls settings (X4 Classic and Picco) saves 20 seconds of what the sensor feels as `snug-taps-1.bin` on the card. Attach it when you report the problem. The file holds only movement.
+If taps are missed, **Tap Recorder** in the Controls settings (X4 Classic and Picco) saves 20 seconds of what the sensor feels on the card, in a file such as `snug-taps-1.bin`. The screen shows its name. Attach it when you report the problem. The file holds only movement.
 
 It keeps working while the touchscreen is switched off, so you can rest your fingers on the page. Taps are ignored for a moment after you press a button or touch the screen. The setting doesn't appear on other readers, such as the EEGO A4.
 

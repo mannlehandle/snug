@@ -13,6 +13,7 @@ options depend on the device.
   Press is Confirm and the other two are Ignore.
 - **Button Labels** (devices without touch) shows or hides the labels beside the buttons.
 - **Taps and gestures** contains **Touch controls while reading**, the swipe options, and **Tap Zones**.
+- **Tap Recorder** (X4 Classic and Picco) saves what the motion sensor feels, for tuning **Double-Tap the Back**.
 
 On touch devices with a frontlight, **Edge Swipes for Light** in **Taps and
 gestures** lets a vertical slide along the left screen edge set the brightness

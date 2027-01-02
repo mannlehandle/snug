@@ -1,15 +1,16 @@
-#include "TapRecorderActivity.h"
+#include <HalTiltSensor.h>
+
+#if HAL_TAP_RECORDER
 
 #include <GfxRenderer.h>
 #include <HalStorage.h>
-#include <HalTiltSensor.h>
 #include <I18n.h>
 #include <Logging.h>
-#include <Memory.h>
 
 #include <cstdio>
 
 #include "MappedInputManager.h"
+#include "TapRecorderActivity.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 
@@ -35,14 +36,14 @@ void TapRecorderActivity::show(const State next) {
 }
 
 void TapRecorderActivity::start() {
-  if (!samples) samples = makeUniqueNoThrow<int16_t[]>(MAX_SAMPLES * 3);
+  if (!samples) samples = HalMemory::allocatePsram(MAX_SAMPLES * 3 * sizeof(int16_t));
   if (!samples) {
     LOG_ERR("TAP", "OOM: recording");
     show(State::Failed);
     return;
   }
   show(State::Recording);
-  halTiltSensor.recordTaps(samples.get(), MAX_SAMPLES);
+  halTiltSensor.recordTaps(reinterpret_cast<int16_t*>(samples.get()), MAX_SAMPLES);
   startedMs = millis();
 }
 
@@ -114,3 +115,5 @@ void TapRecorderActivity::render(RenderLock&&) {
   }
   renderer.displayBuffer();
 }
+
+#endif

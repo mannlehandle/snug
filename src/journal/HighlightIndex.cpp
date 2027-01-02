@@ -83,14 +83,18 @@ void HighlightIndex::readBook(const uint16_t place) {
   if (!Storage.openFileForRead("JRNL", book.file, in)) return;
   uint8_t version = 0;
   uint16_t total = 0;
-  std::string skipped;
+  std::string path;
   if (!serialization::tryReadPod(in, version) || !serialization::tryReadPod(in, total) ||
       ClippingStore::recordHeaderSize(version) == 0 ||
       !serialization::tryReadString(in, book.title, CLIPPING_TEXT_MAX) ||
-      !serialization::tryReadString(in, skipped, CLIPPING_TEXT_MAX) ||
-      !serialization::tryReadString(in, skipped, CLIPPING_TEXT_MAX)) {
+      !serialization::tryReadString(in, book.author, CLIPPING_TEXT_MAX) ||
+      !serialization::tryReadString(in, path, CLIPPING_TEXT_MAX)) {
     LOG_ERR("JRNL", "cannot read %s", book.file.c_str());
     return;
+  }
+  if (book.title.empty()) {
+    book.title = path.substr(path.find_last_of('/') + 1);
+    book.title.resize(std::min(book.title.size(), book.title.find_last_of('.')));
   }
   book.version = version;
   Entry entry{};

@@ -10,9 +10,6 @@
 
 HalTiltSensor halTiltSensor;  // Singleton instance
 
-// Boards with a QMI8658; the rest leave the tap code out.
-#define HAL_BACK_TAP (FREEINK_DEVICE_X3 || FREEINK_DEVICE_X4CLASSIC || FREEINK_DEVICE_PICCO || FREEINK_DEVICE_WS397)
-
 #if HAL_BACK_TAP
 namespace {
 // QMI8658 registers (datasheet sections 5 and 8). Imu covers the rest of the chip.
@@ -241,11 +238,13 @@ void HalTiltSensor::pollTaps(const bool listening, const bool inputActive) {
       return;
     }
     remaining -= length;
+#if HAL_TAP_RECORDER
     if (_recording) {
       for (size_t i = 0; i + 6 <= length && _recorded < _recordingCapacity; i += sampleSize) {
         std::memcpy(_recording + 3 * _recorded++, data + i, 6);
       }
     }
+#endif
     if (ignore) continue;
     for (size_t i = 0; i + 6 <= length; i += sampleSize) {
       const auto value = [&](const size_t at) { return static_cast<int16_t>(data[i + at] | data[i + at + 1] << 8); };
@@ -270,8 +269,8 @@ void HalTiltSensor::update(const uint8_t mode, const uint8_t orientation, const 
   }
 
   const bool tilt = mode != CrossPointTiltPageTurn::TILT_OFF;
-  const bool taps = (backTap || _recording) && _tapAddr != 0;
-  const bool listening = inReader || _recording;
+  const bool taps = (backTap || isRecording()) && _tapAddr != 0;
+  const bool listening = inReader || isRecording();
   // State machine: wake up or sleep based on the enabled flags
   if ((tilt || taps) && !_isAwake) {
     _isAwake = wake();
@@ -377,12 +376,14 @@ bool HalTiltSensor::wasTiltedBack() {
   return val;
 }
 
+#if HAL_TAP_RECORDER
 void HalTiltSensor::recordTaps(int16_t* samples, const size_t capacity) {
   _recording = samples;
   _recordingCapacity = capacity;
   if (samples) _recorded = 0;
   _tapEvent = false;
 }
+#endif
 
 bool HalTiltSensor::wasBackTapped() {
   const bool tapped = _tapEvent && millis() - _tapEventMs < TAP_EVENT_LIFETIME_MS;

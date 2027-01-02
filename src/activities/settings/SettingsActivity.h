@@ -1,4 +1,5 @@
 #pragma once
+#include <HalTiltSensor.h>
 #include <I18n.h>
 #include <VectorFontSupport.h>
 
@@ -18,10 +19,11 @@ enum class SettingType : uint8_t { TOGGLE, ENUM, ACTION, VALUE, STRING };
 
 enum class SettingAction {
   None,
+  AddDictionary,
   RemapFrontButtons,
   CustomiseStatusBar,
   ClockSettings,
-#if BOARD_HAS_PSRAM
+#if HAL_TAP_RECORDER
   TapRecorder,
 #endif
   KOReaderSync,

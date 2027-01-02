@@ -24,6 +24,7 @@ class HighlightIndex {
 
   size_t count() const { return used; }
   const std::string& bookTitle(size_t index) const { return books[entries[index].book].title; }
+  const std::string& bookAuthor(size_t index) const { return books[entries[index].book].author; }
   // Where the book was when the highlight was saved.
   std::string savedBookPath(size_t index) const;
   // Whether the highlight belongs to the book at this path.
@@ -46,7 +47,8 @@ class HighlightIndex {
   };
   struct Book {
     std::string file;
-    std::string title;
+    std::string title;  // the file's name when the title isn't known
+    std::string author;
     uint8_t version = 0;
   };
 

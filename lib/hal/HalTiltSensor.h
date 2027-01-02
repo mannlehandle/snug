@@ -5,6 +5,15 @@
 
 #include "BackTapDetector.h"
 
+// Boards with a QMI8658; the rest leave the tap code out.
+#define HAL_BACK_TAP (FREEINK_DEVICE_X3 || FREEINK_DEVICE_X4CLASSIC || FREEINK_DEVICE_PICCO || FREEINK_DEVICE_WS397)
+
+#if HAL_BACK_TAP && defined(BOARD_HAS_PSRAM)
+#define HAL_TAP_RECORDER 1  // a recording is too big for the other readers
+#else
+#define HAL_TAP_RECORDER 0
+#endif
+
 // TODO: Move enums into new header and share with CrossPointSettings.h
 namespace CrossPointOrientation {
 enum Value : uint8_t { PORTRAIT = 0, LANDSCAPE_CW = 1, INVERTED = 2, LANDSCAPE_CCW = 3 };
@@ -42,8 +51,8 @@ class HalTiltSensor {
 
   bool readGyro(float& gx, float& gy, float& gz) const;
 
-  // Double tap on the back (QMI8658 only). The chip queues half a second of
-  // samples, so a busy main loop doesn't miss a knock.
+  // Double tap on the back (QMI8658 only). The chip queues 128
+  // samples (an eighth of a second at 1000 Hz, half at 250 Hz), so a busy main loop doesn't miss a knock.
   static constexpr unsigned long TAP_POLL_INTERVAL_MS = 30;
   static constexpr unsigned long TAP_RETRY_MS = 100;
   static constexpr unsigned long TAP_SILENCE_MS = 300;
@@ -59,9 +68,14 @@ class HalTiltSensor {
   unsigned long _tapPollMs = 0;
   unsigned long _tapDataMs = 0;  // when samples last arrived
   unsigned long _tapIgnoreUntilMs = 0;
+#if HAL_TAP_RECORDER
   int16_t* _recording = nullptr;  // x, y, and z of each sample
   size_t _recordingCapacity = 0;
   size_t _recorded = 0;
+  bool isRecording() const { return _recording != nullptr; }
+#else
+  static constexpr bool isRecording() { return false; }
+#endif
 
   void findTapSensor();
   bool startTapSampling(bool withTilt);
@@ -88,9 +102,11 @@ class HalTiltSensor {
 
   bool canSenseBackTaps() const { return _available && _tapAddr != 0; }
 
+#if HAL_TAP_RECORDER
   // Keeps every sample in `samples`, three values each, until called with null.
   void recordTaps(int16_t* samples, size_t capacity);
   size_t recordedTapSamples() const { return _recorded; }
+#endif
 
   // Returns true once per double tap on the back. Consumed on read.
   bool wasBackTapped();

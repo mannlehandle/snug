@@ -467,6 +467,8 @@ bool ClippingStore::readFromFile() {
     return false;
   }
 
+  // Sync can create the file before it knows the title, so fill it in when the book is opened.
+  if (count > 0 && ((title.empty() && !bookTitle.empty()) || (author.empty() && !bookAuthor.empty()))) dirty = true;
   if (bookTitle.empty()) bookTitle = std::move(title);
   if (bookAuthor.empty()) bookAuthor = std::move(author);
   if (bookFilePath.empty()) bookFilePath = std::move(storedPath);

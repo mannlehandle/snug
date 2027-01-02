@@ -181,7 +181,7 @@ void SettingsActivity::rebuildSettings() {
       }
       addGroup(ControlsGroup::Side, StrId::STR_SIDE_BUTTONS, SettingAction::ControlsSide);
       addGroup(ControlsGroup::Touch, StrId::STR_TAPS_AND_GESTURES, SettingAction::ControlsTouch);
-#if BOARD_HAS_PSRAM
+#if HAL_TAP_RECORDER
       if (halTiltSensor.canSenseBackTaps()) {
         addAction(section, StrId::STR_TAP_RECORDER, SettingAction::TapRecorder);
       }
@@ -231,6 +231,7 @@ void SettingsActivity::rebuildSettings() {
     addAction(SettingsSection::General, StrId::STR_CLOCK, SettingAction::ClockSettings);
   }
   addAction(SettingsSection::Reader, StrId::STR_CUSTOMISE_STATUS_BAR, SettingAction::CustomiseStatusBar);
+  if (dictionaries.empty()) addAction(SettingsSection::Reader, StrId::STR_DICTIONARY, SettingAction::AddDictionary);
   addAction(SettingsSection::Reader, StrId::STR_CLEAR_READING_CACHE, SettingAction::ClearCache);
 
   addAction(SettingsSection::Library, StrId::STR_UP_NEXT, SettingAction::UpNext);
@@ -453,6 +454,9 @@ void SettingsActivity::toggleSelectedSetting() {
       case SettingAction::RemapFrontButtons:
         startActivityForResult(std::make_unique<ButtonRemapActivity>(renderer, mappedInput), resultHandler);
         break;
+      case SettingAction::AddDictionary:
+        activityManager.showNotice(StrId::STR_ADD_DICTIONARY);
+        break;
       case SettingAction::CustomiseStatusBar:
         startActivityForResult(std::make_unique<StatusBarSettingsActivity>(renderer, mappedInput), resultHandler);
         break;
@@ -463,7 +467,7 @@ void SettingsActivity::toggleSelectedSetting() {
           LOG_ERR("SETTINGS", "OOM: ClockSettingsActivity");
         }
         break;
-#if BOARD_HAS_PSRAM
+#if HAL_TAP_RECORDER
       case SettingAction::TapRecorder:
         if (auto activity = makeUniqueNoThrow<TapRecorderActivity>(renderer, mappedInput)) {
           startActivityForResult(std::move(activity), resultHandler);
