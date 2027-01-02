@@ -80,7 +80,7 @@ std::vector<HeadlineWord> headlineWords(const std::string& passage) {
     if (word.empty()) return;
     const bool little = isLittle(word);
     const std::string text = withCurlyApostrophes(word);
-    words.push_back({little ? text : inCapitals(text), little, false});
+    words.push_back({little ? text : inCapitals(text), little});
   };
   size_t start = 0;
   while (start < passage.size()) {
@@ -88,7 +88,13 @@ std::vector<HeadlineWord> headlineWords(const std::string& passage) {
     while (start < space) {
       const size_t dash = std::min(passage.find(DASH, start), space);
       add(passage.substr(start, dash - start));
-      if (dash < space) words.push_back({std::string(DASH), true, !words.empty()});
+      if (dash < space) {
+        if (words.empty()) {
+          words.push_back({std::string(DASH), true});
+        } else {
+          words.back().text += DASH;
+        }
+      }
       start = std::min(dash + DASH.size(), space);
     }
     start = space + 1;

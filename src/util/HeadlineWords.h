@@ -4,11 +4,10 @@
 #include <vector>
 
 // A passage split for setting as a headline: the words that carry it in capitals,
-// and the little ones between them as written.
+// and the little ones between them as written. A dash belongs to the word before it.
 struct HeadlineWord {
   std::string text;
   bool little;
-  bool staysWithPrevious;  // a dash never starts a line
 };
 
 std::vector<HeadlineWord> headlineWords(const std::string& passage);

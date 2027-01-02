@@ -3,12 +3,11 @@
 #include "util/HeadlineWords.h"
 
 namespace {
-// Little words in brackets, and + where a word stays with the one before it.
+// Little words in brackets.
 std::string shown(const std::string& passage) {
   std::string out;
   for (const auto& word : headlineWords(passage)) {
     if (!out.empty()) out += ' ';
-    if (word.staysWithPrevious) out += '+';
     out += word.little ? "[" + word.text + "]" : word.text;
   }
   return out;
@@ -24,7 +23,7 @@ TEST(HeadlineWords, LittleWordsStaySmall) {
 }
 
 TEST(HeadlineWords, DashesNeverStartALine) {
-  EXPECT_EQ(shown("nothing—absolutely nothing — half"), "NOTHING +[—] ABSOLUTELY NOTHING +[—] HALF");
+  EXPECT_EQ(shown("nothing—absolutely nothing — half"), "NOTHING— ABSOLUTELY NOTHING— HALF");
   EXPECT_EQ(shown("—Who goes there?"), "[—] [Who] GOES [there?]");
 }
 

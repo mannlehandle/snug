@@ -88,48 +88,6 @@ ruby -rdigest -e 'puts [
 ].map{|f| Digest::SHA256.hexdigest(File.read(f)).to_i(16) }.sum % (2 ** 32) - (2 ** 31)'
 ))"
 
-echo "#define HEADLINE_28_FONT_ID ($(
-ruby -rdigest -e 'puts [
-  "./headline_28.h",
-].map{|f| Digest::SHA256.hexdigest(File.read(f)).to_i(16) }.sum % (2 ** 32) - (2 ** 31)'
-))"
-
-echo "#define HEADLINE_22_FONT_ID ($(
-ruby -rdigest -e 'puts [
-  "./headline_22.h",
-].map{|f| Digest::SHA256.hexdigest(File.read(f)).to_i(16) }.sum % (2 ** 32) - (2 ** 31)'
-))"
-
-echo "#define HEADLINE_15_FONT_ID ($(
-ruby -rdigest -e 'puts [
-  "./headline_15.h",
-].map{|f| Digest::SHA256.hexdigest(File.read(f)).to_i(16) }.sum % (2 ** 32) - (2 ** 31)'
-))"
-
-echo "#define ASIDE_32_FONT_ID ($(
-ruby -rdigest -e 'puts [
-  "./aside_32.h",
-].map{|f| Digest::SHA256.hexdigest(File.read(f)).to_i(16) }.sum % (2 ** 32) - (2 ** 31)'
-))"
-
-echo "#define ASIDE_25_FONT_ID ($(
-ruby -rdigest -e 'puts [
-  "./aside_25.h",
-].map{|f| Digest::SHA256.hexdigest(File.read(f)).to_i(16) }.sum % (2 ** 32) - (2 ** 31)'
-))"
-
-echo "#define ASIDE_17_FONT_ID ($(
-ruby -rdigest -e 'puts [
-  "./aside_17.h",
-].map{|f| Digest::SHA256.hexdigest(File.read(f)).to_i(16) }.sum % (2 ** 32) - (2 ** 31)'
-))"
-
-echo "#define LABEL_9_FONT_ID ($(
-ruby -rdigest -e 'puts [
-  "./label_9.h",
-].map{|f| Digest::SHA256.hexdigest(File.read(f)).to_i(16) }.sum % (2 ** 32) - (2 ** 31)'
-))"
-
 FONT_ID_NAMES=(
   NOTOSANS_12_FONT_ID
   NOTOSANS_14_FONT_ID
@@ -142,13 +100,6 @@ FONT_ID_NAMES=(
   TITLE_SMALL_FONT_ID
   AUTHOR_FONT_ID
   UI_20_DIGITS_FONT_ID
-  HEADLINE_28_FONT_ID
-  HEADLINE_22_FONT_ID
-  HEADLINE_15_FONT_ID
-  ASIDE_32_FONT_ID
-  ASIDE_25_FONT_ID
-  ASIDE_17_FONT_ID
-  LABEL_9_FONT_ID
 )
 
 echo ""

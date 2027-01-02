@@ -1,6 +1,13 @@
 #include "HighlightPoster.h"
 
+#include <VectorFontSupport.h>
+
+#if CROSSPOINT_VECTOR_FONTS
+
+#include <FtFont.h>
 #include <Utf8.h>
+#include <builtinFonts/aside_ttf.h>
+#include <builtinFonts/headline_ttf.h>
 
 #include <algorithm>
 #include <cstdint>
@@ -10,95 +17,115 @@
 #include "util/HeadlineWords.h"
 
 namespace {
-struct Size {
-  int capitals;
-  int italics;
-  int step;
-  int space;
+// Outlines scale evenly, so text is measured once at this size and scaled.
+constexpr int MEASURED_AT = 200;
+
+struct Extent {
+  int width = 0;
+  int above = 0;  // ink above the baseline
+  int below = 0;  // ink below it
+
+  Extent at(const int size) const {
+    return {width * size / MEASURED_AT, above * size / MEASURED_AT, below * size / MEASURED_AT};
+  }
 };
-constexpr Size SIZES[] = {{HEADLINE_28_FONT_ID, ASIDE_32_FONT_ID, 65, 14},
-                          {HEADLINE_22_FONT_ID, ASIDE_25_FONT_ID, 52, 11},
-                          {HEADLINE_15_FONT_ID, ASIDE_17_FONT_ID, 37, 8}};
-constexpr int8_t LABEL_TRACKING = 1;
-constexpr int RULE_GAP = 32;
-constexpr int LABEL_GAP = 12;
 
-bool canShow(const GfxRenderer& renderer, const int fontId, const std::string& text) {
-  const auto& fonts = renderer.getFontMap();
-  const auto font = fonts.find(fontId);
-  if (font == fonts.end()) return false;
-  auto cursor = reinterpret_cast<const unsigned char*>(text.c_str());
-  while (const uint32_t cp = utf8NextCodepoint(&cursor)) {
-    if (!font->second.hasCodepoint(cp)) return false;
+class Face {
+ public:
+  Face(const uint8_t* data, const uint32_t length) {
+    freeink::font::FtFont::RenderOptions options;
+    options.hinting = freeink::font::FtFont::HintingMode::None;
+    ready = font.init(data, length, MEASURED_AT) && font.setRenderOptions(options);
   }
-  return true;
-}
 
-// Calls place(word, x) for each word and returns the width of them all. The
-// small capitals are letterspaced, so their word spaces are wider than the face's own.
-template <typename Place>
-int layLabel(const GfxRenderer& renderer, const std::string& text, const Place& place) {
-  constexpr int SPACE = 7;
-  int x = 0;
-  size_t start = 0;
-  while (start < text.size()) {
-    const size_t end = std::min(text.find(' ', start), text.size());
-    const std::string word = text.substr(start, end - start);
-    if (x > 0) x += SPACE;
-    place(word, x);
-    x += renderer.getTextAdvanceX(LABEL_9_FONT_ID, word.c_str(), EpdFontFamily::REGULAR, LABEL_TRACKING);
-    start = end + 1;
+  bool isReady() const { return ready; }
+
+  // False when the face lacks a letter.
+  bool measure(const std::string& text, Extent& out) {
+    out = {};
+    int pen = 0;
+    return eachLetter(text, MEASURED_AT, [&](const uint32_t cp, const int kerning) {
+      freeink::font::FtFont::GlyphMetrics metrics;
+      if (!font.hasGlyph(cp) || !font.metrics26_6(cp, MEASURED_AT * 64, metrics)) return false;
+      pen += kerning + metrics.advance26_6;
+      out.width = (pen + 63) / 64;
+      if (metrics.height > 0) {
+        out.above = std::max<int>(out.above, metrics.top);
+        out.below = std::max<int>(out.below, metrics.height - metrics.top);
+      }
+      return true;
+    });
   }
-  return x;
-}
 
-int labelWidth(const GfxRenderer& renderer, const std::string& text) {
-  return layLabel(renderer, text, [](const std::string&, int) {});
-}
+  void draw(const GfxRenderer& renderer, const std::string& text, const int left, const int baseline, const int size) {
+    // At small sizes the hairlines are thinner than a pixel and would drop out.
+    const int inkFrom = size < 48 ? 56 : 112;
+    int pen = left * 64;
+    eachLetter(text, size, [&](const uint32_t cp, const int kerning) {
+      freeink::font::FtFont::GlyphMetrics metrics;
+      if (!font.metrics26_6(cp, size * 64, metrics)) return true;
+      pen += kerning;
+      if (const auto* glyph = font.rasterize26_6(cp, size * 64)) {
+        const int x = (pen + 32) / 64 + glyph->xoff;
+        for (int row = 0; row < glyph->height; ++row) {
+          for (int column = 0; column < glyph->width; ++column) {
+            if (glyph->pixels[row * glyph->width + column] >= inkFrom) {
+              renderer.drawPixel(x + column, baseline + glyph->yoff + row);
+            }
+          }
+        }
+      }
+      pen += metrics.advance26_6;
+      return true;
+    });
+  }
 
-void drawLabel(const GfxRenderer& renderer, const int left, const int y, const std::string& text) {
-  layLabel(renderer, text, [&](const std::string& word, const int x) {
-    renderer.drawText(LABEL_9_FONT_ID, left + x, y, word.c_str(), true, EpdFontFamily::REGULAR,
-                      BidiUtils::BidiBaseDir::AUTO, LABEL_TRACKING);
-  });
-}
+ private:
+  template <typename Each>
+  bool eachLetter(const std::string& text, const int size, const Each& each) {
+    auto cursor = reinterpret_cast<const unsigned char*>(text.c_str());
+    uint32_t previous = 0;
+    while (const uint32_t cp = utf8NextCodepoint(&cursor)) {
+      if (!each(cp, previous != 0 ? font.kerning26_6(previous, cp, size * 64) : 0)) return false;
+      previous = cp;
+    }
+    return true;
+  }
 
-struct Line {
+  freeink::font::FtFont font;
+  bool ready = false;
+};
+
+struct Run {
+  std::string text;
+  bool little;
+  int size;
+  Extent extent;  // at size
+};
+using Line = std::vector<Run>;
+
+struct Range {
   size_t first;
   size_t end;
-  int width;
 };
 
-// The fewest lines that hold the words, each as even as the others can be.
-// Empty when a word, or a word and its dash, is wider than the line, or when it takes more than most lines.
-std::vector<Line> breakLines(const std::vector<HeadlineWord>& words, const std::vector<int>& widths, const int space,
-                             const int width, const int most) {
-  // Pieces that must stay on one line.
-  std::vector<Line> pieces;
-  for (size_t i = 0; i < words.size(); ++i) {
-    if (words[i].staysWithPrevious && !pieces.empty()) {
-      pieces.back().end = i + 1;
-      pieces.back().width += space + widths[i];
-    } else {
-      pieces.push_back({i, i + 1, widths[i]});
-    }
-    if (pieces.back().width > width) return {};
-  }
-
-  // best[end] is the smallest sum of squared gaps for the first `end` pieces in the current number of lines.
-  const size_t count = pieces.size();
+// The fewest lines that hold the widths, each as even as the others can be.
+// Empty when one is wider than the line.
+std::vector<Range> breakLines(const std::vector<int>& widths, const int space, const int width) {
+  const size_t count = widths.size();
+  if (std::any_of(widths.begin(), widths.end(), [&](const int one) { return one > width; })) return {};
+  // best[end] is the smallest sum of squared gaps for the first `end` words in the current number of lines.
   constexpr uint32_t NEVER = UINT32_MAX;
   std::vector<uint32_t> best(count + 1, NEVER);
   best[0] = 0;
   std::vector<std::vector<uint16_t>> starts;
   while (best[count] == NEVER) {
-    if (static_cast<int>(starts.size()) == most) return {};
     std::vector<uint32_t> next(count + 1, NEVER);
     std::vector<uint16_t> from(count + 1, 0);
     for (size_t end = 1; end <= count; ++end) {
       int lineWidth = -space;
       for (size_t start = end; start-- > 0;) {
-        lineWidth += space + pieces[start].width;
+        lineWidth += space + widths[start];
         if (lineWidth > width) break;
         if (best[start] == NEVER) continue;
         const uint32_t gap = width - lineWidth;
@@ -112,78 +139,169 @@ std::vector<Line> breakLines(const std::vector<HeadlineWord>& words, const std::
     best = std::move(next);
     starts.push_back(std::move(from));
   }
-
-  std::vector<Line> lines(starts.size());
+  std::vector<Range> lines(starts.size());
   size_t end = count;
   for (size_t line = lines.size(); line-- > 0;) {
-    const size_t start = starts[line][end];
-    int lineWidth = -space;
-    for (size_t i = start; i < end; ++i) lineWidth += space + pieces[i].width;
-    lines[line] = {pieces[start].first, pieces[end - 1].end, lineWidth};
-    end = start;
+    lines[line] = {starts[line][end], end};
+    end = lines[line].first;
   }
   return lines;
 }
+
+class Poster {
+ public:
+  Poster(const GfxRenderer& renderer, const std::string& passage)
+      : renderer(renderer),
+        capitals(headline_ttf, sizeof(headline_ttf)),
+        italics(aside_ttf, sizeof(aside_ttf)),
+        words(headlineWords(passage)),
+        width(renderer.getScreenWidth() * 6 / 7) {}
+
+  bool draw(const std::string& title, const std::string& author) {
+    if (!capitals.isReady() || !italics.isReady() || words.empty()) return false;
+    for (const auto& word : words) {
+      if (!face(word.little).measure(word.text, extents.emplace_back())) return false;
+    }
+
+    const int screenHeight = renderer.getScreenHeight();
+    const int authorSize = width / 16;
+    Extent by;
+    if (!italics.measure(author, by)) return false;
+    by = by.at(authorSize);
+    const std::string book = renderer.truncatedText(AUTHOR_FONT_ID, title.c_str(), width);
+    const int bookHeight = book.empty() ? 0 : renderer.getLineHeight(AUTHOR_FONT_ID);
+    constexpr int CREDIT_GAP = 32;
+    const int credit = CREDIT_GAP + bookHeight + (author.empty() ? 0 : authorSize * 5 / 4);
+
+    const int room = screenHeight * 7 / 8 - credit;
+    if (!layBig(room) && !layEven(room)) return false;
+
+    renderer.clearScreen();
+    int y = (screenHeight - height - credit) / 2;
+    for (const Line& line : lines) {
+      int above = 0;
+      int below = 0;
+      int x = renderer.getScreenWidth() + space;
+      for (const Run& run : line) {
+        above = std::max(above, run.extent.above);
+        below = std::max(below, run.extent.below);
+        x -= run.extent.width + space;
+      }
+      x /= 2;
+      const int baseline = step > 0 ? y + step * 3 / 4 : y + above;
+      for (const Run& run : line) {
+        face(run.little).draw(renderer, run.text, x, baseline, run.size);
+        x += run.extent.width + space;
+      }
+      y += step > 0 ? step : above + below + gap;
+    }
+    y = (screenHeight + height - credit) / 2 + CREDIT_GAP;
+    if (!book.empty()) renderer.drawCenteredText(AUTHOR_FONT_ID, y, book.c_str());
+    if (by.width <= width) {
+      italics.draw(renderer, author, (renderer.getScreenWidth() - by.width) / 2, y + bookHeight + authorSize * 4 / 5,
+                   authorSize);
+    }
+    renderer.invertScreen();
+    return true;
+  }
+
+ private:
+  Face& face(const bool little) { return little ? italics : capitals; }
+
+  // Every line as wide as it can be, and the little words on small lines of their own.
+  bool layBig(const int room) {
+    std::vector<Run> runs;
+    const int plainSize = width / 8;
+    for (size_t first = 0; first < words.size();) {
+      const bool little = words[first].little;
+      const int size = little ? width / 11 : plainSize;
+      std::vector<int> widths;
+      size_t end = first;
+      for (; end < words.size() && words[end].little == little; ++end) {
+        // A word wider than the line gets a smaller line to itself.
+        widths.push_back(std::min(width, extents[end].at(size).width));
+      }
+      for (const Range& range : breakLines(widths, size / 4, width)) {
+        Run run{"", little, 0, {}};
+        for (size_t i = range.first; i < range.end; ++i) {
+          // No space after a dash: U+2014 ends in 0x94.
+          if (!run.text.empty() && run.text.back() != '\x94') run.text += ' ';
+          run.text += words[first + i].text;
+        }
+        if (!face(little).measure(run.text, run.extent)) return false;
+        // Commas may hang into the gap, so that the capitals stay evenly spaced.
+        if (!little) run.extent.below = 0;
+        runs.push_back(std::move(run));
+      }
+      first = end;
+    }
+
+    // As large as the room allows. Below the smallest, the contrast is gone.
+    for (int largest = width / 3; largest >= width / 10; largest -= 2) {
+      const int small = std::clamp(largest * 2 / 5, width / 13, width / 9);
+      lines.clear();
+      gap = std::clamp(largest / 7, 10, 18);
+      step = 0;
+      height = -gap;
+      for (const Run& run : runs) {
+        const int widest = width * MEASURED_AT / std::max(1, run.extent.width);
+        const int size = std::min(run.little ? small : largest, widest);
+        const Extent extent = run.extent.at(size);
+        height += extent.above + extent.below + gap;
+        lines.push_back({{run.text, run.little, size, extent}});
+      }
+      if (height <= room) return true;
+    }
+    return false;
+  }
+
+  // Lines of one size, capitals and italics together.
+  bool layEven(const int room) {
+    for (int size = width / 8; size >= width / 15; size -= 2) {
+      const auto sizeOf = [&](const bool little) { return little ? size * 8 / 7 : size; };
+      std::vector<int> widths;
+      for (size_t i = 0; i < words.size(); ++i) widths.push_back(extents[i].at(sizeOf(words[i].little)).width);
+      space = size / 4;
+      step = size * 9 / 8;
+      const auto ranges = breakLines(widths, space, width);
+      height = static_cast<int>(ranges.size()) * step;
+      if (ranges.empty() || height > room) continue;
+      lines.clear();
+      for (const Range& range : ranges) {
+        Line& line = lines.emplace_back();
+        for (size_t i = range.first; i < range.end; ++i) {
+          const int wordSize = sizeOf(words[i].little);
+          line.push_back({words[i].text, words[i].little, wordSize, extents[i].at(wordSize)});
+        }
+      }
+      return true;
+    }
+    return false;
+  }
+
+  const GfxRenderer& renderer;
+  Face capitals;
+  Face italics;
+  std::vector<HeadlineWord> words;
+  std::vector<Extent> extents;  // of each word, as measured
+  const int width;
+  std::vector<Line> lines;
+  int height = 0;
+  int gap = 0;    // between the ink of two lines
+  int step = 0;   // between baselines, or 0 to go by the ink
+  int space = 0;  // between runs on a line
+};
 }  // namespace
 
 bool drawHighlightPoster(const GfxRenderer& renderer, const std::string& passage, const std::string& title,
                          const std::string& author) {
-  const auto words = headlineWords(passage);
-  if (words.empty()) return false;
-  const int screenWidth = renderer.getScreenWidth();
-  const int screenHeight = renderer.getScreenHeight();
-  const int margin = screenWidth / 14;
-  const int width = screenWidth - margin * 2;
+  return Poster(renderer, passage).draw(title, author);
+}
 
-  std::string book = inCapitals(title);
-  std::string by = inCapitals(author);
-  if (!canShow(renderer, LABEL_9_FONT_ID, book) || !canShow(renderer, LABEL_9_FONT_ID, by)) return false;
-  const auto shorten = [&](const std::string& text) {
-    return labelWidth(renderer, text) <= width ? text
-                                               : renderer.truncatedText(LABEL_9_FONT_ID, text.c_str(), width * 4 / 5);
-  };
-  book = shorten(book);
-  by = shorten(by);
-  const int labelStep = renderer.getLineHeight(LABEL_9_FONT_ID);
-  const bool oneLabelLine = labelWidth(renderer, book) + labelWidth(renderer, by) + margin <= width;
-  const int footer = RULE_GAP + 2 + LABEL_GAP + labelStep * (oneLabelLine ? 1 : 2);
+#else
 
-  for (const Size& size : SIZES) {
-    std::vector<int> widths;
-    widths.reserve(words.size());
-    for (const auto& word : words) {
-      const int font = word.little ? size.italics : size.capitals;
-      if (!canShow(renderer, font, word.text)) return false;
-      widths.push_back(renderer.getTextAdvanceX(font, word.text.c_str(), EpdFontFamily::REGULAR));
-    }
-    const int room = screenHeight - screenHeight / 6 - footer;
-    const auto lines = breakLines(words, widths, size.space, width, room / size.step);
-    if (lines.empty()) continue;
-    const int height = static_cast<int>(lines.size()) * size.step;
-
-    renderer.clearScreen();
-    int y = (screenHeight - height - footer) / 2;
-    for (const Line& line : lines) {
-      int x = (screenWidth - line.width) / 2;
-      const int baseline = y + size.step * 4 / 5;
-      for (size_t i = line.first; i < line.end; ++i) {
-        const int font = words[i].little ? size.italics : size.capitals;
-        renderer.drawText(font, x, baseline - renderer.getFontAscenderSize(font), words[i].text.c_str());
-        x += widths[i] + size.space;
-      }
-      y += size.step;
-    }
-    y += RULE_GAP;
-    renderer.fillRect(margin, y, width, 2);
-    y += 2 + LABEL_GAP;
-    if (oneLabelLine) {
-      drawLabel(renderer, margin, y, by);
-      drawLabel(renderer, screenWidth - margin - labelWidth(renderer, book), y, book);
-    } else {
-      drawLabel(renderer, (screenWidth - labelWidth(renderer, book)) / 2, y, book);
-      drawLabel(renderer, (screenWidth - labelWidth(renderer, by)) / 2, y + labelStep, by);
-    }
-    return true;
-  }
+bool drawHighlightPoster(const GfxRenderer&, const std::string&, const std::string&, const std::string&) {
   return false;
 }
+
+#endif

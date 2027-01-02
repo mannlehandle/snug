@@ -172,35 +172,13 @@ EpdFontFamily titleSmallFontFamily(13, &titleSmallFont);
 #ifdef BOARD_HAS_PSRAM
 // Used only by the Bedside home screen, which needs PSRAM for its covers.
 #define CROSSPOINT_BEDSIDE_FONTS 1
-#include <builtinFonts/aside_17.h>
-#include <builtinFonts/aside_25.h>
-#include <builtinFonts/aside_32.h>
 #include <builtinFonts/author_10.h>
 #include <builtinFonts/figtree_20_bold_digits.h>
-#include <builtinFonts/headline_15.h>
-#include <builtinFonts/headline_22.h>
-#include <builtinFonts/headline_28.h>
-#include <builtinFonts/label_9.h>
 
 EpdFont authorFont(&author_10);
 EpdFontFamily authorFontFamily(10, &authorFont);
 EpdFont ui20DigitsFont(&figtree_20_bold_digits);
 EpdFontFamily ui20DigitsFontFamily(20, &ui20DigitsFont);
-// A highlight on the sleep screen.
-EpdFont headline28Font(&headline_28);
-EpdFontFamily headline28FontFamily(28, &headline28Font);
-EpdFont headline22Font(&headline_22);
-EpdFontFamily headline22FontFamily(22, &headline22Font);
-EpdFont headline15Font(&headline_15);
-EpdFontFamily headline15FontFamily(15, &headline15Font);
-EpdFont aside32Font(&aside_32);
-EpdFontFamily aside32FontFamily(32, &aside32Font);
-EpdFont aside25Font(&aside_25);
-EpdFontFamily aside25FontFamily(25, &aside25Font);
-EpdFont aside17Font(&aside_17);
-EpdFontFamily aside17FontFamily(17, &aside17Font);
-EpdFont label9Font(&label_9);
-EpdFontFamily label9FontFamily(9, &label9Font);
 #endif
 #endif
 
@@ -850,13 +828,6 @@ void setupDisplayAndFonts(bool seamless = false) {
 #if CROSSPOINT_BEDSIDE_FONTS
   renderer.insertFont(AUTHOR_FONT_ID, authorFontFamily);
   renderer.insertFont(UI_20_DIGITS_FONT_ID, ui20DigitsFontFamily);
-  renderer.insertFont(HEADLINE_28_FONT_ID, headline28FontFamily);
-  renderer.insertFont(HEADLINE_22_FONT_ID, headline22FontFamily);
-  renderer.insertFont(HEADLINE_15_FONT_ID, headline15FontFamily);
-  renderer.insertFont(ASIDE_32_FONT_ID, aside32FontFamily);
-  renderer.insertFont(ASIDE_25_FONT_ID, aside25FontFamily);
-  renderer.insertFont(ASIDE_17_FONT_ID, aside17FontFamily);
-  renderer.insertFont(LABEL_9_FONT_ID, label9FontFamily);
 #endif
 
   sdFontSystem.begin(renderer, smallFontFamily, ui10FontFamily, ui12FontFamily);
