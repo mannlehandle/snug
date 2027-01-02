@@ -114,7 +114,7 @@ The Home screen is the main entry point to the firmware. From here you can navig
 
 When saved reading progress is available, Lyra shows the percentage and a progress bar below the book title and author.
 
-With the Bedside theme, tap the large book to carry on reading it, or tap one of the four books below to open that one. They are your recent books, topped up from your library; [Bedside Bottom Row](#361-display) can show your reading list or suggestions instead. The Up and Down buttons step through every book and menu item, and Left and Right, where a device has them, step through the menu.
+With the Bedside theme, tap the large book to carry on reading it, or tap one of the four books below to open that one. On devices without a touchscreen, step to a book and press **Confirm**. The four books are your recent books, topped up from your library; [Bedside Bottom Row](#361-display) can show your reading list or suggestions instead. The Up and Down buttons step through every book and menu item, and Left and Right, where a device has them, step through the menu.
 
 ### 3.2 Reading Mode
 
@@ -263,14 +263,14 @@ Settings are grouped into **System**, **Display**, **Reader**, **Controls**, **L
   - "Classic" - The original Crosspoint theme
   - "Lyra" - The new theme for Crosspoint featuring rounded elements and menu icons
   - "Lyra Extended" - Lyra, but displays 3 books instead of 1 on the **[Home Screen](#31-home-screen)**
-  - "Bedside" - Lyra, with the current book shown large beside its title and progress, and four more books below. Shown only on devices with enough memory, such as the EEGO A4, where it is the default. Updating from an earlier version switches to it once; choose another theme here to change back
+  - "Bedside" - Lyra, with the current book shown large beside its title and progress, and four more books below. Shown only on devices with enough memory, such as the EEGO A4, Xteink X4 Classic and BOOX Picco, where it is the default. Updating from an earlier version switches to it once; choose another theme here to change back
   - "Cover Grid" - Lyra, with up to seven covers on the **[Home Screen](#31-home-screen)**. Shown only on devices with enough memory
   - "RoundedRaff" - A rounded theme with additional visual styling
 
 - **Bedside Bottom Row**: What the four smaller books on the Bedside home screen are. On the reader, shown only with the Bedside theme:
 
   - "Recent books" (default) - The books you opened last, topped up from your library
-  - "Up next" - The first four unfinished books on your reading list. Tap the "Up next" heading, or the "+" in an empty space, to change the list
+  - "Up next" - The first four unfinished books on your reading list. Choose the "Up next" heading, or the "+" in an empty space, to change the list
   - "You might like" - Unread books from your library, chosen by the book you are reading: up to two by the same author, then books in the same folder, then others
 
 - **UI Font**: Choose the font used for menus, library titles, and other interface text. See [Menu Fonts](docs/sd-card-fonts.md#menu-fonts) for supported files and sizes.
@@ -370,7 +370,7 @@ Side buttons, and Taps and gestures where supported by the device. See the
   - "Confirm" / "Back" - On devices where the power button is separate from Confirm, a click acts as that front button; holding still sleeps. See the [Controls guide](docs/controls.md).
   - "Toggle touchscreen" - On touch devices, switches the touchscreen off or on.
 
-- **Long press**: The action for holding the power button. "Sleep" is the default. With another action, such as "Toggle touchscreen", keep holding for 2.5 seconds to sleep.
+- **Long press**: The action for holding the power button. "Sleep" is the default. With another action, such as "Refresh" or, on touch devices, "Toggle touchscreen", keep holding for 2.5 seconds to sleep.
 
 #### 3.6.4 System
 

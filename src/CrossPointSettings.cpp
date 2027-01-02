@@ -129,7 +129,9 @@ void CrossPointSettings::toJson(JsonDocument& doc) const {
   doc["doublePwrBtn"] = doublePwrBtn;
   doc["longPwrBtn"] = longPwrBtn;
   doc["touchscreenOff"] = touchscreenOff;
+#ifdef BOARD_HAS_PSRAM
   doc["bedsideIntroduced"] = true;
+#endif
 
   // Language -- managed by LanguageSelectActivity, not in SettingsList.
   // Stored as ISO code string ("EN", "DE", ...) for stability across enum reorders.
@@ -349,6 +351,12 @@ bool CrossPointSettings::fromJson(JsonVariantConst doc) {
                                                                                  : (uint8_t)IGNORE;
   doublePwrBtn = clamp(doc["doublePwrBtn"] | legacyDoublePwrBtn, (uint8_t)SHORT_PWRBTN_COUNT, defaultDoublePwrBtn());
   longPwrBtn = clamp(doc["longPwrBtn"] | (uint8_t)SLEEP, (uint8_t)SHORT_PWRBTN_COUNT, (uint8_t)SLEEP);
+  if (!BoardConfig::hasTouch()) {
+    // A card from a touch board may bring its touchscreen action along.
+    if (shortPwrBtn == PWR_TOUCHSCREEN) shortPwrBtn = IGNORE;
+    if (doublePwrBtn == PWR_TOUCHSCREEN) doublePwrBtn = defaultDoublePwrBtn();
+    if (longPwrBtn == PWR_TOUCHSCREEN) longPwrBtn = SLEEP;
+  }
   touchscreenOff = (doc["touchscreenOff"] | (uint8_t)0) ? 1 : 0;
   if (BoardConfig::hasHomeKey() && doc["homeButtonLongPressAction"].isNull() &&
       !doc["longPressMenuFunction"].isNull()) {

@@ -12,6 +12,7 @@
 #include "ReadingListStore.h"
 #include "components/UITheme.h"
 #include "components/UiAppHelpers.h"
+#include "util/NextReads.h"
 
 namespace fui = freeink::ui;
 
@@ -22,6 +23,7 @@ void UpNextActivity::onEnter() {
   RenderLock lock(*this);
   UiListActivity::onEnter();
   READING_LIST.pruneMissing();
+  pruneFinishedUpNext();
   rebuildRows();
 }
 

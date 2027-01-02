@@ -9,6 +9,9 @@
 
 // Fill the home screen's row after books.front(), the current book.
 
+// Takes finished books off the reading list.
+void pruneFinishedUpNext();
+
 // The reading list, in order. A finished book leaves the list here.
 void appendUpNext(std::vector<RecentBook>& books, size_t maxBooks);
 

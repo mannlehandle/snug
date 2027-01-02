@@ -102,6 +102,13 @@ std::vector<RecentBook> pickSuggestions(const std::vector<RecentBook>& shown, co
 }
 }  // namespace
 
+void pruneFinishedUpNext() {
+  const auto list = READING_LIST.getBooks();  // a copy: the loop removes from the list
+  for (const auto& entry : list) {
+    if (loadBookProgress(entry.path) >= FINISHED) READING_LIST.removeByPath(entry.path);
+  }
+}
+
 void appendUpNext(std::vector<RecentBook>& books, const size_t maxBooks) {
   const auto list = READING_LIST.getBooks();  // a copy: finished books are removed below
   for (const auto& entry : list) {

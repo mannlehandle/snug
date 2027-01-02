@@ -107,7 +107,9 @@ void CoverGridHomeUi::drawBedside(UiScreen& screen) {
   // The menu hangs from the bottom, the book row sits on the hairline, and the
   // current book takes the space that is left.
   const int navHeight = ICON_SIZE + 4 + renderer.getLineHeight(SMALL_FONT_ID);
-  const int navTop = safe.y + safe.height - navHeight;
+  // Button hints, where the board has them, need a gap below the menu's cursor.
+  const int hintGap = safe.height < UITheme::getContentArea(renderer).height ? 8 : 0;
+  const int navTop = safe.y + safe.height - navHeight - hintGap;
   const int hairline = navTop - 14;
   const int rowSlotWidth = (width - (BEDSIDE_ROW_BOOKS - 1) * ROW_GAP) / BEDSIDE_ROW_BOOKS;
   const int rowSlotHeight = slotHeight(rowSlotWidth);
