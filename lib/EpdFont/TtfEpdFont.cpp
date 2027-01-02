@@ -18,14 +18,15 @@
 namespace {
 // How much Ink::Rich widens outlines, in 1/64 pixel. The fixed part makes up for the stem darkening that the
 // hinted inks get, which is strongest at small sizes.
-constexpr int32_t richInk(const uint32_t size26_6) { return static_cast<int32_t>(size26_6 / 150) + 8; }
+constexpr int32_t richInk(const uint32_t size26_6) { return static_cast<int32_t>(size26_6 / 150) + 16; }
 
 freeink::font::FtFont::RenderOptions renderOptions(const TtfEpdFont::Ink ink, const uint32_t size26_6) {
   using Ink = TtfEpdFont::Ink;
   using Hinting = freeink::font::FtFont::HintingMode;
   freeink::font::FtFont::RenderOptions options;
   options.hinting = ink == Ink::Square ? Hinting::Auto : ink == Ink::Rich ? Hinting::None : Hinting::Light;
-  options.stemDarkening = ink != Ink::Rich;
+  // Darkening thickens stems: Fine goes without, and Rich widens its outlines instead.
+  options.stemDarkening = ink == Ink::Crisp || ink == Ink::Square;
   if (ink == Ink::Rich) options.embolden26_6 = richInk(size26_6);
   return options;
 }

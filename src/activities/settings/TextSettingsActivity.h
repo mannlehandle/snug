@@ -63,10 +63,13 @@ class TextSettingsActivity final : public UiTabListActivity {
   void onTabAction(int index) override;
   void stepTab(int direction) override { switchTab(direction); }
   void drawChrome() override;
+  void present() override;
   void drawFooter() override;
   bool handleButtons() override;
   bool handleCustomInput() override;
 
+  void drawPreview();
+  bool previewShowsGrays() const;
   void applyFamily(int listIndex);
   void applySize(int listIndex);
   // Repopulates sizes_ (and currentSizeIndex_) from the active family's

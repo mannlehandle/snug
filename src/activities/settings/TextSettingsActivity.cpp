@@ -34,7 +34,7 @@ constexpr StrId STYLE_ROW_NAME_IDS[] = {StrId::STR_FOCUS_READING,
                                         StrId::STR_READING_GUIDELINES,
                                         StrId::STR_HYPHENATION_NO_PREVIEW,
                                         StrId::STR_EMBEDDED_STYLE_NO_PREVIEW,
-                                        StrId::STR_TEXT_AA_NO_PREVIEW,
+                                        StrId::STR_TEXT_AA,
 #if CROSSPOINT_VECTOR_FONTS
                                         StrId::STR_PUBLISHER_FONTS,
                                         StrId::STR_TEXT_INK
@@ -45,6 +45,10 @@ constexpr StrId PUBLISHER_FONTS_IDS[] = {StrId::STR_STATE_OFF, StrId::STR_PUBLIS
                                          StrId::STR_PUBLISHER_FONTS_ALL};
 constexpr StrId INK_IDS[] = {StrId::STR_TEXT_INK_CRISP, StrId::STR_TEXT_INK_RICH, StrId::STR_TEXT_INK_FINE,
                              StrId::STR_TEXT_INK_SQUARE};
+// The picker says what each ink does; the settings row only names it.
+constexpr StrId INK_CHOICE_IDS[] = {StrId::STR_TEXT_INK_CRISP_CHOICE, StrId::STR_TEXT_INK_RICH_CHOICE,
+                                    StrId::STR_TEXT_INK_FINE_CHOICE, StrId::STR_TEXT_INK_SQUARE_CHOICE};
+static_assert(std::size(INK_CHOICE_IDS) == std::size(INK_IDS));
 #endif
 
 int findCurrentFontIndex(const SdCardFontRegistry* registry, const char* sdFontFamilyName, uint8_t fontFamily) {
@@ -296,7 +300,10 @@ const char* TextSettingsActivity::confirmLabelText() const {
 
 void TextSettingsActivity::drawChrome() {
   GUI.drawHeader(renderer, UITheme::getInstance().getHeaderRect(renderer, true, false), tr(STR_TEXT_SETTINGS));
+  drawPreview();
+}
 
+void TextSettingsActivity::drawPreview() {
   const char* familyName = (currentFamilyIndex_ >= 0 && currentFamilyIndex_ < static_cast<int>(fonts_.size()))
                                ? fonts_[currentFamilyIndex_].name.c_str()
                                : "";
@@ -316,6 +323,40 @@ void TextSettingsActivity::drawChrome() {
   textsettings::renderPreview(renderer, previewLayout_, metrics_.previewPadding, metrics_.verticalSpacing,
                               previewBounds, labelBuf);
   renderer.setClipRect(savedX, savedY, savedWidth, savedHeight);
+}
+
+// The edges of letters are where anti-aliasing and the inks differ, so their
+// rows preview the grays a book page gets. Other rows keep the faster B/W.
+bool TextSettingsActivity::previewShowsGrays() const {
+  if (tab_ != Tab::Style || !SETTINGS.textAntiAliasing) return false;
+  const int row = ringPos() - 1;
+#if CROSSPOINT_VECTOR_FONTS
+  if (row == static_cast<int>(StyleRow::Ink)) return true;
+#endif
+  return row == static_cast<int>(StyleRow::AntiAliasing);
+}
+
+void TextSettingsActivity::present() {
+  if (!previewShowsGrays() || !renderer.grayscaleCapabilities().supported() || !renderer.storeBwBuffer()) {
+    UiTabListActivity::present();
+    return;
+  }
+  renderer.displayGrayscaleBase(HalDisplay::FAST_REFRESH);
+
+  // Only gray pixels are set in the planes, so the rest of the screen needs no redraw.
+  renderer.clearScreen(0x00);
+  renderer.setRenderMode(GfxRenderer::GRAYSCALE_LSB);
+  drawPreview();
+  renderer.copyGrayscaleLsbBuffers();
+
+  renderer.clearScreen(0x00);
+  renderer.setRenderMode(GfxRenderer::GRAYSCALE_MSB);
+  drawPreview();
+  renderer.copyGrayscaleMsbBuffers();
+
+  renderer.displayGrayBuffer();
+  renderer.setRenderMode(GfxRenderer::BW);
+  renderer.restoreBwBuffer();
 }
 
 void TextSettingsActivity::drawFooter() {
@@ -530,8 +571,8 @@ void TextSettingsActivity::confirmStyleRow(int row) {
       requestUpdate();
       return;
     case StyleRow::Ink:
-      optionPopup_.show(StrId::STR_TEXT_INK, INK_IDS, static_cast<int>(std::size(INK_IDS)), SETTINGS.textInk,
-                        [this](int idx) {
+      optionPopup_.show(StrId::STR_TEXT_INK, INK_CHOICE_IDS, static_cast<int>(std::size(INK_CHOICE_IDS)),
+                        SETTINGS.textInk, [this](int idx) {
                           {
                             RenderLock lock;  // replaces the font the render task may be drawing with
                             SETTINGS.textInk = static_cast<uint8_t>(idx);
