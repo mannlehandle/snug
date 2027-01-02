@@ -5,7 +5,7 @@
 <title>Snug</title>
 <link rel="icon" href="favicon.svg?v=4" type="image/svg+xml">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="A cozy firmware for your little e-reader. Install Snug on an EEGO A4, Xteink X4 Classic, Xteink X3 or BOOX Picco over USB, or go back to official CrossPoint.">
+<meta name="description" content="A cozy firmware for your little e-reader. Install Snug on an EEGO A4, Xteink X4 Classic, Xteink X3, or BOOX Picco over USB, or go back to official CrossPoint.">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f4c534,#1d1a12);--ink:light-dark(#1b1a17,#f5efdf);--panel:light-dark(#fffdf6,#2a261b);--line:light-dark(#1b1a17,#6d6449);--soft:light-dark(#4d4836,#b9b095);--go:light-dark(#1b1a17,#f4c534);--goink:light-dark(#fffdf6,#1b1a17);--bad:light-dark(#a3200d,#ff9c86)}
 *{box-sizing:border-box;min-width:0}
@@ -41,7 +41,7 @@ progress{width:100%;height:14px;accent-color:var(--ink)}
 .shot{display:block;width:100%;max-width:276px;height:auto;aspect-ratio:552/768;box-sizing:content-box;border:10px solid #2c2a25;border-bottom-width:26px;border-radius:20px;background:#fff;margin:0 0 16px}
 .lead{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(20px,5vw,56px);align-items:center;margin-bottom:clamp(32px,5vw,56px)}.lead .shot{width:min(345px,42vw);max-width:none;margin:0}.lead h3{font-size:clamp(24px,3.4vw,32px)}.lead p{font-size:19px;max-width:44ch;margin-bottom:12px}
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(20px,2.6vw,32px)}.grid .shot{width:calc(100% - 20px)}
-.more{list-style:none;padding:0;margin:clamp(28px,4vw,44px) 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,3vw,32px)}.more li{border-top:2px solid var(--ink);padding-top:12px}.more b{display:block}
+.more{list-style:none;padding:0;margin:clamp(28px,4vw,44px) 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,3vw,32px)}.more li{border-top:2px solid var(--ink);padding-top:12px}.more b{display:block}.features .next{margin-top:clamp(40px,6vw,64px)}.six{margin-top:clamp(18px,3vw,28px)}
 @media(max-width:960px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.more{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:560px){.lead,.grid{grid-template-columns:minmax(0,1fr)}.lead .shot{width:min(276px,calc(100% - 20px))}.grid{gap:36px}}
 .help{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:clamp(20px,3vw,40px)}
@@ -55,7 +55,7 @@ a{color:inherit}[hidden]{display:none!important}
 <header>
 <div class="brand"><img src="logo.svg?v=4" alt="" width="71" height="104"><h1>Snug</h1></div>
 <p class="tag">A cozy firmware for your little e-reader.</p>
-<p>Plug in your reader, say which one it is, pick a version and press the button. Your books and settings stay put. <a href="#features">See what’s inside</a></p>
+<p>Plug in your reader, say which one it is, pick a version, and press the button. Your books and settings stay put. <a href="#features">See what’s inside</a></p>
 <svg viewBox="0 0 290 400" role="img" aria-label="An e-reader with a fox in a nightcap on its screen, curled up asleep on a stack of books">
 <rect x="20" y="16" width="250" height="356" rx="26" fill="#14130f" opacity=".25"/>
 <rect x="12" y="8" width="250" height="356" rx="26" fill="#2c2a25"/><rect x="262" y="92" width="6" height="42" rx="3" fill="#2c2a25"/><rect x="262" y="146" width="6" height="42" rx="3" fill="#2c2a25"/>
@@ -97,18 +97,21 @@ a{color:inherit}[hidden]{display:none!important}
 <div class="features" id="features">
 <h2>What’s inside</h2>
 <p class="lede">Snug is built on CrossPoint, so it does everything CrossPoint does. These are the bits that make it cozy.</p>
-<article class="feature lead"><img class="shot" src="shots/home.png" width="552" height="768" alt="Snug’s home screen: a large cover of The Wind in the Willows with its progress and a Resume button, four smaller covers under Up next, and a row of menu icons"><div><h3>Home is your bedside table</h3><p>The book you’re reading gets the big cover, with your progress and a Resume button beside it. Four more sit underneath. They can be your recent books, your reading list or suggestions.</p><small>On the A4, X4 Classic and Picco. The X3 and original X4 don’t have enough memory for it, so they keep a simpler home screen.</small></div></article>
+<article class="feature lead"><img class="shot" src="shots/home.png" width="552" height="768" alt="Snug’s home screen: a large cover of The Wind in the Willows with its progress and a Resume button, four smaller covers under Up next, and a row of menu icons"><div><h3>Home is your bedside table</h3><p>The book you’re reading gets the big cover, with your progress and a Resume button beside it. Four more sit underneath. They can be your recent books, your reading list, or suggestions.</p><small>On the A4, X4 Classic, and Picco. The X3 and original X4 don’t have enough memory for it, so they keep a simpler home screen.</small></div></article>
 <div class="grid">
 <article class="feature"><img class="shot" src="shots/up-next.png" width="552" height="768" loading="lazy" alt="The Up next list, with The Wind in the Willows under Currently reading and five numbered books below"><h3>Up next</h3><p>Line up as many as ten books in the order you want to read them. The one you’re reading stays at the top, even if you sneak a look at another.</p></article>
-<article class="feature"><img class="shot" src="shots/suggestions.png" width="552" height="768" loading="lazy" alt="The home screen with four suggested books under the heading You might like"><h3>You might like</h3><p>Can’t decide? Snug suggests unread books from your own library that share a genre, theme, author or folder with the one you’re reading.</p><small>Shown on the Bedside home screen</small></article>
+<article class="feature"><img class="shot" src="shots/suggestions.png" width="552" height="768" loading="lazy" alt="The home screen with four suggested books under the heading You might like"><h3>You might like</h3><p>Can’t decide? Snug suggests unread books from your own library that share a genre, theme, author, or folder with the one you’re reading.</p><small>Shown on the Bedside home screen</small></article>
 <article class="feature"><img class="shot" src="shots/touch-off.png" width="552" height="768" loading="lazy" alt="A page of The Wind in the Willows with a small message reading Touchscreen off"><h3>Touch off, thumbs free</h3><p>Set a button to switch the touchscreen off, such as holding Power. Then hold the page however you like, and do the same again to bring touch back.</p><small>On readers with a touchscreen</small></article>
-<article class="feature"><img class="shot" src="shots/icons.png" width="552" height="768" loading="lazy" alt="The File Transfer menu with a house and chimney, books, a lantern and an open book as icons"><h3>Icons from the local</h3><p>A house with a smoking chimney for Wi-Fi, a lantern for hotspots, beer pumps for settings. All drawn specially for Snug.</p></article>
+<article class="feature"><img class="shot" src="shots/icons.png" width="552" height="768" loading="lazy" alt="The File Transfer menu with a house and chimney, books, a lantern, and an open book as icons"><h3>Icons from the local</h3><p>A house with a smoking chimney for Wi-Fi, a lantern for hotspots, beer pumps for settings. All drawn specially for Snug.</p></article>
 </div>
 <ul class="more"><li><b>Tidier pages</b>Some books had stray gaps between paragraphs. Snug closes them up.</li><li><b>Kinder type</b>Figtree for the menus and Annapurna SIL for titles on the home screen.</li><li><b>More from Power</b>Give a long press its own job, and keep holding to sleep.</li></ul>
+<h2 class="next">On the way to 1.0</h2>
+<p>Everything so far is a warm-up for the first official release. These are still to come.</p>
+<ul class="more six"><li><b>Ink on paper</b>Crisper, richer book text with truer letter shapes.</li><li><b>Time left</b>How long until the end of the chapter, at your own pace.</li><li><b>A proper ending</b>Finish a book and see when you started, how long it took, and what’s up next.</li><li><b>Where was I?</b>Back after a while away? Reread the last page or so before you carry on.</li><li><b>Last orders</b>Ask to stop at the end of the chapter. Snug says when you’re there, then goes to sleep.</li><li><b>Commonplace book</b>Highlights from every book in one place, with one on your sleep screen if you like.</li><li><b>Reading diary</b>A quiet record of days, hours, and finished books. No streaks, no nagging.</li></ul>
 </div>
 <div class="help">
 <div><h2>Before you start</h2><p>Use Chrome or Edge on a computer, with a USB cable that carries data. Wake the reader and leave it on the home screen, not in USB Drive mode.</p></div>
-<div><h2>If it won’t connect</h2><p>In the pop-up, pick “USB JTAG/serial debug unit”. Close other tabs or apps using the reader, unplug it, plug it back in and try again.</p></div>
+<div><h2>If it won’t connect</h2><p>In the pop-up, pick “USB JTAG/serial debug unit”. Close other tabs or apps using the reader, unplug it, plug it back in, and try again.</p></div>
 <div><h2>If it won’t start</h2><p>Plug it in and flash it again from this page, or pick the official version. On the A4, you can also hold Up while you press Power to open the firmware picker, with a firmware file on the card.</p></div>
 <div id="card" hidden><h2>Prefer the card?</h2><p><a id="dl" href="#">Download the chosen version</a>, copy it to the card, then use Settings, SD Card Firmware Update on the reader.</p></div>
 </div>
@@ -171,7 +174,7 @@ function showReader() {
   option($('choices'), 'fw', 'own', 'My own file', `A firmware .bin for the ${name}, from your computer`, false).append(fileInput);
   $('sure').checked = $('certain').checked = false;
   $('certainrow').hidden = true;
-  $('suretext').textContent = `This is the ${name}, and it already runs CrossPoint, CrossInk or similar.`;
+  $('suretext').textContent = `This is the ${name}, and it already runs CrossPoint, CrossInk, or similar.`;
   $('certaintext').textContent = `I’m certain this is the ${name}. The wrong firmware could stop it starting.`;
   $('oneslot').hidden = hasSpare(board);
   $('card').hidden = board === 'picco';  // its firmware has no card update

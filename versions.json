@@ -116,7 +116,7 @@
   {
     "id": "snug.1",
     "name": "Snug 0.1",
-    "note": "The Bedside home screen, the touchscreen button and the paragraph gap fix. Can freeze when you switch the touchscreen off.",
+    "note": "The Bedside home screen, the touchscreen button, and the paragraph gap fix. Can freeze when you switch the touchscreen off.",
     "builds": {
       "eego_a4": {
         "file": "firmware/snug.1-eego_a4.bin",
