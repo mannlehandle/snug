@@ -1,5 +1,16 @@
 [
   {
+    "id": "snug.0.8",
+    "name": "Snug 0.8",
+    "note": "Book text closer to ink on paper: four inks to choose from, and more even gaps between words.",
+    "builds": {
+      "eego_a4": {
+        "file": "firmware/snug.0.8-eego_a4.bin",
+        "sha256": "286c57a459e6e9dd0419b49655ec2b1cc169ca3de85ac7dbdca4fee407eac4bb"
+      }
+    }
+  },
+  {
     "id": "snug.7",
     "name": "Snug 0.7",
     "note": "Suggestions now go by genre and theme too, plus everything in Snug 0.6.",
