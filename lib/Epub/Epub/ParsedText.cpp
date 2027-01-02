@@ -872,8 +872,14 @@ void ParsedText::layoutAndExtractLines(const GfxRenderer& renderer, const int fo
     clearFirstLineMarksFrom(lineBreakIndices.front());
   } else if (hyphenationEnabled || maxLines != SIZE_MAX) {
     // Bounded layout must leave words beyond the emitted lines unsplit for a later width.
-    lineBreakIndices = computeHyphenatedLineBreaks(renderer, fontId, pageWidth, wordWidths, wordContinues,
-                                                   wordNoSpaceBefore, maxLines);
+    if (maxLines == SIZE_MAX && blockStyle.alignment == CssTextAlign::Justify) {
+      lineBreakIndices =
+          computeEvenLineBreaks(renderer, fontId, pageWidth, wordWidths, wordContinues, wordNoSpaceBefore);
+    }
+    if (lineBreakIndices.empty()) {
+      lineBreakIndices = computeHyphenatedLineBreaks(renderer, fontId, pageWidth, wordWidths, wordContinues,
+                                                     wordNoSpaceBefore, maxLines);
+    }
   } else {
     lineBreakIndices = computeLineBreaks(renderer, fontId, pageWidth, wordWidths, wordContinues, wordNoSpaceBefore);
   }
@@ -1274,6 +1280,167 @@ std::vector<size_t> ParsedText::computeLineBreaks(const GfxRenderer& renderer, c
     currentWordIndex = nextBreakIndex;
   }
 
+  return lineBreakIndices;
+}
+
+// Chooses the breaks of a justified paragraph together, so that no line gets much wider word gaps than it has to.
+// Words are split only where that helps. The costs follow TeX: a line's badness is the cube of its stretch, where a
+// gap 1.5 times its natural width scores 100. Returns nothing, with no word split, for text it does not handle.
+std::vector<size_t> ParsedText::computeEvenLineBreaks(const GfxRenderer& renderer, const int fontId,
+                                                      const int pageWidth, std::vector<uint16_t>& wordWidths,
+                                                      const std::vector<bool>& continuesVec,
+                                                      const std::vector<bool>& noSpaceBeforeVec) {
+  constexpr int64_t UNREACHED = std::numeric_limits<int64_t>::max();
+  constexpr int64_t GOOD_BADNESS = 100;
+  constexpr int64_t MAX_STRETCH = 64 * 50;     // keeps the squares of a long paragraph well inside 64 bits
+  constexpr int64_t HYPHEN_DEMERITS = 100 * 100;
+  constexpr int64_t CONSECUTIVE_HYPHEN_DEMERITS = 500 * 500;
+
+  const size_t count = words.size();
+  const int firstLineIndent = resolveFirstLineIndent(true, renderer, fontId);
+  if (!rubyTexts.empty() || hasRtlWord || blockStyle.isRtl) return {};
+  for (size_t i = 0; i < count; ++i) {
+    if (wordWidths[i] > pageWidth - (i == 0 ? firstLineIndent : 0)) return {};
+    // Chinese, Japanese and Korean lines stretch between characters, not words.
+    if (noSpaceBeforeVec[i] && !continuesVec[i]) return {};
+    // Korean words split between syllables, which the greedy breaks know how to do.
+    if (!hangulLineEndBreaks(std::string{wordAt(i)}).empty()) return {};
+  }
+
+  const int spaceWidth =
+      std::max(1, scaleSpace(renderer.getSpaceAdvance(fontId, ' ', ' ', EpdFontFamily::REGULAR), wordSpacingPercent));
+
+  // A place where a line can start: a whole word, or the rest of a split one.
+  struct Start {
+    int64_t demerits = std::numeric_limits<int64_t>::max();
+    int32_t from = -1;  // start of the line before: a word, or count + a split
+  };
+  struct Split {
+    size_t word;
+    uint16_t prefixWidth;
+    uint16_t restWidth;
+    bool hyphen;
+    Start start;
+  };
+  std::vector<Start> starts(count + 1);
+  std::vector<Split> splits;  // of words in the order they were first needed, which is ascending
+  std::vector<int32_t> firstSplit;
+
+  const auto addSplits = [&](const size_t index) {
+    firstSplit[index] = static_cast<int32_t>(splits.size());
+    const std::string word{wordAt(index)};
+    const auto style = getWordStyleAt(index);
+    const int font = wordFontId(index, fontId);
+    for (const auto& info : Hyphenator::breakOffsets(word, /*includeFallback=*/false)) {
+      if (info.byteOffset == 0 || info.byteOffset >= word.size()) continue;
+      const int prefix = measureFocusWordWidth(renderer, font, word.substr(0, info.byteOffset), style,
+                                               focusBoundaryBefore(wordFocusBoundary[index], info.byteOffset),
+                                               blockStyle.characterSpacing, wordSpacingPercent,
+                                               info.requiresInsertedHyphen);
+      const int rest = measureFocusWordWidth(renderer, font, word.substr(info.byteOffset), style,
+                                             focusBoundaryAfter(wordFocusBoundary[index], info.byteOffset),
+                                             blockStyle.characterSpacing, wordSpacingPercent);
+      splits.push_back({index, static_cast<uint16_t>(prefix), static_cast<uint16_t>(rest),
+                        info.requiresInsertedHyphen, {}});
+    }
+  };
+
+  // Follows every line from one start, and keeps the cheapest way to reach each next start.
+  const auto extend = [&](const int32_t from, const bool splitWords) {
+    const bool isSplit = from >= static_cast<int32_t>(count);
+    const size_t first = isSplit ? splits[from - count].word : static_cast<size_t>(from);
+    const int64_t base = isSplit ? splits[from - count].start.demerits : starts[from].demerits;
+    const bool afterHyphen = isSplit && splits[from - count].hyphen;
+    const int width = pageWidth - (from == 0 ? firstLineIndent : 0);
+    int length = isSplit ? splits[from - count].restWidth : wordWidths[first];
+    int gapWidth = 0;
+    const auto reach = [&](Start& target, const int slack, const int lineGapWidth, const int64_t extra) {
+      // Stretch in 1/64, against gaps that can comfortably grow by half. A word alone on its line has none to
+      // stretch, and is as bad as one gap taking all of the slack.
+      const int64_t stretch =
+          std::min(static_cast<int64_t>(slack) * 128 / std::max(lineGapWidth, spaceWidth), MAX_STRETCH);
+      const int64_t badness = 100 * stretch * stretch * stretch / (64 * 64 * 64);
+      const int64_t total = base + (10 + badness) * (10 + badness) + extra;
+      if (total < target.demerits) target = {total, from};
+    };
+    for (size_t next = first + 1;; ++next) {
+      if (next == count) {
+        if (base < starts[count].demerits) starts[count] = {base, from};
+        return;
+      }
+      if (TokenBoundary::allowsBreak(continuesVec[next], noSpaceBeforeVec[next])) {
+        reach(starts[next], width - length, gapWidth, 0);
+      }
+      int gap;
+      if (continuesVec[next]) {
+        gap = renderer.getKerning(fontId, lastCodepoint(wordAt(next - 1)), firstCodepoint(wordAt(next)),
+                                  getWordStyleAt(next - 1), blockStyle.characterSpacing);
+      } else {
+        gap = scaleSpace(renderer.getSpaceAdvance(fontId, lastCodepoint(wordAt(next - 1)),
+                                                  firstCodepoint(wordAt(next)), getWordStyleAt(next - 1)),
+                         wordSpacingPercent);
+        gapWidth += gap;
+      }
+      length += gap;
+      if (length + wordWidths[next] > width) {
+        if (!splitWords) return;
+        if (firstSplit[next] < 0) addSplits(next);
+        for (size_t i = firstSplit[next]; i < splits.size() && splits[i].word == next; ++i) {
+          const int slack = width - length - splits[i].prefixWidth;
+          if (slack < 0) continue;
+          const int64_t extra =
+              splits[i].hyphen ? HYPHEN_DEMERITS + (afterHyphen ? CONSECUTIVE_HYPHEN_DEMERITS : 0) : 0;
+          reach(splits[i].start, slack, gapWidth, extra);
+        }
+        return;
+      }
+      length += wordWidths[next];
+    }
+  };
+
+  // Most paragraphs come out even with every word whole, which is also the quickest to find out.
+  starts[0].demerits = 0;
+  for (size_t i = 0; i < count; ++i) {
+    if (starts[i].demerits != UNREACHED) extend(static_cast<int32_t>(i), false);
+  }
+  bool good = starts[count].demerits != UNREACHED;
+  for (int32_t at = static_cast<int32_t>(starts[count].from); good && at > 0; at = starts[at].from) {
+    good = starts[at].demerits - starts[starts[at].from].demerits <=
+           (10 + GOOD_BADNESS) * (10 + GOOD_BADNESS);
+  }
+  if (!good) {
+    starts.assign(count + 1, {});
+    starts[0].demerits = 0;
+    firstSplit.assign(count, -1);
+    for (size_t i = 0; i < count; ++i) {
+      if (starts[i].demerits != UNREACHED) extend(static_cast<int32_t>(i), true);
+      if (firstSplit[i] < 0) continue;
+      for (size_t s = firstSplit[i]; s < splits.size() && splits[s].word == i; ++s) {
+        if (splits[s].start.demerits != UNREACHED) extend(static_cast<int32_t>(count + s), true);
+      }
+    }
+    if (starts[count].demerits == UNREACHED) return {};
+  }
+
+  std::vector<int32_t> lineStarts;
+  for (int32_t at = starts[count].from; at > 0;
+       at = at < static_cast<int32_t>(count) ? starts[at].from : splits[at - count].start.from) {
+    lineStarts.push_back(at);
+  }
+  std::vector<size_t> lineBreakIndices;
+  lineBreakIndices.reserve(lineStarts.size() + 1);
+  size_t added = 0;  // each split puts one more word in front of the ones after it
+  for (auto it = lineStarts.rbegin(); it != lineStarts.rend(); ++it) {
+    if (*it < static_cast<int32_t>(count)) {
+      lineBreakIndices.push_back(*it + added);
+      continue;
+    }
+    const Split& split = splits[*it - count];
+    // Out of memory keeps the word whole, on the next line.
+    if (hyphenateWordAtIndex(split.word + added, split.prefixWidth, renderer, fontId, wordWidths, false)) ++added;
+    lineBreakIndices.push_back(split.word + added);
+  }
+  lineBreakIndices.push_back(words.size());
   return lineBreakIndices;
 }
 

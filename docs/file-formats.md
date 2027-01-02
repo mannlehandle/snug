@@ -110,6 +110,12 @@ or the word tables in `lib/BookThemes` change, since stored terms depend on them
 
 ## `section.bin`
 
+### Snug version 146
+
+The header gains a `textInk` byte after `publisherFonts` (0 crisp, 1 rich, 2 fine, 3 square), because the ink
+changes the widths and ids of vector fonts. Hyphenated justified paragraphs also choose their line breaks together.
+Older sections rebuild.
+
 ### Version 86
 
 Binary layout unchanged from Version 77. Headings follow the
@@ -739,6 +745,7 @@ struct SectionBin {
     s8 characterSpacing;
     u8 wordSpacingPercent;
     u8 publisherFonts; // 0 off, 1 ignore body font, 2 all
+    u8 textInk; // 0 crisp, 1 rich, 2 fine, 3 square
 
     u16 pageCount;
     u32 pageLutOffset;

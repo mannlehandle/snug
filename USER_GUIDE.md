@@ -302,7 +302,7 @@ Settings are grouped into **System**, **Display**, **Reader**, **Controls**, **L
   - **Ignore Body Font** (default): Use your selected reading font instead of the publisher's main body font. Allow other embedded fonts from the book. Text using the same font family as the book's body also uses your selected reading font.
   - **All Text**: Use the book's embedded fonts wherever they are specified and supported, with your reading font as the fallback.
 
-- **Hyphenation**: Whether to hyphenate text in Reading Mode; options are "ON" or "OFF". Korean text wraps only at spaces when "OFF"; when "ON", a Korean word may also wrap at the end of a line between syllables or where it meets digits, Latin letters, or brackets (no hyphen is drawn).
+- **Hyphenation**: Whether to hyphenate text in Reading Mode; options are "ON" or "OFF". When "ON", justified paragraphs split words only where that keeps the gaps between words even. Korean text wraps only at spaces when "OFF"; when "ON", a Korean word may also wrap at the end of a line between syllables or where it meets digits, Latin letters, or brackets (no hyphen is drawn).
 
 - **Reading Orientation**: Set the screen orientation for reading EPUB files:
   
@@ -319,11 +319,12 @@ Settings are grouped into **System**, **Display**, **Reader**, **Controls**, **L
 
 - **Dictionary**: Select the StarDict dictionary used for word lookups while reading, or "None" to disable lookups. *(Only shown when at least one dictionary folder exists under `/dictionaries/` on the SD card — see [docs/dictionary.md](docs/dictionary.md) for setup and usage.)*
 
-- **Ink**: How text in `.ttf` and `.otf` fonts is drawn, on devices with external RAM. Open **Text Settings → Style**. It does not change built-in fonts or `.cpfont` files.
+- **Ink**: How text in `.ttf`, `.otf`, and `.ttc` fonts is drawn, including fonts embedded in books, on devices with external RAM. Open **Text Settings → Style**. It does not change built-in fonts or `.cpfont` files.
   - "Crisp" (default) - True letter shapes with sharp top and bottom edges
-  - "Rich" - True letter shapes, slightly heavier
+  - "Rich" - True letter shapes, slightly heavier than "Crisp"
   - "Fine" - Like "Crisp", but lighter
   - "Square" - Letters fitted to the pixel grid, with even strokes
+
 - **Text Anti-Aliasing**: Whether to show smooth grey edges (anti-aliasing) on text in reading mode. Note this slows down page turns slightly.
 
 - **Images**: How embedded images (JPG/PNG/GIF) in EPUB files are shown. GIFs render only the first frame; interlaced GIFs are not supported.

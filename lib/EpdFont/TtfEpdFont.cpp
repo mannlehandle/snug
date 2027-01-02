@@ -16,8 +16,9 @@
 #include "ShapingTokens.h"
 
 namespace {
-// Ink::Rich widens outlines by this fraction of the em: about a sixth of a pixel at 14 pt.
-constexpr uint32_t RICH_INK_DIVISOR = 180;
+// How much Ink::Rich widens outlines, in 1/64 pixel. The fixed part makes up for the stem darkening that the
+// hinted inks get, which is strongest at small sizes.
+constexpr int32_t richInk(const uint32_t size26_6) { return static_cast<int32_t>(size26_6 / 150) + 8; }
 
 // Cache growth policy: PsramAlloc ABORTS when fiFontMalloc fails, and vector
 // doubling transiently needs old+new blocks, so every cache expansion must be
@@ -282,7 +283,6 @@ void TtfEpdFont::initFace(Face& f) {
     freeink::font::FtFont::RenderOptions ro;
     ro.hinting = ink_ == Ink::Square ? Hinting::Auto : ink_ == Ink::Rich ? Hinting::None : Hinting::Light;
     ro.stemDarkening = ink_ != Ink::Rich;
-    if (ink_ == Ink::Rich) ro.embolden26_6 = static_cast<int32_t>(size26_6_ / RICH_INK_DIVISOR);
     if (!f.ft->setRenderOptions(ro)) {
       LOG_ERR("TTF", "Auto hinting unavailable (FREEINK_FONT_ENABLE_AUTOHINT not compiled)");
     }
@@ -473,6 +473,13 @@ const EpdGlyph* TtfEpdFont::faultGlyph(Face& f, const uint32_t cp, const bool al
   // fractional advance; GlyphBitmap.advance is whole pixels. Truncate to 12.4
   // below so only the renderer rounds advance + kerning to whole pixels.
   const uint32_t size26_6 = f.owner->size26_6_;
+  if ((master_ ? master_ : this)->ink_ == Ink::Rich) {
+    // Every size shares the face, so its weight has to follow the size being drawn.
+    freeink::font::FtFont::RenderOptions ro;
+    ro.hinting = freeink::font::FtFont::HintingMode::None;
+    ro.embolden26_6 = richInk(size26_6);
+    f.ft->setRenderOptions(ro);
+  }
   freeink::font::FtFont::GlyphMetrics gm;
   const bool haveMetrics = f.ft->metricsGlyph26_6(gid, size26_6, gm);
   const freeink::font::GlyphBitmap* g = f.ft->rasterizeGlyph26_6(gid, size26_6);
@@ -573,9 +580,7 @@ const EpdGlyph* TtfEpdFont::faultGlyph(Face& f, const uint32_t cp, const bool al
     if (bmpVec.size() < bmpUsed + bytes) bmpVec.resize(bmpUsed + bytes, 0);
     uint8_t* dst = bmpVec.data() + bmpUsed;
     for (size_t i = 0; i < bytes; ++i) dst[i] = 0;
-    // Rich has the weight already, and Fine wants less of it.
-    const Ink ink = master_ ? master_->ink_ : ink_;
-    const bool lighter = ink == Ink::Rich || ink == Ink::Fine;
+    const bool lighter = (master_ ? master_->ink_ : ink_) == Ink::Fine;
     for (uint32_t i = 0; i < px; ++i) {
       const uint8_t a = g->pixels[i];
       if (f.twoBit) {

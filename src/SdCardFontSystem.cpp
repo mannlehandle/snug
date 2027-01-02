@@ -987,22 +987,20 @@ void SdCardFontSystem::loadTtfFamily(const SdCardFontFamilyInfo& family, GfxRend
   const size_t cacheBytes = havePsram ? 1024 * 1024 : 32 * 1024;
   const uint16_t maxGlyphs = havePsram ? 4096 : 768;
 
-  // Same family, only the reader size or ink changed (preview): the open style
+  // Same family, only the reader size changed (preview): the open style
   // sources and the size-independent UI fallbacks don't need rebuilding — just
   // re-drive the reader face at the new size, reusing the already-open files
   // instead of reopening all four and rebuilding every UI fallback.
-  if (!registryWasDirty && ttf_ && ttfFamily_ == family.name) {
+  if (!registryWasDirty && ttf_ && ttfFamily_ == family.name && ttfInk_ == ink) {
     clearTtfVariants(renderer);  // their ids derive from the old reader size
     renderer.unregisterTtfFont(ttfFontId_);
     renderer.removeFont(ttfFontId_);
-    ttf_->setInk(static_cast<TtfEpdFont::Ink>(ink));
     if (ttf_->load(size, /*twoBit=*/true, cacheBytes, maxGlyphs)) {
       ttf_->build(" ");
       ttfFontId_ = computeTtfFontId(family.name.c_str(), ttf_->contentKey(), size);
       renderer.insertFont(ttfFontId_, ttf_->family());
       renderer.registerTtfFont(ttfFontId_, ttf_.get());
       ttfPointSize_ = size;
-      ttfInk_ = ink;
       return;
     }
     // Resize failed: fall through to a clean full reload.

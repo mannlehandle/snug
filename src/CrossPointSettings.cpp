@@ -475,6 +475,7 @@ ReaderRenderSpec CrossPointSettings::readerRenderSpec(const uint16_t viewportWid
   if (spec.embeddedStyle && publisherFonts <= static_cast<uint8_t>(PublisherFonts::All)) {
     spec.publisherFonts = static_cast<PublisherFonts>(publisherFonts);
   }
+  spec.textInk = textInk;
 #endif
   return spec;
 }

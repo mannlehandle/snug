@@ -18,10 +18,11 @@ struct Line {
 };
 
 // Fixture metrics (stub renderer): every glyph is 8 px wide and a space is 4 px.
-std::vector<Line> layout(const std::vector<const char*>& words, const bool hyphenation, const uint16_t width) {
+std::vector<Line> layout(const std::vector<const char*>& words, const bool hyphenation, const uint16_t width,
+                         const CssTextAlign alignment = CssTextAlign::Justify) {
   GfxRenderer renderer;
   BlockStyle style;
-  style.alignment = CssTextAlign::Justify;
+  style.alignment = alignment;
   style.textIndentDefined = true;
   ParsedText text(hyphenation, false, style, 0);
   for (const char* word : words) text.addWord(word, EpdFontFamily::REGULAR);
@@ -254,4 +255,63 @@ TEST(PartialLineLayout, FollowingTextCanAbsorbRubyOverhang) {
       }
     }
   }
+}
+
+// The widest gap between two words of any line but the last, in pixels.
+int widestGap(const std::vector<Line>& lines) {
+  int widest = 0;
+  for (size_t i = 0; i + 1 < lines.size(); ++i) {
+    for (size_t w = 1; w < lines[i].words.size(); ++w) {
+      const int end = lines[i].xpos[w - 1] + static_cast<int>(lines[i].words[w - 1].size()) * 8;
+      widest = std::max(widest, lines[i].xpos[w] - end);
+    }
+  }
+  return widest;
+}
+
+std::string joined(const std::vector<Line>& lines) {
+  std::string text;
+  for (const auto& line : lines) {
+    for (const auto& word : line.words) text += word;
+  }
+  text.erase(std::remove(text.begin(), text.end(), '-'), text.end());
+  return text;
+}
+
+TEST(EvenLineBreaks, KeepsWordsWholeWhenTheGapsAreGood) {
+  Hyphenator::setPreferredLanguage("en");
+  const std::vector<const char*> words{"national", "park", "national", "park", "national", "park"};
+  const auto lines = layout(words, true, 100);
+  ASSERT_EQ(lines.size(), 3U);
+  for (const auto& line : lines) EXPECT_EQ(line.words, (std::vector<std::string>{"national", "park"}));
+}
+
+TEST(EvenLineBreaks, NoTextIsLostAndGapsAreNoWiderThanWithWholeWords) {
+  Hyphenator::setPreferredLanguage("en");
+  const std::vector<const char*> words{"the",  "extraordinary", "imagination", "of",        "a",   "wonderful",
+                                       "university", "in",  "the",         "international", "community", "was",
+                                       "considered", "a",   "remarkable",  "development", "by",  "everybody"};
+  std::string all;
+  for (const char* word : words) all += word;
+  for (uint16_t width = 120; width <= 320; width += 8) {
+    const auto whole = layout(words, false, width);
+    const auto even = layout(words, true, width);
+    EXPECT_EQ(joined(even), all) << width;
+    EXPECT_LE(widestGap(even), widestGap(whole)) << width;
+    for (size_t i = 0; i < even.size(); ++i) {
+      const auto& line = even[i];
+      // A word is left alone on a line only where the next one has no room beside it.
+      if (width >= 200 && i + 1 < even.size()) EXPECT_GT(line.words.size(), 1U) << width;
+      const int end = line.xpos.back() + static_cast<int>(line.words.back().size()) * 8;
+      EXPECT_LE(end, width) << width;
+    }
+  }
+}
+
+TEST(EvenLineBreaks, OnlyJustifiedTextIsEvened) {
+  Hyphenator::setPreferredLanguage("en");
+  // Ragged text still fills each line as far as it goes.
+  const auto lines = layout({"a", "international", "community"}, true, 100, CssTextAlign::Left);
+  ASSERT_FALSE(lines.empty());
+  EXPECT_EQ(lines[0].words.size(), 2U);
 }
