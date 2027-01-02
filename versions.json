@@ -1,7 +1,14 @@
 [
   {
+    "id": "snug.2",
+    "name": "Snug 2 (newest)",
+    "note": "Up next reading list, suggested books, and new fonts for menus and titles.",
+    "file": "firmware/snug.2-eego_a4.bin",
+    "sha256": "08e407a53bd97d1d08c9d389a53deac66f43f618d32c3fc9f7402e31194f1326"
+  },
+  {
     "id": "snug.1",
-    "name": "Snug 1 (newest)",
+    "name": "Snug 1",
     "note": "The Bedside home screen, the touchscreen button and the paragraph gap fix",
     "file": "firmware/snug.1-eego_a4.bin",
     "sha256": "5cab55460b6543cc9c49f730fd71cf5aab7da46a1e9e9197ec5ef75b0cb81c6d"
