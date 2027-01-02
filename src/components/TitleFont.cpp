@@ -7,6 +7,7 @@
 #include <cstring>
 
 #include "CrossPointSettings.h"
+#include "fontIds.h"
 
 bool titleFont::canShow(const GfxRenderer& renderer, const int fontId, const char* text) {
   if (SETTINGS.uiFontFamilyName[0] != '\0') return false;
@@ -18,6 +19,13 @@ bool titleFont::canShow(const GfxRenderer& renderer, const int fontId, const cha
     if (!font->second.hasCodepoint(cp)) return false;
   }
   return true;
+}
+
+int titleFont::forScreenTitle(const GfxRenderer& renderer, const char* title, const int width) {
+  for (const int font : {TITLE_FONT_ID, TITLE_SMALL_FONT_ID}) {
+    if (canShow(renderer, font, title) && renderer.getTextWidth(font, title) <= width) return font;
+  }
+  return 0;
 }
 
 bool titleFont::wordsFit(const GfxRenderer& renderer, const int fontId, const EpdFontFamily::Style style,

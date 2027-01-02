@@ -160,11 +160,7 @@ EpdFont ui12RegularFont(&figtree_12_regular);
 EpdFont ui12BoldFont(&figtree_12_bold);
 EpdFontFamily ui12FontFamily(12, &ui12RegularFont, &ui12BoldFont);
 
-#ifdef BOARD_HAS_PSRAM
-// Used only by the Bedside home screen, which needs PSRAM for its covers.
-#define CROSSPOINT_BEDSIDE_FONTS 1
-#include <builtinFonts/author_10.h>
-#include <builtinFonts/figtree_20_bold_digits.h>
+// Book and menu titles in the Bedside theme.
 #include <builtinFonts/title_13.h>
 #include <builtinFonts/title_17.h>
 
@@ -172,6 +168,13 @@ EpdFont titleFont(&title_17);
 EpdFontFamily titleFontFamily(17, &titleFont);
 EpdFont titleSmallFont(&title_13);
 EpdFontFamily titleSmallFontFamily(13, &titleSmallFont);
+
+#ifdef BOARD_HAS_PSRAM
+// Used only by the Bedside home screen, which needs PSRAM for its covers.
+#define CROSSPOINT_BEDSIDE_FONTS 1
+#include <builtinFonts/author_10.h>
+#include <builtinFonts/figtree_20_bold_digits.h>
+
 EpdFont authorFont(&author_10);
 EpdFontFamily authorFontFamily(10, &authorFont);
 EpdFont ui20DigitsFont(&figtree_20_bold_digits);
@@ -807,9 +810,9 @@ void setupDisplayAndFonts(bool seamless = false) {
   renderer.insertFont(UI_10_FONT_ID, ui10FontFamily);
   renderer.insertFont(UI_12_FONT_ID, ui12FontFamily);
   renderer.insertFont(SMALL_FONT_ID, smallFontFamily);
-#if CROSSPOINT_BEDSIDE_FONTS
   renderer.insertFont(TITLE_FONT_ID, titleFontFamily);
   renderer.insertFont(TITLE_SMALL_FONT_ID, titleSmallFontFamily);
+#if CROSSPOINT_BEDSIDE_FONTS
   renderer.insertFont(AUTHOR_FONT_ID, authorFontFamily);
   renderer.insertFont(UI_20_DIGITS_FONT_ID, ui20DigitsFontFamily);
 #endif

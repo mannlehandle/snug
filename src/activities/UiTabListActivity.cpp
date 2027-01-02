@@ -133,7 +133,7 @@ void UiTabListActivity::buildTabBar(UiScreen& screen) {
     // Unfocused state: no bottom inset, so the pill (and the 2px selected
     // underline drawn along its bottom edge) reaches the band's 1px divider —
     // legacy Lyra drew the underline sitting on that rule, not floating above.
-    tabProps.tabInset = tabsFocused ? fui::Insets{2, 4, 4, 4} : fui::Insets{2, 4, 0, 4};
+    tabProps.tabInset = tabsFocused || metrics.cards ? fui::Insets{2, 4, 4, 4} : fui::Insets{2, 4, 0, 4};
     tabProps.contentInset = fui::Insets{2, 0, 2, 0};
   }
   const int16_t tabLineHeight = screen.target().lineHeight(tabProps.text.font);
@@ -169,6 +169,12 @@ void UiTabListActivity::buildTabBar(UiScreen& screen) {
     tabStyles.selected.background = fui::Paint::dither(fui::Color::DarkGray);
     tabStyles.selected.foreground = fui::Paint::solid(fui::Color::White);
     tabStyles.selected.radius = screen.theme().listRowRadius;
+  } else if (metrics.cards) {
+    tabStyles.selected.background = fui::Paint::solid(fui::Color::White);
+    tabStyles.selected.foreground = fui::Paint::solid(fui::Color::Black);
+    tabStyles.selected.border = fui::Paint::solid(fui::Color::Black);
+    tabStyles.selected.borderWidth = 2;
+    tabStyles.selected.radius = screen.theme().listRowRadius;
   } else {
     tabStyles.selected.background = fui::Paint::dither(fui::Color::LightGray);
     tabStyles.selected.foreground = fui::Paint::solid(fui::Color::Black);
@@ -188,7 +194,7 @@ void UiTabListActivity::buildTabBar(UiScreen& screen) {
                           contentTabRect.height};
   // Focused band wash is the Lyra treatment; legacy RoundedRaff keeps the
   // band plain in both states.
-  if (tabsFocused && !metrics.tabPillFullSlot) {
+  if (tabsFocused && !metrics.tabPillFullSlot && !metrics.cards) {
     screen.target().fill(tabRect, fui::Paint::dither(fui::Color::LightGray));
   }
   // Leave space on both sides of the tab labels and selection highlights.
@@ -200,7 +206,9 @@ void UiTabListActivity::buildTabBar(UiScreen& screen) {
                             static_cast<int16_t>(tabRect.height - divider)};
   tabProps.divider = false;
   fui::tabBar(screen.frame(), slotsRect, tabProps);
-  screen.target().fill(fui::Rect{tabRect.x, static_cast<int16_t>(tabRect.bottom() - divider), tabRect.width, divider},
-                       fui::Paint::solid(fui::Color::Black));
+  if (!metrics.cards) {
+    screen.target().fill(fui::Rect{tabRect.x, static_cast<int16_t>(tabRect.bottom() - divider), tabRect.width, divider},
+                         fui::Paint::solid(fui::Color::Black));
+  }
   screen.spacer(static_cast<int16_t>(metrics.verticalSpacing));
 }

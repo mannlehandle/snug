@@ -304,8 +304,10 @@ class OptionPopup {
       const int16_t barX = fui::clampI16(dialogRect.right() - props.padding.right / 2 - barWidth / 2);
       const int thumbHeight = std::max<int>(barWidth, trackHeight * visibleCount / count);
       const int thumbY = trackY + (trackHeight - thumbHeight) * firstOption / (count - visibleCount);
-      target.fill({barX, fui::clampI16(trackY), barWidth, fui::clampI16(trackHeight)},
-                  fui::Paint::dither(fui::Color::LightGray));
+      if (!UITheme::getInstance().getMetrics().cards) {
+        target.fill({barX, fui::clampI16(trackY), barWidth, fui::clampI16(trackHeight)},
+                    fui::Paint::dither(fui::Color::LightGray));
+      }
       target.fill({barX, fui::clampI16(thumbY), barWidth, fui::clampI16(thumbHeight)},
                   fui::Paint::solid(fui::Color::Black));
     }

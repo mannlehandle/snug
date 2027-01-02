@@ -43,6 +43,10 @@ bool UITheme::hasCoverGridHome() {
 void UITheme::drawCoverGridHome(CoverGridHomeUi& home) { home.renderUi(); }
 
 void UITheme::setTheme(CrossPointSettings::UI_THEME type) {
+#ifndef BOARD_HAS_PSRAM
+  // Too little memory for the Bedside home screen, but the same menus.
+  if (type == CrossPointSettings::UI_THEME::LYRA) type = CrossPointSettings::UI_THEME::BEDSIDE;
+#endif
   switch (type) {
     case CrossPointSettings::UI_THEME::CLASSIC:
       LOG_DBG("UI", "Using Classic theme");

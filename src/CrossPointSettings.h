@@ -311,6 +311,8 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   // 0 = portrait (default), 1 = landscape clockwise, 2 = inverted, 3 = landscape counter-clockwise
   uint8_t orientation = PORTRAIT;
   uint8_t sideButtonLayout = PREV_NEXT;
+  // What each button does, shown beside it in the menus
+  uint8_t buttonLabels = 1;
   uint8_t frontButtonFollowOrientation = 0;
   uint8_t sideButtonFollowOrientation = 0;
   // Front button remap (logical -> hardware)

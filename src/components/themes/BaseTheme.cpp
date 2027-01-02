@@ -174,7 +174,9 @@ void BaseTheme::drawHintLabel(const GfxRenderer& renderer, const int fontId, con
   }
 }
 
-bool BaseTheme::buttonHintsHidden() { return gpio.hasTouch() || !BoardConfig::hasHorizontalKeys(); }
+bool BaseTheme::buttonHintsHidden() {
+  return gpio.hasTouch() || !BoardConfig::hasHorizontalKeys() || !SETTINGS.buttonLabels;
+}
 
 void BaseTheme::drawButtonHints(GfxRenderer& renderer, const char* btn1, const char* btn2, const char* btn3,
                                 const char* btn4) const {
@@ -436,14 +438,8 @@ void BaseTheme::drawHeader(const GfxRenderer& renderer, Rect rect, const char* t
   }
   props.borderEdges = fui::EdgeBottom;
   if (title && UITheme::getInstance().getMetrics().cards) {
-    // The largest book-title face that can show the whole title beside the back button.
-    for (const int font : {TITLE_FONT_ID, TITLE_SMALL_FONT_ID}) {
-      if (titleFont::canShow(renderer, font, title) &&
-          renderer.getTextWidth(font, title) <= band.width - 2 * (backBtnSize + 16)) {
-        ui.target.setFont(fui::GfxRendererTarget::FONT_TITLE, font);
-        break;
-      }
-    }
+    const int font = titleFont::forScreenTitle(renderer, title, band.width - 2 * (backBtnSize + 16));
+    if (font != 0) ui.target.setFont(fui::GfxRendererTarget::FONT_TITLE, font);
   }
   props.titleText = tokens.titleText;
   props.titleText.align = tokens.headerTitleAlign;

@@ -8,6 +8,7 @@
 
 #include "HapticFeedback.h"
 #include "MappedInputManager.h"
+#include "components/TitleFont.h"
 #include "components/UIScale.h"
 #include "components/UITheme.h"
 #include "components/UIThemeTokens.h"
@@ -72,6 +73,8 @@ inline freeink::ui::GfxRendererTarget makeUiTarget(const GfxRenderer& renderer) 
   // Status chrome (header battery percent, clock) stays at the fixed small
   // font; the uiScale FONT_SMALL is for list subtitles.
   target.setFont(freeink::ui::GfxRendererTarget::FONT_LABEL, SMALL_FONT_ID);
+  target.setFont(titleFont::SLOT, TITLE_FONT_ID);
+  target.setFont(titleFont::SMALL_SLOT, TITLE_SMALL_FONT_ID);
   return target;
 }
 

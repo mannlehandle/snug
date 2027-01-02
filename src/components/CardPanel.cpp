@@ -12,8 +12,6 @@ namespace fui = freeink::ui;
 
 namespace cardPanel {
 namespace {
-// A font slot no menu uses for anything else.
-constexpr fui::FontId TITLE_SLOT = fui::GfxRendererTarget::FONT_NOTOSANS_18;
 constexpr int16_t ICON = 32;
 constexpr int16_t LABEL_GAP = 4;
 const fui::Paint INK = fui::Paint::solid(fui::Color::Black);
@@ -32,8 +30,7 @@ void open(UiAppHost::UiScreen& screen, const fui::Rect& card) {
 int16_t titleHeight(UiAppHost& host) {
   const int16_t menu = host.uiTarget.lineHeight(fui::GfxRendererTarget::FONT_BODY);
   if (!titleFont::canShow(host.uiRenderer, TITLE_SMALL_FONT_ID, "A")) return menu;
-  host.uiTarget.setFont(TITLE_SLOT, TITLE_SMALL_FONT_ID);
-  return std::max(menu, host.uiTarget.lineHeight(TITLE_SLOT));
+  return std::max(menu, host.uiTarget.lineHeight(titleFont::SMALL_SLOT));
 }
 
 void title(UiAppHost& host, const fui::Rect& line, const char* text, const fui::TextAlign align) {
@@ -44,8 +41,7 @@ void title(UiAppHost& host, const fui::Rect& line, const char* text, const fui::
   style.align = align;
   if (titleFont::canShow(host.uiRenderer, TITLE_SMALL_FONT_ID, text) &&
       host.uiRenderer.getTextWidth(TITLE_SMALL_FONT_ID, text) <= line.width) {
-    host.uiTarget.setFont(TITLE_SLOT, TITLE_SMALL_FONT_ID);
-    style.font = TITLE_SLOT;
+    style.font = titleFont::SMALL_SLOT;
     style.bold = false;
   }
   host.uiTarget.text(line, text, style);

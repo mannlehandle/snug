@@ -9,7 +9,9 @@
 #include <numeric>
 
 #include "HeaderBackTapTarget.h"
+#include "TitleFont.h"
 #include "UITheme.h"
+#include "fontIds.h"
 #include "icons/headerIcons.h"
 
 namespace fui = freeink::ui;
@@ -54,6 +56,13 @@ void catalogScreenHeader(UiAppHost::UiScreen& screen, const GfxRenderer& rendere
   header.trailingAdjacentAction = adjacent.action;
   header.titleText = theme.titleText;
   header.titleText.align = theme.headerTitleAlign;
+  if (metrics.cards) {
+    const int font = titleFont::forScreenTitle(renderer, title, band.width - 2 * (header.leadingSize + 16));
+    if (font != 0) {
+      header.titleText.font = font == TITLE_FONT_ID ? titleFont::SLOT : titleFont::SMALL_SLOT;
+      header.titleText.bold = false;
+    }
+  }
   header.styles = theme.popup;
   if (header.styles.normal.border.kind == fui::PaintKind::None && theme.headerUnderline > 0) {
     header.styles.normal.border = fui::Paint::solid(fui::Color::Black);
@@ -63,6 +72,11 @@ void catalogScreenHeader(UiAppHost::UiScreen& screen, const GfxRenderer& rendere
   header.sidePadding = theme.headerSidePadding;
   header.minTouchSize = theme.minTouchSize;
   fui::header(screen.frame(), band, header);
+  if (metrics.cards) {
+    screen.target().fill(fui::Rect{static_cast<int16_t>(band.x + (band.width - SnugMetrics::HAIRLINE_WIDTH) / 2),
+                                   static_cast<int16_t>(band.bottom() - 2), SnugMetrics::HAIRLINE_WIDTH, 1},
+                         fui::Paint::solid(fui::Color::Black));
+  }
   screen.setContentMarginFromScreen(UiAppHost::fullWidthContentMargin());
 }
 

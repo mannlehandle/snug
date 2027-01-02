@@ -94,4 +94,10 @@ class LyraTheme : public BaseTheme {
                            std::function<bool()> storeCoverBuffer, int progress) const override;
   void drawEmptyRecents(const GfxRenderer& renderer, const Rect rect) const;
   bool showsFileIcons() const override { return true; }
+
+ protected:
+  // Left edge of the label above front button 0..3, in portrait.
+  static int frontHintX(const GfxRenderer& renderer, int button);
+  // Marks a Home menu tile or book as selected; a menu tile's text goes on top afterwards.
+  virtual void drawSelectedTile(const GfxRenderer& renderer, Rect tile) const;
 };

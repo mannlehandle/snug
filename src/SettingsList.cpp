@@ -138,7 +138,13 @@ constexpr auto SLEEP_SCREEN_VALUES = [] {
 }();
 
 // The PSRAM_UI_THEMES must stay last: expand() drops them on boards that do not support them.
-constexpr StrId UI_THEME_IDS[] = {StrId::STR_THEME_CLASSIC,       StrId::STR_THEME_LYRA,
+// Without PSRAM, Bedside takes Lyra's place: see UITheme::setTheme().
+#ifdef BOARD_HAS_PSRAM
+constexpr StrId THEME_1 = StrId::STR_THEME_LYRA;
+#else
+constexpr StrId THEME_1 = StrId::STR_THEME_BEDSIDE;
+#endif
+constexpr StrId UI_THEME_IDS[] = {StrId::STR_THEME_CLASSIC,       THEME_1,
                                   StrId::STR_THEME_LYRA_EXTENDED, StrId::STR_THEME_ROUNDEDRAFF,
                                   StrId::STR_THEME_COVER_GRID,    StrId::STR_THEME_BEDSIDE};
 constexpr size_t PSRAM_UI_THEMES = 2;
@@ -259,6 +265,7 @@ constexpr SettingDef SETTINGS_TABLE[] = {
     // builds have the Home key, because the touch controller reports it.
     toggle(StrId::STR_SWIPE_UP_READER_MENU, &S::menuSwipeUp, "menuSwipeUp", StrId::STR_CAT_CONTROLS, HOME_KEY_ONLY),
 #endif
+    toggle(StrId::STR_BUTTON_LABELS, &S::buttonLabels, "buttonLabels", StrId::STR_CAT_CONTROLS, BUTTONS_ONLY),
     toggle(StrId::STR_FRONT_BTN_FOLLOW_ORIENTATION, &S::frontButtonFollowOrientation, "frontButtonFollowOrientation",
            StrId::STR_CAT_CONTROLS, BUTTONS_ONLY),
     toggle(StrId::STR_SIDE_BTN_FOLLOW_ORIENTATION, &S::sideButtonFollowOrientation, "sideButtonFollowOrientation",
