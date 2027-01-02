@@ -1,7 +1,14 @@
 [
   {
+    "id": "snug.1",
+    "name": "Snug 1 (newest)",
+    "note": "The Bedside home screen, the touchscreen button and the paragraph gap fix",
+    "file": "firmware/snug.1-eego_a4.bin",
+    "sha256": "5cab55460b6543cc9c49f730fd71cf5aab7da46a1e9e9197ec5ef75b0cb81c6d"
+  },
+  {
     "id": "crosspatch.3",
-    "name": "Crosspatch 3 (newest)",
+    "name": "Crosspatch 3",
     "note": "Touchscreen button and the paragraph gap fix",
     "file": "firmware/crosspatch.3-eego_a4.bin",
     "sha256": "ce049a0ba9fb53062a4a49507af6d52a021d152b061d280dc94e903747d64d7a"
