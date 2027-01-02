@@ -221,8 +221,9 @@ void JournalActivity::readHighlightRows(const int first) {
     const int index = first + row;
     auto& quote = quotes[row];
     if (!highlights.readPreview(index, quote.data(), quote.size())) LOG_ERR("JRNL", "cannot read highlight %d", index);
-    details[row] = titleFont::shortTitle(highlights.bookTitle(index));
-    if (!highlights.bookAuthor(index).empty()) details[row] += SEPARATOR + highlights.bookAuthor(index);
+    details[row] = highlights.bookAuthor(index);
+    if (!details[row].empty()) details[row] += SEPARATOR;
+    details[row] += titleFont::shortTitle(highlights.bookTitle(index));
     fui::ListItem item;
     item.label = quote.data();
     item.subtitle = details[row].c_str();

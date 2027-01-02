@@ -978,11 +978,14 @@ bool SleepActivity::drawHighlight(const std::string& words, const std::string& t
   y += gap;
   renderer.fillRect((screenWidth - RULE_WIDTH) / 2, y, RULE_WIDTH, 1);
   y += gap;
+  if (!by.empty()) {
+    renderer.drawCenteredText(authorFace, y, by.c_str());
+    y += renderer.getLineHeight(authorFace);
+  }
   for (const auto& line : titleLines) {
     renderer.drawCenteredText(titleFace, y, line.c_str());
     y += titleStep;
   }
-  if (!by.empty()) renderer.drawCenteredText(authorFace, y, by.c_str());
   return true;
 }
 

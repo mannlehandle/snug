@@ -665,7 +665,7 @@ The **Sleep Screen** setting controls what is displayed when the device goes to 
 | **Cover + Custom** | The cover of the currently open book, shown only while actively reading. Falls back to **Custom** behavior when not reading. |
 | **Transparent**    | A BMP or PNG overlay drawn over the current screen. Supports PNG and 32-bit BGRA alpha transparency, and treats white as transparent in regular BMPs. Falls back to **Dark** if no valid overlay image is found. |
 | **Cover + Transparent** | The **Transparent** overlay drawn over the cover of the last opened book, from any screen. Falls back to **Transparent** behavior if there is no book cover, and to the plain cover if no valid overlay image is found. |
-| **A highlight**    | One of your own highlights, chosen at random from all your books, with the book and author below it. Its main words are set large in capitals, and the little ones in small italics (the X3 and original X4 keep a plainer layout). Long passages are left out when there are shorter ones. Falls back to **Dark** if you have no highlights. |
+| **A highlight**    | One of your own highlights, chosen at random from all your books, with its author and book below it. Its main words are set in capitals and the little ones in italics, with every line stretched across the screen (the X3 and original X4 keep a plainer layout). Long passages are left out when there are shorter ones. Falls back to **Dark** if you have no highlights. |
 | **None**           | A blank screen.                                                                                                              |
 
 #### Cover settings
