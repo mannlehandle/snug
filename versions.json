@@ -1,5 +1,16 @@
 [
   {
+    "id": "snug.7",
+    "name": "Snug 7",
+    "note": "Suggestions now go by genre and theme too, plus everything in Snug 6.",
+    "builds": {
+      "eego_a4": {
+        "file": "firmware/snug.7-eego_a4.bin",
+        "sha256": "7e9adcdc3e166d3b034efc331ef1c65c80774cdd4da41eeff21fd813d957f4c9"
+      }
+    }
+  },
+  {
     "id": "snug.6",
     "name": "Snug 6",
     "note": "New pub-themed icons everywhere, plus everything in Snug 5.",
