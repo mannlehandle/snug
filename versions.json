@@ -11,6 +11,10 @@
       "x4c": {
         "file": "firmware/snug.0.21-x4c.bin",
         "sha256": "56e38bbc05e3969615642b87dfe60ea4fc593ca5630330410f26283b349086b5"
+      },
+      "eego_a4": {
+        "file": "firmware/snug.0.21-eego_a4.bin",
+        "sha256": "1b2c9ef8ee8e90a82960bc799a06aa2d9df8253157085af432fd339c96610e10"
       }
     }
   },
