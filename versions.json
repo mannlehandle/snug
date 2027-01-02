@@ -1,5 +1,16 @@
 [
   {
+    "id": "snug.5",
+    "name": "Snug 5",
+    "note": "Fixes the freeze when you switch the touchscreen off. Keeps the book you’re reading at the top of Up next.",
+    "builds": {
+      "eego_a4": {
+        "file": "firmware/snug.5-eego_a4.bin",
+        "sha256": "aeb670f86beb6bc3dc6e906fc839348a9807ea0f7cdf11244af163177c9485a4"
+      }
+    }
+  },
+  {
     "id": "snug.4",
     "name": "Snug 4",
     "note": "For every reader listed above. On the A4 it looks the same as Snug 3",
