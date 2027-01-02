@@ -1,0 +1,23 @@
+[
+  {
+    "id": "crosspatch.3",
+    "name": "Crosspatch 3 (newest)",
+    "note": "Touchscreen button and the paragraph gap fix",
+    "file": "firmware/crosspatch.3-eego_a4.bin",
+    "sha256": "ce049a0ba9fb53062a4a49507af6d52a021d152b061d280dc94e903747d64d7a"
+  },
+  {
+    "id": "crosspatch.2",
+    "name": "Crosspatch 2",
+    "note": "Paragraph gap fix only",
+    "file": "firmware/crosspatch.2-eego_a4.bin",
+    "sha256": "ada55d056a2d75a405670f3efb8718760b0274f4bf05c2f812a512048acc3f9c"
+  },
+  {
+    "id": "official",
+    "name": "Official CrossPoint 2.1.0",
+    "note": "The way back, straight from the CrossPoint project",
+    "file": "firmware/crosspoint-2.1.0-eego_a4.bin",
+    "sha256": "f6d3d322ca723e76f1ef00107167efedbcdd667732e906cc84e62e4ee669357f"
+  }
+]

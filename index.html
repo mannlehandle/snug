@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Crosspatch flasher</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Install Crosspatch firmware on an EEGO A4 over USB, or go back to official CrossPoint.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4c534,#1d1a12);--ink:light-dark(#1b1a17,#f5efdf);--panel:light-dark(#fffdf6,#2a261b);--line:light-dark(#1b1a17,#6d6449);--soft:light-dark(#4d4836,#b9b095);--go:light-dark(#1b1a17,#f4c534);--goink:light-dark(#fffdf6,#1b1a17);--bad:light-dark(#a3200d,#ff9c86)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif}
+main{max-width:1040px;margin:auto;padding:clamp(20px,4vw,56px) max(16px,4vw);display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,5vw,64px);align-items:start}
+h1{font-size:clamp(36px,6vw,54px);line-height:1;margin:0 0 12px;letter-spacing:-.02em}
+h2{font-size:20px;margin:0 0 10px}
+p{margin:0 0 12px}
+svg{width:min(100%,290px);display:block;margin:20px auto 0}
+section{background:var(--panel);border:2px solid var(--line);border-radius:20px;padding:clamp(18px,3vw,30px)}
+fieldset{border:0;padding:0;margin:0 0 20px}legend{font-weight:700;font-size:20px;padding:0;margin-bottom:10px}
+.pick{display:flex;gap:12px;padding:12px 14px;border:2px solid var(--line);border-radius:14px;margin-bottom:8px;cursor:pointer}
+.pick:has(:checked){outline:3px solid var(--ink);outline-offset:-1px}
+.pick small,.soft{display:block;color:var(--soft);font-size:15px}
+input[type=radio],input[type=checkbox]{width:22px;height:22px;margin:2px 0 0;flex:none;accent-color:var(--ink)}
+input[type=file]{font:inherit;font-size:16px;max-width:100%;margin-top:8px}
+.ok{display:flex;gap:12px;margin:0 0 18px;cursor:pointer}
+button{font:inherit;font-weight:700;font-size:18px;width:100%;min-height:54px;border:0;border-radius:14px;background:var(--go);color:var(--goink);cursor:pointer}
+button:disabled{opacity:.4;cursor:not-allowed}
+:focus-visible{outline:3px solid #2b6cff;outline-offset:3px}
+ol{list-style:none;padding:0;margin:20px 0 0}ol li{padding:7px 0 7px 32px;position:relative;color:var(--soft)}
+ol li::before{content:"";position:absolute;left:4px;top:12px;width:14px;height:14px;border:2px solid currentColor;border-radius:50%}
+ol li.now{color:var(--ink);font-weight:700}ol li.done{color:var(--ink)}ol li.done::before{background:currentColor}
+progress{width:100%;height:14px;accent-color:var(--ink)}
+#msg{margin:16px 0 0;font-weight:600}#msg.bad{color:var(--bad)}
+.help{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:clamp(20px,3vw,40px)}
+a{color:inherit}[hidden]{display:none!important}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}svg{width:150px;margin-top:8px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Crosspatch flasher</h1>
+<p>Plug in your EEGO A4, pick a version, press the button. Your books and settings stay put.</p>
+<svg viewBox="0 0 290 400" role="img" aria-label="An EEGO A4 reader with a cross little face on its screen">
+<rect x="20" y="16" width="250" height="356" rx="26" fill="#14130f" opacity=".25"/>
+<rect x="12" y="8" width="250" height="356" rx="26" fill="#2c2a25"/><rect x="262" y="92" width="6" height="42" rx="3" fill="#2c2a25"/><rect x="262" y="146" width="6" height="42" rx="3" fill="#2c2a25"/>
+<rect x="28" y="26" width="218" height="304" rx="8" fill="#e9e6dc"/>
+<path d="M76 128l44 18M198 128l-44 18" stroke="#1b1a17" stroke-width="11" stroke-linecap="round"/>
+<circle cx="103" cy="168" r="10" fill="#1b1a17"/><circle cx="171" cy="168" r="10" fill="#1b1a17"/>
+<path d="M104 226q33-30 66 0" fill="none" stroke="#1b1a17" stroke-width="10" stroke-linecap="round"/>
+<g fill="none" stroke="#1b1a17" stroke-width="4"><rect x="176" y="238" width="50" height="50" rx="5" transform="rotate(12 201 263)" fill="#f4c534" stroke-dasharray="9 6"/></g>
+<path d="M137 364v36" stroke="#14130f" stroke-width="12"/>
+</svg>
+</header>
+<section>
+<form id="form">
+<fieldset id="choices"><legend>Choose a version</legend><p class="soft" id="loading">Loading versions…</p></fieldset>
+<label class="ok" for="sure"><input type="checkbox" id="sure"><span>This is an EEGO A4 or A4 Lite that already runs CrossPoint, CrossInk or similar.</span></label>
+<button id="go" disabled>Connect and install</button>
+</form>
+<div id="work" hidden>
+<ol id="steps"><li>Connect and check the reader</li><li>Write the firmware</li><li>Switch to the new version</li><li>Restart</li></ol>
+<progress id="bar" max="1" value="0" aria-label="Firmware written"></progress>
+</div>
+<p id="msg" role="status" aria-live="polite"></p>
+</section>
+<div class="help">
+<div><h2>Before you start</h2><p>Use Chrome or Edge on a computer, with a USB cable that carries data. Wake the reader and leave it on the home screen, not in USB Drive mode.</p></div>
+<div><h2>If it won’t connect</h2><p>In the pop-up, pick “USB JTAG/serial debug unit”. Close other tabs or apps using the reader, unplug it, plug it back in and try again.</p></div>
+<div><h2>If it won’t start</h2><p>Hold Up while you press Power to open the firmware picker on the reader, with a firmware file on the card. Or flash the official version from this page.</p></div>
+<div><h2>Prefer the card?</h2><p><a id="dl" href="#">Download the chosen version</a>, copy it to the card, then use Settings, SD Card Firmware Update on the reader.</p></div>
+</div>
+<p class="soft" style="grid-column:1/-1;margin:0">Crosspatch is an unofficial build of <a href="https://github.com/crosspoint-reader/crosspoint-reader">CrossPoint</a>. <a href="https://github.com/mannlehandle/crosspatch">Source code</a>.</p>
+</main>
+<script type="module">
+import { checkImage, flash } from './flasher.js';
+const $ = (id) => document.getElementById(id);
+const say = (text, bad) => { $('msg').textContent = text; $('msg').className = bad ? 'bad' : ''; };
+let versions = [];
+let busy = false;
+const serial = 'serial' in navigator;
+const chosen = () => document.querySelector('input[name=fw]:checked')?.value;
+function refresh() {
+  const id = chosen();
+  const own = id === 'own';
+  if ($('file')) $('file').hidden = !own;
+  const v = versions.find((x) => x.id === id);
+  $('dl').href = v ? v.file : versions[0]?.file || '#';
+  $('go').disabled = busy || !serial || !id || !$('sure').checked || (own && !$('file').files.length);
+}
+function option(id, name, note, checked) {
+  const label = document.createElement('label');
+  label.className = 'pick';
+  const input = Object.assign(document.createElement('input'), { type: 'radio', name: 'fw', value: id, id: 'fw-' + id, checked });
+  const text = document.createElement('span');
+  const small = document.createElement('small');
+  text.textContent = name;
+  small.textContent = note;
+  text.append(small);
+  label.append(input, text);
+  $('choices').append(label);
+  return text;
+}
+try {
+  const response = await fetch('versions.json', { cache: 'no-cache' });
+  if (!response.ok) throw new Error();
+  versions = await response.json();
+  versions.forEach((v, i) => option(v.id, v.name, v.note, i === 0));
+  $('loading').remove();
+} catch {
+  $('loading').textContent = 'Couldn’t load the version list. Reload the page, or use your own file.';
+}
+option('own', 'My own file', 'An EEGO A4 firmware .bin from your computer', false)
+  .append(Object.assign(document.createElement('input'), { type: 'file', id: 'file', accept: '.bin', hidden: true, ariaLabel: 'Firmware file' }));
+if (!serial) say('This browser can’t talk to USB devices. Open this page in Chrome or Edge on a computer.', true);
+$('form').addEventListener('change', refresh);
+refresh();
+addEventListener('beforeunload', (e) => { if (busy) e.preventDefault(); });
+$('form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (busy || $('go').disabled) return;
+  const v = versions.find((x) => x.id === chosen());
+  const file = $('file').files[0];
+  let port;
+  // Ask for the port first: the browser only allows it straight after a click.
+  try { port = await navigator.serial.requestPort({ filters: [{ usbVendorId: 0x303a }] }); } catch { return say('No reader was chosen.'); }
+  busy = true;
+  refresh();
+  const items = [...$('steps').children];
+  items.forEach((li) => (li.className = ''));
+  $('bar').value = 0;
+  try {
+    say('Getting the firmware…');
+    let data;
+    if (v) {
+      const response = await fetch(v.file);
+      if (!response.ok) throw new Error('The firmware didn’t download. Check your connection and try again.');
+      data = new Uint8Array(await response.arrayBuffer());
+    } else {
+      data = new Uint8Array(await file.arrayBuffer());
+    }
+    await checkImage(data, v?.sha256);
+    const tools = await import('./esptool-0.8.1.js');
+    $('work').hidden = false;
+    say('Keep the cable in. This takes a minute or two.');
+    await flash(port, data, tools, {
+      step: (n) => items.forEach((li, i) => (li.className = i < n ? 'done' : i === n ? 'now' : '')),
+      progress: (p) => ($('bar').value = p),
+    });
+    items.forEach((li) => (li.className = 'done'));
+    say('Done! The reader is restarting. If the screen doesn’t change, press Power.');
+  } catch (error) {
+    console.error(error);
+    const text = error?.message || 'Something went wrong.';
+    say(error?.wrote ? `${text} Your old firmware is still on the reader. Unplug it, plug it in and try again.` : text, true);
+  } finally {
+    busy = false;
+    refresh();
+  }
+});
+</script>
+</body>
+</html>
