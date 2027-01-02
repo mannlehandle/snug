@@ -1,5 +1,16 @@
 [
   {
+    "id": "snug.0.16",
+    "name": "Snug 0.16",
+    "note": "Quicker double taps on the back, and touch that comes back when you ask.",
+    "builds": {
+      "x4c": {
+        "file": "firmware/snug.0.16-x4c.bin",
+        "sha256": "5cf426dac6811a7f24400ef8a2db8e266bbcef96451aff88e5ec7808cb2cd620"
+      }
+    }
+  },
+  {
     "id": "snug.0.15",
     "name": "Snug 0.15",
     "note": "The Journal: every highlight in one place, and a diary of your reading.",
