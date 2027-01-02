@@ -1,5 +1,16 @@
 [
   {
+    "id": "snug.0.17",
+    "name": "Snug 0.17",
+    "note": "Sweet dreams: one of your own highlights on the sleep screen.",
+    "builds": {
+      "x4c": {
+        "file": "firmware/snug.0.17-x4c.bin",
+        "sha256": "f151bf2e974042377591f14767fe503714f052a66c06ca4fc197013e063d5af7"
+      }
+    }
+  },
+  {
     "id": "snug.0.16",
     "name": "Snug 0.16",
     "note": "Quicker double taps on the back, and touch that comes back when you ask.",
