@@ -20,6 +20,7 @@ enum Flag : uint8_t {
   BUTTONS_ONLY = 1 << 4,
   HOME_KEY_ONLY = 1 << 5,
   DOUBLE_CLICK_ONLY = 1 << 6,
+  LONG_PRESS_ONLY = 1 << 7,
 };
 
 // One row of SETTINGS_TABLE: plain data that stays in flash until expand().
@@ -255,11 +256,17 @@ constexpr SettingDef SETTINGS_TABLE[] = {
            StrId::STR_CAT_CONTROLS),
     choice(StrId::STR_LONG_PRESS_BEHAVIOR, &S::longPressButtonBehavior,
            LABELS<StrId::STR_LONG_PRESS_BEHAVIOR_OFF, StrId::STR_LONG_PRESS_BEHAVIOR_SKIP,
-                  StrId::STR_LONG_PRESS_BEHAVIOR_ORIENTATION>,
+                  StrId::STR_LONG_PRESS_BEHAVIOR_ORIENTATION
+#if FREEINK_CAP_TOUCH
+                  ,
+                  StrId::STR_TOGGLE_TOUCHSCREEN
+#endif
+                  >,
            "longPressButtonBehavior", StrId::STR_CAT_CONTROLS),
     built(buildLongPressMenuSetting),
     built(buildDoublePowerButtonSetting, DOUBLE_CLICK_ONLY),
     built(buildShortPowerButtonSetting),
+    built(buildLongPowerButtonSetting, LONG_PRESS_ONLY),
     // Always persisted; isHiddenOnDevice() hides it when the IMU probe fails.
     choice(StrId::STR_TILT_PAGE_TURN, &S::tiltPageTurn,
            LABELS<StrId::STR_STATE_OFF, StrId::STR_NORMAL, StrId::STR_INVERTED>, "tiltPageTurn",
@@ -431,6 +438,7 @@ bool isOnBoard(const SettingDef& d) {
   if ((d.flags & TOUCH_ONLY) && !BoardConfig::hasTouch()) return false;
   if ((d.flags & BUTTONS_ONLY) && BoardConfig::hasTouch()) return false;
   if ((d.flags & HOME_KEY_ONLY) && !BoardConfig::hasHomeKey()) return false;
+  if ((d.flags & LONG_PRESS_ONLY) && !CrossPointSettings::hasPowerLongPress()) return false;
   return !(d.flags & DOUBLE_CLICK_ONLY) || CrossPointSettings::hasPowerDoubleClick();
 }
 

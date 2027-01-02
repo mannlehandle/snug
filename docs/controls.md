@@ -4,7 +4,7 @@ Open **Settings → Controls** to configure buttons and touch input. The availab
 options depend on the device.
 
 - **Home button gestures** opens the existing gesture assignments.
-- **Power button** contains **Short click** and **Double click**.
+- **Power button** contains **Short click**, **Double click**, and **Long press**.
 - **Front buttons** contains remapping, orientation, Back behavior, and the two
   long-press settings at the bottom.
 - **Side buttons** contains the reader layout, orientation, and page-turn long press.
@@ -34,6 +34,18 @@ click waits up to half a second before its action runs. A double click runs only
 its assigned action. Set Double click to **Ignore** to remove this wait.
 Reader actions such as page turn and footnotes apply while reading. Sleep,
 screen refresh, Confirm, Back, and the frontlight retain their usual behavior.
+
+**Long press** offers the same actions as **Double click** and defaults to
+**Sleep**. With any other action, a hold of about half a second (0.8 seconds on
+EEGO A4) runs that action, and holding on for 2.5 seconds still sleeps. It is not
+offered where the power button is also Confirm, or on Paper Mono.
+
+**Toggle touchscreen** switches the touchscreen off and on, with a short message
+each time. It is offered on touch devices for the power button, the Home and
+shortcut buttons, and **Page turn long press**, which works on a reading page
+only. While the touchscreen is off, all taps and swipes are ignored, on every
+screen, and the setting survives sleep. Touch always comes back where no button
+can switch it on, for example after you give that button another action.
 
 **Confirm** and **Back** make a power click act as that front button. They are
 not offered where the power button is already Confirm. For example, set

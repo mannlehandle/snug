@@ -259,7 +259,7 @@ bool HalGPIO::wasAnyReleased() const { return inputMgr.wasAnyReleased(); }
 
 bool HalGPIO::rawInputActive() {
   if (inputMgr.isPowerButtonPhysicallyPressed()) return true;
-  if (inputMgr.touchContactPending()) return true;
+  if (touchEnabled && inputMgr.touchContactPending()) return true;
 #if FREEINK_DEVICE_LILYGO
   if (BoardConfig::ACTIVE.board == BoardConfig::Board::LilyGoT5S3 && BoardT5S3::readButton()) return true;
 #endif
@@ -292,6 +292,7 @@ bool HalGPIO::isToggleSwitchOn() const { return inputMgr.isToggleSwitchOn(); }
 bool HalGPIO::wasHomeKeyLongPressed() const { return inputMgr.wasHomeKeyLongPressed(); }
 
 bool HalGPIO::wasTouchTap(float& nx, float& ny) const {
+  if (!touchEnabled) return false;
 #ifdef CROSSPOINT_SERIAL_TEST_HOOKS
   if (tapPhase == 2) {
     nx = tapNx;
@@ -303,6 +304,7 @@ bool HalGPIO::wasTouchTap(float& nx, float& ny) const {
 }
 
 bool HalGPIO::wasTouchDown(float& nx, float& ny) const {
+  if (!touchEnabled) return false;
 #ifdef CROSSPOINT_SERIAL_TEST_HOOKS
   if (tapPressEdge) {
     nx = tapNx;
@@ -314,6 +316,7 @@ bool HalGPIO::wasTouchDown(float& nx, float& ny) const {
 }
 
 bool HalGPIO::wasTouchReleased() const {
+  if (!touchEnabled) return false;
 #ifdef CROSSPOINT_SERIAL_TEST_HOOKS
   if (tapPhase != 0) return tapPhase == 2;
 #endif
@@ -321,6 +324,7 @@ bool HalGPIO::wasTouchReleased() const {
 }
 
 bool HalGPIO::isTouchTapCandidate(float& nx, float& ny, unsigned long& heldMs) const {
+  if (!touchEnabled) return false;
 #ifdef CROSSPOINT_SERIAL_TEST_HOOKS
   if (tapPhase == 1) {
     nx = tapNx;
@@ -333,6 +337,7 @@ bool HalGPIO::isTouchTapCandidate(float& nx, float& ny, unsigned long& heldMs) c
 }
 
 bool HalGPIO::isTouchHeldAt(float& nx, float& ny) const {
+  if (!touchEnabled) return false;
 #ifdef CROSSPOINT_SERIAL_TEST_HOOKS
   if (tapPhase == 1) {
     nx = tapNx;
@@ -343,7 +348,16 @@ bool HalGPIO::isTouchHeldAt(float& nx, float& ny) const {
   return inputMgr.isTouchHeldAt(nx, ny);
 }
 
-bool HalGPIO::wasTouchLongPress(float& nx, float& ny) const { return inputMgr.wasTouchLongPress(nx, ny); }
+bool HalGPIO::wasTouchLongPress(float& nx, float& ny) const {
+  return touchEnabled && inputMgr.wasTouchLongPress(nx, ny);
+}
+
+void HalGPIO::setTouchEnabled(const bool enabled) {
+  if (touchEnabled == enabled) return;
+  touchEnabled = enabled;
+  // A finger already on the glass must not act when it lifts.
+  inputMgr.suppressTouchContact();
+}
 
 void HalGPIO::suppressTouchContact() { inputMgr.suppressTouchContact(); }
 
@@ -355,10 +369,12 @@ unsigned long HalGPIO::lastTouchHeldMs() const {
 }
 
 bool HalGPIO::wasSwipe(float& nxStart, float& nyStart, float& nxEnd, float& nyEnd) const {
+  if (!touchEnabled) return false;
   return inputMgr.wasSwipe(nxStart, nyStart, nxEnd, nyEnd);
 }
 
 bool HalGPIO::wasPinch(float& scale) const {
+  if (!touchEnabled) return false;
   float nx = 0.0f;
   float ny = 0.0f;
   unsigned long durationMs = 0;
@@ -366,6 +382,7 @@ bool HalGPIO::wasPinch(float& scale) const {
 }
 
 bool HalGPIO::wasTouchActivity() const {
+  if (!touchEnabled) return false;
 #ifdef CROSSPOINT_SERIAL_TEST_HOOKS
   if (tapPhase != 0) return true;
 #endif

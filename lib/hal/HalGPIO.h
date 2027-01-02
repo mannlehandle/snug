@@ -61,6 +61,7 @@ class HalGPIO {
   enum class DeviceType : uint8_t { X4, X3 };
 
  private:
+  bool touchEnabled = true;
   DeviceType _deviceType = DeviceType::X4;
 
  public:
@@ -123,6 +124,9 @@ class HalGPIO {
   bool wasHomeKeyPressed() const;
   bool wasHomeKeyTapped() const;
   bool wasHomeKeyLongPressed() const;
+  // While disabled, taps, swipes and holds are not reported. Keys read by the
+  // touch controller (Home, capacitive page keys) keep working.
+  void setTouchEnabled(bool enabled);
   bool wasTouchTap(float& nx, float& ny) const;
   bool wasTouchDown(float& nx, float& ny) const;
   bool wasCapacitivePagePressed() const { return capacitivePagePressed; }

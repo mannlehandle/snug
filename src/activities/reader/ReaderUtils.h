@@ -73,7 +73,12 @@ inline PageTurnResult detectPageTurn(const MappedInputManager& input) {
   const auto frontButtons = getFrontPageTurnButtons(input);
   const auto pageButtonTriggered = [&](const MappedInputManager::Button button) {
     if (usePress) return input.wasPressed(button);
-    return input.wasLongPressed(button, SKIP_HOLD_MS) || input.wasReleased(button);
+    const bool held = input.wasLongPressed(button, SKIP_HOLD_MS);
+    if (held && SETTINGS.longPressButtonBehavior == SETTINGS.TOUCHSCREEN_TOGGLE) {
+      input.requestTouchscreenToggle();
+      return false;
+    }
+    return held || input.wasReleased(button);
   };
   const bool prev = tiltPrev || (pageButtonTriggered(MappedInputManager::Button::PageBack) ||
                                  pageButtonTriggered(frontButtons.previous));

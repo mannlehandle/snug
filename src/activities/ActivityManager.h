@@ -77,6 +77,12 @@ class ActivityManager {
   // The screen visit whose frame the render task painted last.
   std::atomic<uint32_t> paintedVisit{0};
 
+  // Short message drawn over whatever screen is in front. STR_NONE_OPT = none.
+  static constexpr uint32_t NOTICE_MS = 1200;
+  std::atomic<StrId> notice{StrId::STR_NONE_OPT};
+  std::atomic<uint32_t> noticeShownAt{0};
+  void drawNotice(uint32_t visit);
+
  public:
   explicit ActivityManager(GfxRenderer& renderer, MappedInputManager& mappedInput);
   ~ActivityManager();
@@ -118,6 +124,8 @@ class ActivityManager {
   // Bluetooth page turner (lib/BlePageTurner): the book in front, whether it has painted a page, and
   // a page or chapter turn from a remote. False when no book in front took the turn.
   bool isForegroundReader() const;
+  // The book in front has no menu over its page.
+  bool isReadingPage() const;
   bool isRemoteReaderContext() const;
   bool remoteClick(RemoteButton button);
   // Home is in front and has painted a frame of its own (not one left from the screen before).
@@ -134,6 +142,7 @@ class ActivityManager {
   // If immediate is true, the update will be triggered immediately.
   // Otherwise, it will be deferred until the end of the current loop iteration.
   void requestUpdate(bool immediate = false);
+  void showNotice(StrId message);
 
   // Trigger a render and block until it completes.
   // Must NOT be called from the render task or while holding a RenderLock.

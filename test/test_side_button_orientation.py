@@ -59,7 +59,7 @@ class GfxRenderer {
 };
 struct CrossPointSettings {
   enum { PORTRAIT, LANDSCAPE_CW, INVERTED, LANDSCAPE_CCW, ORIENTATION_COUNT };
-  enum { OFF };
+  enum { OFF, TOUCHSCREEN_TOGGLE = 3 };
   enum SHORT_PWRBTN { PAGE_TURN };
   uint8_t orientation = PORTRAIT, longPressButtonBehavior = OFF, shortPwrBtn = 255;
   bool tiltPageTurn = false;
@@ -86,7 +86,8 @@ bool migrate(bool missing, uint8_t savedSide) {
 """ + mapping + r"""
 bool MappedInputManager::wasPressed(Button b) const { return mapButton(b, &HalGPIO::wasPressed); }
 bool MappedInputManager::wasReleased(Button b) const { return mapButton(b, &HalGPIO::wasReleased); }
-bool MappedInputManager::wasLongPressed(Button, unsigned long) const { return false; }
+MappedInputManager::Button longPressedButton = MappedInputManager::Button::Power;
+bool MappedInputManager::wasLongPressed(Button b, unsigned long) const { return b == longPressedButton; }
 struct {
   bool wasTiltedForward() const { return false; }
   bool wasTiltedBack() const { return false; }
@@ -212,6 +213,14 @@ int main() {
     }
   }
   assert(checks == 3360);
+  // A page-turn hold bound to the touchscreen asks for the toggle and turns no page.
+  SETTINGS.longPressButtonBehavior = CrossPointSettings::TOUCHSCREEN_TOGGLE;
+  gpio.pressed = 255;
+  assert(!input.takeTouchscreenToggleRequest());
+  longPressedButton = Button::PageForward;
+  const auto held = detectPageTurn(input);
+  assert(!held.prev && !held.next);
+  assert(input.takeTouchscreenToggleRequest() && !input.takeTouchscreenToggleRequest());
 }
 """
 with tempfile.TemporaryDirectory() as directory:

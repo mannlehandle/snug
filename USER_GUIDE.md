@@ -341,6 +341,7 @@ Side buttons, and Taps and gestures where supported by the device. See the
   - "Off" (default) - No special long-press action.
   - "Chapter Skip" - In EPUBs, hold Next to open the next chapter or Previous to return to the chapter start. At the chapter start, hold Previous to open the previous chapter.
   - "Orientation Change" - Hold a page-turn button to rotate the reading orientation.
+  - "Toggle touchscreen" - On touch devices, hold a page-turn button to switch the touchscreen off or on.
 
 - **Menu long press**: Selects the function bound to holding the menu button (Confirm) while reading an EPUB. **Cycles through the available functions** each time the setting is selected — additional functions may be added in future releases, so this is not a binary on/off toggle. A short press of Confirm always opens the reader menu as normal:
   - "Bookmark" (default) - Hold Confirm (~0.4 second) to drop a bookmark at the current page.
@@ -357,6 +358,9 @@ Side buttons, and Taps and gestures where supported by the device. See the
   - "Links and Footnotes" - A short press in reading mode opens link selection. If the page has only one link, it opens directly. After following a link, a short press returns to the previous location.
   - "Refresh" - A short press triggers a manual full-screen refresh, useful for clearing ghosting
   - "Confirm" / "Back" - On devices where the power button is separate from Confirm, a click acts as that front button; holding still sleeps. See the [Controls guide](docs/controls.md).
+  - "Toggle touchscreen" - On touch devices, switches the touchscreen off or on.
+
+- **Long press**: The action for holding the power button. "Sleep" is the default. With another action, such as "Toggle touchscreen", keep holding for 2.5 seconds to sleep.
 
 #### 3.6.4 System
 

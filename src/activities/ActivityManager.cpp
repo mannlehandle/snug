@@ -106,6 +106,7 @@ void ActivityManager::renderTaskLoop() {
       if (grayFrame) renderer.endGrayFrame();
 #endif
       paintedVisit.store(renderingVisit, std::memory_order_release);
+      drawNotice(renderingVisit);
     }
     // Notify any task blocked in requestUpdateAndWait() that the render is done.
     TaskHandle_t waiter = nullptr;
@@ -130,6 +131,13 @@ void ActivityManager::loop() {
     }
   }
 #endif
+  // The notice is over: paint the screen without it.
+  const uint32_t shownAt = noticeShownAt.load();
+  if (shownAt != 0 && millis() - shownAt >= NOTICE_MS) {
+    notice.store(StrId::STR_NONE_OPT);
+    noticeShownAt.store(0);
+    requestUpdate();
+  }
   if (mappedInput.consumeSuppressedRelease()) return;
 
 #if CROSSPOINT_DESSEN_APPS
@@ -512,8 +520,28 @@ bool ActivityManager::isReaderActivity() const {
          (currentActivity && currentActivity->isReaderActivity());
 }
 
+void ActivityManager::showNotice(const StrId message) {
+  notice.store(message);
+  noticeShownAt.store(0);
+  requestUpdate();
+}
+
+void ActivityManager::drawNotice(const uint32_t visit) {
+  const StrId message = notice.load();
+  if (message == StrId::STR_NONE_OPT) return;
+  // render() may have released the lock, and the screen may have changed since.
+  RenderLock lock;
+  if (!currentActivity || screenVisit != visit || !renderer.hasFrameBuffer()) return;
+  GUI.drawPopup(renderer, I18N.get(message));
+  if (noticeShownAt.load() == 0) noticeShownAt.store(std::max<uint32_t>(1, millis()));
+}
+
 bool ActivityManager::isForegroundReader() const {
   return pendingAction == PendingAction::None && currentActivity && currentActivity->isReaderActivity();
+}
+
+bool ActivityManager::isReadingPage() const {
+  return isForegroundReader() && !static_cast<const ReaderActivity*>(currentActivity.get())->inputOverPage();
 }
 
 bool ActivityManager::isRemoteReaderContext() const {

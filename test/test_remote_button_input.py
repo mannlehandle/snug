@@ -72,6 +72,8 @@ unsigned long clockMs = 1000;
 unsigned long millis() { return clockMs; }
 constexpr unsigned long TOUCH_HELD_OVERRIDE_WINDOW_MS = 250;
 constexpr unsigned long SHORTCUT_BUTTON_LONG_PRESS_MS = 500;
+bool touchToggledByPowerHold = false;
+void toggleTouchscreen() {}
 struct CrossPointSettings {
   enum { VIBRATION_OFF, VIBRATION_TOUCH_PAGE };
   POWER_ACTIONS
@@ -79,7 +81,12 @@ struct CrossPointSettings {
   static bool hasPowerDoubleClick() {
     return BoardConfig::ACTIVE.inputStyle != BoardConfig::InputStyle::DigitalConfirmPowerHold;
   }
-  uint16_t getPowerButtonDuration() const { return shortPwrBtn == SLEEP ? 10 : 400; }
+  int longPwrBtn = SLEEP;
+  bool hasPowerLongPressAction() const { return hasPowerDoubleClick() && longPwrBtn != SLEEP; }
+  uint16_t getPowerHoldMs() const { return 400; }
+  uint16_t getPowerButtonDuration() const {
+    return hasPowerLongPressAction() ? 2500 : shortPwrBtn == SLEEP ? 10 : 400;
+  }
   int vibration = VIBRATION_OFF, hapticIntensity = 0;
   int homeButtonTapAction = 0, homeButtonDoubleTapAction = 0, homeButtonLongPressAction = 0;
   int shortcutButtonTapAction = 0, shortcutButtonDoubleTapAction = 0, shortcutButtonLongPressAction = 0;
@@ -245,6 +252,49 @@ int main() {
   gpio.released = false;
   input.update();
   assert(!input.wasPressed(Button::Back) && !input.wasReleased(Button::Back));
+
+  // The touchscreen toggle is one action on every power gesture, with and
+  // without a double-click action, and never leaks into the next frame.
+  for (int other : {SETTINGS.IGNORE, SETTINGS.PWR_FRONTLIGHT}) {
+    SETTINGS.doublePwrBtn = other;
+    SETTINGS.shortPwrBtn = SETTINGS.IGNORE;
+    SETTINGS.longPwrBtn = SETTINGS.PWR_TOUCHSCREEN;
+    input.beginPowerInput(false, false);
+    gpio.held = true; gpio.released = false; gpio.powerHeldMs = 300;
+    input.update();
+    assert(input.homeButtonAction() == HomeButtonAction::Ignore);
+    gpio.powerHeldMs = 500;
+    input.update();
+    assert(input.homeButtonAction() == HomeButtonAction::ToggleTouchscreen && !input.powerSleepRequested());
+    gpio.powerHeldMs = 600;
+    input.update();
+    assert(input.homeButtonAction() == HomeButtonAction::Ignore && !input.powerSleepRequested());
+    gpio.powerHeldMs = 2600;
+    input.update();
+    assert(input.homeButtonAction() == HomeButtonAction::Ignore && input.powerSleepRequested());
+    gpio.held = false; gpio.released = true;
+    input.update();
+    assert(input.homeButtonAction() == HomeButtonAction::Ignore);
+    gpio.released = false;
+    input.update();
+  }
+  // Click-to-sleep still works once a long-press action delays the hold.
+  SETTINGS.doublePwrBtn = SETTINGS.IGNORE;
+  for (int action : {SETTINGS.SLEEP, SETTINGS.PWR_TOUCHSCREEN}) {
+    SETTINGS.shortPwrBtn = action;
+    input.beginPowerInput(false, false);
+    gpio.held = true; gpio.released = false; gpio.powerHeldMs = 100;
+    input.update();
+    assert(!input.powerSleepRequested() && !input.powerSleepClick());
+    gpio.held = false; gpio.released = true;
+    input.update();
+    assert(input.powerSleepClick() == (action == SETTINGS.SLEEP));
+    assert((input.homeButtonAction() == HomeButtonAction::ToggleTouchscreen) == (action == SETTINGS.PWR_TOUCHSCREEN));
+    gpio.released = false;
+    input.update();
+    assert(!input.powerSleepClick() && input.homeButtonAction() == HomeButtonAction::Ignore);
+  }
+  SETTINGS.longPwrBtn = SETTINGS.SLEEP;
   SETTINGS.doublePwrBtn = doubleAction;
 
   // HOME taps replay in one wall-clock instant but retain their capture spacing.

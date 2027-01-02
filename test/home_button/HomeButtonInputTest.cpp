@@ -154,3 +154,49 @@ TEST(HomeButtonInput, PowerDurationAndConsumedGesturesHaveOneMeaning) {
   EXPECT_TRUE(afterRestart.wasReleaseConsumed());
   EXPECT_FALSE(afterRestart.wasShortReleased());
 }
+
+TEST(HomeButtonInput, PowerLongPressActsOnceAndSleepsOnALongerHold) {
+  constexpr uint16_t SLEEP_MS = 2500;
+  constexpr uint16_t LONG_MS = 800;
+  PowerButtonInput input;
+  input.begin(false, false);
+  input.update(true, false, 800, SLEEP_MS, LONG_MS);
+  EXPECT_FALSE(input.wasLongPressed());
+  input.update(true, false, 801, SLEEP_MS, LONG_MS);
+  EXPECT_TRUE(input.wasLongPressed());
+  input.update(true, false, 900, SLEEP_MS, LONG_MS);
+  EXPECT_FALSE(input.wasLongPressed());
+  EXPECT_FALSE(input.shouldSleep());
+  input.update(true, false, 2501, SLEEP_MS, LONG_MS);
+  EXPECT_TRUE(input.shouldSleep());
+  EXPECT_FALSE(input.wasLongPressed());
+  input.update(false, true, 2600, SLEEP_MS, LONG_MS);
+  EXPECT_FALSE(input.wasLongPressed());
+  EXPECT_FALSE(input.wasShortReleased());
+
+  // The next hold acts again, also when its release is the first frame seen.
+  input.update(true, false, 0, SLEEP_MS, LONG_MS);
+  input.update(false, true, 1000, SLEEP_MS, LONG_MS);
+  EXPECT_TRUE(input.wasLongPressed());
+  EXPECT_FALSE(input.wasReleaseConsumed());
+  input.update(false, false, 0, SLEEP_MS, LONG_MS);
+  EXPECT_FALSE(input.wasLongPressed());
+
+  // A short click stays a click.
+  input.update(true, false, 100, SLEEP_MS, LONG_MS);
+  input.update(false, true, 200, SLEEP_MS, LONG_MS);
+  EXPECT_TRUE(input.wasShortReleased());
+  EXPECT_FALSE(input.wasLongPressed());
+
+  // The hold that wakes the device, and a screenshot hold, do not act.
+  for (const bool suppress : {false, true}) {
+    input.begin(suppress, true);
+    input.update(true, false, 1000, SLEEP_MS, LONG_MS);
+    EXPECT_FALSE(input.wasLongPressed());
+  }
+  input.begin(false, false);
+  input.update(true, false, 100, SLEEP_MS, LONG_MS);
+  input.consume();
+  input.update(true, false, 1000, SLEEP_MS, LONG_MS);
+  EXPECT_FALSE(input.wasLongPressed());
+}

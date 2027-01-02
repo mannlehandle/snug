@@ -127,6 +127,8 @@ void CrossPointSettings::toJson(JsonDocument& doc) const {
   doc["longPressMenuFunction"] = longPressMenuFunction;
   doc["shortPwrBtn"] = shortPwrBtn;
   doc["doublePwrBtn"] = doublePwrBtn;
+  doc["longPwrBtn"] = longPwrBtn;
+  doc["touchscreenOff"] = touchscreenOff;
 
   // Language -- managed by LanguageSelectActivity, not in SettingsList.
   // Stored as ISO code string ("EN", "DE", ...) for stability across enum reorders.
@@ -336,6 +338,8 @@ bool CrossPointSettings::fromJson(JsonVariantConst doc) {
                                      : (doc["doubleClickPwrLight"] | (uint8_t)1) ? (uint8_t)PWR_FRONTLIGHT
                                                                                  : (uint8_t)IGNORE;
   doublePwrBtn = clamp(doc["doublePwrBtn"] | legacyDoublePwrBtn, (uint8_t)SHORT_PWRBTN_COUNT, defaultDoublePwrBtn());
+  longPwrBtn = clamp(doc["longPwrBtn"] | (uint8_t)SLEEP, (uint8_t)SHORT_PWRBTN_COUNT, (uint8_t)SLEEP);
+  touchscreenOff = (doc["touchscreenOff"] | (uint8_t)0) ? 1 : 0;
   if (BoardConfig::hasHomeKey() && doc["homeButtonLongPressAction"].isNull() &&
       !doc["longPressMenuFunction"].isNull()) {
     static constexpr HomeButtonAction LEGACY[] = {HomeButtonAction::Sync,       HomeButtonAction::Ignore,
@@ -522,4 +526,27 @@ int CrossPointSettings::getReaderFontId(const uint8_t pointSize) const {
     default:
       return NOTOSANS_14_FONT_ID;
   }
+}
+
+bool CrossPointSettings::hasTouchscreenButton(const bool onReadingPage) const {
+  if (!BoardConfig::hasTouch()) return false;
+  if (shortPwrBtn == PWR_TOUCHSCREEN) return true;
+  if (hasPowerDoubleClick() && doublePwrBtn == PWR_TOUCHSCREEN) return true;
+  if (hasPowerLongPress() && longPwrBtn == PWR_TOUCHSCREEN) return true;
+  if (onReadingPage && longPressButtonBehavior == TOUCHSCREEN_TOGGLE && sideButtonLayout != SIDE_BUTTONS_DISABLED) {
+    return true;
+  }
+  constexpr auto toggle = static_cast<uint8_t>(HomeButtonAction::ToggleTouchscreen);
+  if (BoardConfig::hasHomeKey() &&
+      (homeButtonTapAction == toggle || homeButtonDoubleTapAction == toggle || homeButtonLongPressAction == toggle)) {
+    return true;
+  }
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  if (BoardConfig::isMetalioEInk4Plus() &&
+      (shortcutButtonTapAction == toggle || shortcutButtonDoubleTapAction == toggle ||
+       shortcutButtonLongPressAction == toggle)) {
+    return true;
+  }
+#endif
+  return false;
 }

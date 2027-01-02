@@ -271,6 +271,24 @@ void toggleFrontlight() {
   LOG_INF("LIGHT", "Frontlight toggled %s", lightOn ? "on" : "off");
 }
 
+// Runs every pass: a new screen or a changed button action can give touch back.
+void applyTouchscreenState() {
+  // No button works while the USB host owns the card.
+  const bool canSwitchBack =
+      !activityManager.requiresExclusiveStorageLoop() && SETTINGS.hasTouchscreenButton(activityManager.isReadingPage());
+  // Forget the state once nothing toggles it, or binding a button later would switch touch off.
+  if (!SETTINGS.hasTouchscreenButton(true)) SETTINGS.touchscreenOff = 0;
+  gpio.setTouchEnabled(!SETTINGS.touchscreenOff || !canSwitchBack);
+}
+
+void toggleTouchscreen() {
+  if (!gpio.hasTouch()) return;
+  SETTINGS.touchscreenOff = SETTINGS.touchscreenOff ? 0 : 1;
+  applyTouchscreenState();
+  SETTINGS.saveToFile();
+  LOG_INF("TOUCH", "Touchscreen %s", SETTINGS.touchscreenOff ? "off" : "on");
+}
+
 // Applies the slide switch's position to the bound function at boot, on each
 // change, and when its binding changes; the physical position stays the source
 // of truth, as on stock.
@@ -1159,6 +1177,7 @@ void loop() {
   static unsigned long lastMemPrint = 0;
 
   gpio.setSharedConfirmPowerShortPressEmitsPower(SETTINGS.shortPwrBtn == CrossPointSettings::SHORT_PWRBTN::SLEEP);
+  applyTouchscreenState();
   mappedInputManager.update();
 
   // Bluetooth page turner, before the USB drive's early return: a card handed to USB stops the radio
@@ -1427,6 +1446,9 @@ void loop() {
     return;
   }
 
+  static bool touchToggledByPowerHold = false;
+  if (!mappedInputManager.isPowerHeld() && !gpio.wasReleased(HalGPIO::BTN_POWER)) touchToggledByPowerHold = false;
+
   // With a double-click action and SLEEP, a press still within the click window is a
   // double-click candidate — let it be released and evaluated above instead
   // of sleeping on button-down.
@@ -1439,6 +1461,8 @@ void loop() {
     if (gpio.isPressed(HalGPIO::BTN_DOWN)) {
       return;
     }
+    // Holding on past the long press means sleep, so the toggle it ran is undone.
+    if (touchToggledByPowerHold) toggleTouchscreen();
     LOG_DBG("MAIN", "Power button held %lums, sleeping", gpio.getPowerButtonHeldTime());
     enterDeepSleep();
     // This should never be hit as `enterDeepSleep` calls esp_deep_sleep_start
@@ -1459,6 +1483,13 @@ void loop() {
     return;
   }
 #endif
+
+  if (mappedInputManager.homeButtonAction() == HomeButtonAction::ToggleTouchscreen ||
+      mappedInputManager.takeTouchscreenToggleRequest()) {
+    toggleTouchscreen();
+    touchToggledByPowerHold = mappedInputManager.isPowerHeld();
+    activityManager.showNotice(SETTINGS.touchscreenOff ? StrId::STR_TOUCHSCREEN_OFF : StrId::STR_TOUCHSCREEN_ON);
+  }
 
   // Refresh screen when power button is short-pressed with FORCE_REFRESH setting.
   if (mappedInputManager.homeButtonAction() == HomeButtonAction::ToggleFrontlight) {

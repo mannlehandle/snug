@@ -229,6 +229,9 @@ inline std::vector<ShortPowerButtonOption> shortPowerButtonOptions() {
     options.push_back({StrId::STR_KOSYNC, CrossPointSettings::PWR_SYNC});
     options.push_back({StrId::STR_READER_MENU, CrossPointSettings::PWR_READER_MENU});
   }
+  if (BoardConfig::hasTouch()) {
+    options.push_back({StrId::STR_TOGGLE_TOUCHSCREEN, CrossPointSettings::PWR_TOUCHSCREEN});
+  }
   return options;
 }
 
@@ -280,6 +283,29 @@ inline SettingInfo buildDoublePowerButtonSetting() {
         SETTINGS.doublePwrBtn = value < options.size() ? options[value].value : CrossPointSettings::IGNORE;
       },
       "doublePwrBtn", StrId::STR_CAT_CONTROLS);
+}
+
+// Same actions as Double click; Sleep is the default and the fallback.
+inline SettingInfo buildLongPowerButtonSetting() {
+  std::vector<StrId> labels;
+  labels.reserve(CrossPointSettings::SHORT_PWRBTN_COUNT);
+  for (const auto& option : doublePowerButtonOptions()) labels.push_back(option.label);
+  return SettingInfo::DynamicEnum(
+      StrId::STR_POWER_LONG_PRESS, std::move(labels),
+      []() -> uint8_t {
+        const auto options = doublePowerButtonOptions();
+        uint8_t sleepIndex = 0;
+        for (size_t i = 0; i < options.size(); ++i) {
+          if (options[i].value == SETTINGS.longPwrBtn) return static_cast<uint8_t>(i);
+          if (options[i].value == CrossPointSettings::SLEEP) sleepIndex = static_cast<uint8_t>(i);
+        }
+        return sleepIndex;
+      },
+      [](uint8_t value) {
+        const auto options = doublePowerButtonOptions();
+        SETTINGS.longPwrBtn = value < options.size() ? options[value].value : CrossPointSettings::SLEEP;
+      },
+      "longPwrBtn", StrId::STR_CAT_CONTROLS);
 }
 
 using SettingVisitor = void (*)(void* context, SettingInfo& info);

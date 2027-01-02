@@ -148,6 +148,13 @@ class MappedInputManager {
   bool wasHomeGesture() const;
   // Configured one-frame action, independent of the gesture that triggered it.
   HomeButtonAction homeButtonAction() const { return homeAction; }
+  // A page-turn hold bound to the touchscreen; the main loop takes the request.
+  void requestTouchscreenToggle() const { touchscreenToggleRequested = true; }
+  bool takeTouchscreenToggleRequest() const {
+    const bool requested = touchscreenToggleRequested;
+    touchscreenToggleRequested = false;
+    return requested;
+  }
   void resetHomeButtonInput() const {
     homeButtonInput.reset();
 #if FREEINK_DEVICE_METALIO_EINK4_PLUS
@@ -200,6 +207,8 @@ class MappedInputManager {
   // Fetch the pending swipe (if any) and map both endpoints to logical screen coords
   bool decodeSwipe(int& sx, int& sy, int& ex, int& ey) const;
   bool wasPowerConfirmClick() const;
+  // Turns a SHORT_PWRBTN action into this frame's home action, Back or sleep.
+  void dispatchPowerAction(uint8_t action) const;
   void rememberTouchHeldTime() const;
   void suppressNextRelease(Button button) const;
 
@@ -220,6 +229,7 @@ class MappedInputManager {
   // Power click mapped to Back (PWR_BACK); reported as Button::Back.
   mutable bool powerBackFrame = false;
   mutable bool powerSleepFrame = false;
+  mutable bool touchscreenToggleRequested = false;
   mutable bool deferredPowerSleepFrame = false;
   mutable HomeButtonAction homeAction = HomeButtonAction::Ignore;
   mutable HomeButtonAction deferredHomeAction = HomeButtonAction::Ignore;

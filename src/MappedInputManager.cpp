@@ -40,7 +40,8 @@ void MappedInputManager::update(const bool deferHomeButtonAction) const {
   // Shared keys are physically held before the SDK emits logical Power.
   powerButtonInput.update(isPowerHeld(), powerReleased || sharedConfirmRelease,
                           (powerHeld || powerReleased) ? gpio.getPowerButtonHeldTime() : 0,
-                          SETTINGS.getPowerButtonDuration());
+                          SETTINGS.getPowerButtonDuration(),
+                          SETTINGS.hasPowerLongPressAction() ? SETTINGS.getPowerHoldMs() : 0);
   const bool pagePressed =
       SETTINGS.vibration == CrossPointSettings::VIBRATION_TOUCH_PAGE && gpio.wasCapacitivePagePressed();
   HalHaptics::feedback(SETTINGS.vibration != CrossPointSettings::VIBRATION_OFF, pagePressed, SETTINGS.hapticIntensity);
@@ -86,44 +87,7 @@ void MappedInputManager::update(const bool deferHomeButtonAction) const {
                                                     wasShortPowerReleased(), gpio.getPowerButtonHeldTime());
     powerSingleClickFrame = click == PowerButtonClickInput::Click::Single;
     if (click != PowerButtonClickInput::Click::None) {
-      const auto action = click == PowerButtonClickInput::Click::Double ? SETTINGS.doublePwrBtn : SETTINGS.shortPwrBtn;
-      switch (action) {
-        case CrossPointSettings::IGNORE:
-          break;
-        case CrossPointSettings::SLEEP:
-          powerSleepFrame = true;
-          break;
-        case CrossPointSettings::PAGE_TURN:
-          homeAction = HomeButtonAction::NextPage;
-          break;
-        case CrossPointSettings::FORCE_REFRESH:
-          homeAction = HomeButtonAction::Refresh;
-          break;
-        case CrossPointSettings::FOOTNOTES:
-          homeAction = HomeButtonAction::Footnotes;
-          break;
-        case CrossPointSettings::PWR_CONFIRM:
-          homeAction = HomeButtonAction::Confirm;
-          break;
-        case CrossPointSettings::CREATE_CLIPPING:
-          homeAction = HomeButtonAction::CreateClipping;
-          break;
-        case CrossPointSettings::PWR_BOOKMARK:
-          homeAction = HomeButtonAction::Bookmark;
-          break;
-        case CrossPointSettings::PWR_SYNC:
-          homeAction = HomeButtonAction::Sync;
-          break;
-        case CrossPointSettings::PWR_READER_MENU:
-          homeAction = HomeButtonAction::ReaderMenu;
-          break;
-        case CrossPointSettings::PWR_FRONTLIGHT:
-          homeAction = HomeButtonAction::ToggleFrontlight;
-          break;
-        case CrossPointSettings::PWR_BACK:
-          powerBackFrame = true;
-          break;
-      }
+      dispatchPowerAction(click == PowerButtonClickInput::Click::Double ? SETTINGS.doublePwrBtn : SETTINGS.shortPwrBtn);
     }
   } else {
     powerButtonClickInput.reset();
@@ -144,9 +108,20 @@ void MappedInputManager::update(const bool deferHomeButtonAction) const {
       case CrossPointSettings::PWR_BACK:
         powerBackFrame = true;
         break;
+      case CrossPointSettings::PWR_TOUCHSCREEN:
+        homeAction = HomeButtonAction::ToggleTouchscreen;
+        break;
+      case CrossPointSettings::SLEEP:
+        // With a long-press action the hold no longer sleeps on button-down.
+        powerSleepFrame = SETTINGS.hasPowerLongPressAction();
+        break;
       default:
         break;
     }
+  }
+  // Power + Down is the screenshot combination.
+  if (powerButtonInput.wasLongPressed() && !gpio.isPressed(HalGPIO::BTN_DOWN)) {
+    dispatchPowerAction(SETTINGS.longPwrBtn);
   }
   if (deferHomeButtonAction) {
     deferredPowerSleepFrame = deferredPowerSleepFrame || powerSleepFrame;
@@ -166,6 +141,49 @@ void MappedInputManager::update(const bool deferHomeButtonAction) const {
   }
   for (uint8_t value = 0; value <= static_cast<uint8_t>(Button::ScreenDown); ++value) {
     if (!isPressed(static_cast<Button>(value))) longPressFiredButtons &= ~(1u << value);
+  }
+}
+
+void MappedInputManager::dispatchPowerAction(const uint8_t action) const {
+  switch (action) {
+    case CrossPointSettings::IGNORE:
+      break;
+    case CrossPointSettings::SLEEP:
+      powerSleepFrame = true;
+      break;
+    case CrossPointSettings::PAGE_TURN:
+      homeAction = HomeButtonAction::NextPage;
+      break;
+    case CrossPointSettings::FORCE_REFRESH:
+      homeAction = HomeButtonAction::Refresh;
+      break;
+    case CrossPointSettings::FOOTNOTES:
+      homeAction = HomeButtonAction::Footnotes;
+      break;
+    case CrossPointSettings::PWR_CONFIRM:
+      homeAction = HomeButtonAction::Confirm;
+      break;
+    case CrossPointSettings::CREATE_CLIPPING:
+      homeAction = HomeButtonAction::CreateClipping;
+      break;
+    case CrossPointSettings::PWR_BOOKMARK:
+      homeAction = HomeButtonAction::Bookmark;
+      break;
+    case CrossPointSettings::PWR_SYNC:
+      homeAction = HomeButtonAction::Sync;
+      break;
+    case CrossPointSettings::PWR_READER_MENU:
+      homeAction = HomeButtonAction::ReaderMenu;
+      break;
+    case CrossPointSettings::PWR_FRONTLIGHT:
+      homeAction = HomeButtonAction::ToggleFrontlight;
+      break;
+    case CrossPointSettings::PWR_BACK:
+      powerBackFrame = true;
+      break;
+    case CrossPointSettings::PWR_TOUCHSCREEN:
+      homeAction = HomeButtonAction::ToggleTouchscreen;
+      break;
   }
 }
 
