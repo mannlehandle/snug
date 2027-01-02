@@ -1,5 +1,16 @@
 [
   {
+    "id": "snug.6",
+    "name": "Snug 6",
+    "note": "New pub-themed icons everywhere, plus everything in Snug 5.",
+    "builds": {
+      "eego_a4": {
+        "file": "firmware/snug.6-eego_a4.bin",
+        "sha256": "dee44b9b146af77303179dfd7b9fb199f923aeaec8f78abf94fc68557ab72219"
+      }
+    }
+  },
+  {
     "id": "snug.5",
     "name": "Snug 5",
     "note": "Fixes the freeze when you switch the touchscreen off. Keeps the book you’re reading at the top of Up next.",
