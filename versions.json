@@ -1,8 +1,8 @@
 [
   {
     "id": "snug.7",
-    "name": "Snug 7",
-    "note": "Suggestions now go by genre and theme too, plus everything in Snug 6.",
+    "name": "Snug 0.7",
+    "note": "Suggestions now go by genre and theme too, plus everything in Snug 0.6.",
     "builds": {
       "eego_a4": {
         "file": "firmware/snug.7-eego_a4.bin",
@@ -11,13 +11,21 @@
       "x4c": {
         "file": "firmware/snug.7-x4c.bin",
         "sha256": "28ecb5cdf8d332e57a8447e1cf0d72518243de2ef3d1e7ad9587363dd975b1ab"
+      },
+      "picco": {
+        "file": "firmware/snug.7-picco.bin",
+        "sha256": "bd5ddb7cfce8a863f3104dedef6a3b0fd595d98b696eb9e1b22e6c48c6950b55"
+      },
+      "x4": {
+        "file": "firmware/snug.7-x3.bin",
+        "sha256": "73a6586d1b51f0dbadc6cce5c39dff2326d6252c06140b7a9aed02011f9d88d4"
       }
     }
   },
   {
     "id": "snug.6",
-    "name": "Snug 6",
-    "note": "New pub-themed icons everywhere, plus everything in Snug 5.",
+    "name": "Snug 0.6",
+    "note": "New pub-themed icons everywhere, plus everything in Snug 0.5.",
     "builds": {
       "eego_a4": {
         "file": "firmware/snug.6-eego_a4.bin",
@@ -39,7 +47,7 @@
   },
   {
     "id": "snug.5",
-    "name": "Snug 5",
+    "name": "Snug 0.5",
     "note": "Fixes the freeze when you switch the touchscreen off. Keeps the book you’re reading at the top of Up next.",
     "builds": {
       "eego_a4": {
@@ -62,7 +70,7 @@
   },
   {
     "id": "snug.4",
-    "name": "Snug 4",
+    "name": "Snug 0.4",
     "note": "The first version for every reader listed above. Can freeze when you switch the touchscreen off.",
     "builds": {
       "eego_a4": {
@@ -85,8 +93,8 @@
   },
   {
     "id": "snug.3",
-    "name": "Snug 3",
-    "note": "Snug 2 with a lighter author name on the home screen. Can freeze when you switch the touchscreen off.",
+    "name": "Snug 0.3",
+    "note": "Snug 0.2 with a lighter author name on the home screen. Can freeze when you switch the touchscreen off.",
     "builds": {
       "eego_a4": {
         "file": "firmware/snug.3-eego_a4.bin",
@@ -96,7 +104,7 @@
   },
   {
     "id": "snug.2",
-    "name": "Snug 2",
+    "name": "Snug 0.2",
     "note": "Up next reading list, suggested books, and new fonts for menus and titles. Can freeze when you switch the touchscreen off.",
     "builds": {
       "eego_a4": {
@@ -107,7 +115,7 @@
   },
   {
     "id": "snug.1",
-    "name": "Snug 1",
+    "name": "Snug 0.1",
     "note": "The Bedside home screen, the touchscreen button and the paragraph gap fix. Can freeze when you switch the touchscreen off.",
     "builds": {
       "eego_a4": {
