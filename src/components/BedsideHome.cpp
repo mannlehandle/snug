@@ -7,8 +7,8 @@
 
 #include <algorithm>
 #include <array>
-#include <cmath>
 #include <cstring>
+#include <iterator>
 #include <string>
 
 #include "CoverGridHomeUi.h"
@@ -29,7 +29,7 @@ constexpr int ROW_GAP = 20;     // between the small covers
 constexpr int SHADOW = 4;
 constexpr int ICON_SIZE = 32;
 constexpr int HAIRLINE_WIDTH = 72;
-constexpr int STONE_RING = 12;  // the progress stone for the current place
+constexpr int MOUNTAIN_MIN = 60;  // the progress mountain beside a long title
 constexpr int TITLE_LINES = 5;
 // Cover slots are 3:4, the shape of most covers made for e-readers.
 constexpr int slotHeight(const int width) { return width * 4 / 3; }
@@ -44,30 +44,55 @@ fui::Rect makeRect(const int x, const int y, const int width, const int height) 
                    static_cast<int16_t>(height)};
 }
 
-// Rounded rectangles turn into diamonds at this size, so draw the circle by rows.
-void drawStone(const GfxRenderer& renderer, const int centerX, const int centerY, const int size, const bool black) {
-  const float radius = size / 2.0f;
-  for (int row = 0; row < size; ++row) {
-    const float fromMiddle = row + 0.5f - radius;
-    const int half = static_cast<int>(std::lround(std::sqrt(radius * radius - fromMiddle * fromMiddle)));
-    renderer.fillRect(centerX - half, centerY - size / 2 + row, half * 2, 1, black);
-  }
+// The mountain below is laid out in thousandths of its width and height, from the top left.
+struct Point {
+  int x;
+  int y;
+};
+constexpr Point RIDGE[] = {{0, 1000}, {175, 648}, {255, 741}, {415, 407},  {478, 463},
+                           {676, 0},  {782, 296}, {831, 241}, {1000, 1000}};
+
+constexpr int xAt(const Point from, const Point to, const int y) {
+  return from.x + (to.x - from.x) * (y - from.y) / (to.y - from.y);
 }
 
-// The book as a row of stepping stones: filled behind the reader, a ring where
-// they stand, and small ones still to come.
-void drawStones(const GfxRenderer& renderer, const fui::Rect rect, const int percent) {
-  constexpr int STONES = 12;
-  constexpr int READ = 8;
-  constexpr int AHEAD = 4;
-  const int current = std::clamp(percent, 0, 100) * STONES / 100;
-  const int middle = rect.y + rect.height / 2;
-  for (int i = 0; i < STONES; ++i) {
-    const int center = rect.x + STONE_RING / 2 + (rect.width - STONE_RING) * i / (STONES - 1);
-    const int size = i < current ? READ : i == current ? STONE_RING : AHEAD;
-    drawStone(renderer, center, middle, size, true);
-    if (i == current) drawStone(renderer, center, middle, STONE_RING - 4, false);
+// The sun is on the left, so the right side of every peak is in shade.
+bool inShade(const int x, const int y) {
+  // The edge of the shade zigzags down from the summit, like a ridge.
+  constexpr int ZIGZAG = 230;
+  const int along = y % ZIGZAG * 1000 / ZIGZAG;
+  const int zigzag = (along < 700 ? along * 10 / 7 : (1000 - along) * 10 / 3) * 75 / 1000 - 20;
+  if (x > xAt(RIDGE[5], {720, 1000}, y) + zigzag) return true;
+  const auto between = [&](const Point peak, const int peakFoot, const Point dip, const int dipFoot) {
+    return y > peak.y && x > xAt(peak, {peakFoot, 1000}, y) && x < xAt(dip, {dipFoot, 1000}, std::max(y, dip.y));
+  };
+  return between(RIDGE[1], 190, RIDGE[2], 330) || between(RIDGE[3], 440, RIDGE[4], 610);
+}
+
+// The book as a mountain that fills from its foot as the reader climbs, under a
+// snowcap that is gone by the last page.
+void drawMountain(const GfxRenderer& renderer, const fui::Rect rect, const int percent) {
+  const int right = rect.width - 1;
+  const int foot = rect.height - 1;
+  const int snowLine = foot * (100 - std::clamp(percent, 0, 100)) / 100;
+  for (size_t i = 1; i < std::size(RIDGE); ++i) {
+    const int fromX = right * RIDGE[i - 1].x / 1000;
+    const int toX = right * RIDGE[i].x / 1000;
+    const int fromY = foot * RIDGE[i - 1].y / 1000;
+    const int toY = foot * RIDGE[i].y / 1000;
+    for (int x = fromX; x <= toX; ++x) {
+      const int ridge = fromY + (toY - fromY) * (x - fromX) / std::max(1, toX - fromX);
+      for (int y = std::max(ridge, snowLine); y < foot; ++y) {
+        const int px = rect.x + x;
+        const int py = rect.y + y;
+        const bool dark = px % 2 != 0 || py % 2 != 0;
+        const bool pale = px % 2 == 0 && py % 2 == 0 && px % 4 == py % 4;
+        if (inShade(x * 1000 / right, y * 1000 / foot) ? dark : pale) renderer.drawPixel(px, py);
+      }
+    }
+    renderer.drawLine(rect.x + fromX, rect.y + fromY, rect.x + toX, rect.y + toY, 2, true);
   }
+  renderer.fillRect(rect.x, rect.y + foot - 1, rect.width, 2);
 }
 }  // namespace
 
@@ -227,11 +252,11 @@ void CoverGridHomeUi::drawBedsideCurrent(UiScreen& screen, const fui::Rect area,
   const int x = cover.right() + COLUMN_GAP;  // a narrow cover leaves its title more room
   const int width = area.right() - x;
 
-  // The progress stones sit level with the foot of the cover. Tapping the cover opens the book.
+  // The progress mountain stands level with the foot of the cover. Tapping the cover opens the book.
   const bool large = canShow(renderer, UI_20_DIGITS_FONT_ID, progressText);
   const int percentFont = large ? UI_20_DIGITS_FONT_ID : UI_12_FONT_ID;
   const int percentHeight = renderer.getLineHeight(percentFont);
-  const int textBottom = progress < 0 ? area.bottom() : area.bottom() - STONE_RING - 4 - percentHeight - 8;
+  const int textBottom = progress < 0 ? area.bottom() : area.bottom() - MOUNTAIN_MIN - percentHeight - 8;
 
   const std::string title = shortTitle(book.title);
   // Lighter than the menus, so the title leads.
@@ -273,9 +298,11 @@ void CoverGridHomeUi::drawBedsideCurrent(UiScreen& screen, const fui::Rect area,
   }
   if (progress < 0) return;
 
-  const int stonesTop = area.bottom() - STONE_RING;
-  drawStones(renderer, makeRect(x, stonesTop, width, STONE_RING), progress);
-  renderer.drawText(percentFont, x, stonesTop - 4 - percentHeight, progressText, true,
+  // The mountain takes the room the words leave, and the percentage sits at its shoulder.
+  const int mountain = std::clamp(area.bottom() - y - percentHeight - 12, MOUNTAIN_MIN, width * 3 / 4);
+  const int summit = area.bottom() - mountain;
+  drawMountain(renderer, makeRect(x, summit, width, mountain), progress);
+  renderer.drawText(percentFont, x, summit - percentHeight, progressText, true,
                     large ? EpdFontFamily::REGULAR : EpdFontFamily::BOLD);
 }
 

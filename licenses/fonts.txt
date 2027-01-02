@@ -498,6 +498,37 @@ https://openfontlicense.org
 Full terms: see the shared OFL 1.1 section at the end of this file.
 
 ========================================================================
+Instrument Serif
+Source: lib/EpdFont/builtinFonts/source/InstrumentSerif
+========================================================================
+
+Copyright 2022 The Instrument Serif Project Authors
+(https://github.com/Instrument/instrument-serif)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is also available with a FAQ at:
+https://openfontlicense.org
+
+
+Full terms: see the shared OFL 1.1 section at the end of this file.
+
+========================================================================
+Playfair
+Source: lib/EpdFont/builtinFonts/source/Playfair
+========================================================================
+
+Copyright 2005 The Playfair Project Authors
+(https://github.com/googlefonts/Playfair)
+One weight and size, with the capitals, figures, and punctuation only.
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is also available with a FAQ at:
+https://openfontlicense.org
+
+
+Full terms: see the shared OFL 1.1 section at the end of this file.
+
+========================================================================
 Annapurna SIL
 Source: lib/EpdFont/builtinFonts/source/AnnapurnaSIL
 ========================================================================

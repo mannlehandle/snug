@@ -84,6 +84,18 @@ for size in 13 17; do
   echo "Generated ../builtinFonts/title_${size}.h"
 done
 
+# A highlight set as a headline on the sleep screen. The bold face holds capitals only.
+for size in 15 22 28; do
+  python fontconvert.py headline_${size} $size ../builtinFonts/source/Playfair/Playfair-Display-ExtraBold.ttf \
+    > ../builtinFonts/headline_${size}.h
+done
+for size in 17 25 32; do
+  python fontconvert.py aside_${size} $size ../builtinFonts/source/InstrumentSerif/InstrumentSerif-Italic.ttf \
+    > ../builtinFonts/aside_${size}.h
+done
+python fontconvert.py label_9 9 ../builtinFonts/source/InstrumentSerif/InstrumentSerif-Regular.ttf \
+  > ../builtinFonts/label_9.h
+
 # The author under it, lighter than the menus so the title leads.
 python fontconvert.py author_10 10 ../builtinFonts/source/Figtree/Figtree-Medium.ttf --force-autohint \
   > ../builtinFonts/author_10.h

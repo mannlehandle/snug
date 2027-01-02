@@ -31,6 +31,7 @@
 
 #include "CrossPointSettings.h"
 #include "CrossPointState.h"
+#include "activities/boot_sleep/HighlightPoster.h"
 #include "activities/reader/ReaderUtils.h"
 #include "components/TitleFont.h"
 #include "components/UITheme.h"
@@ -902,7 +903,7 @@ void SleepActivity::renderCustomSleepScreen() const {
   renderDefaultSleepScreen();
 }
 
-// One of the reader's own highlights, set like the front page of a book.
+// One of the reader's own highlights, as a headline, or set plainly when it is too long for that.
 void SleepActivity::renderHighlightSleepScreen() const {
   constexpr int TRIES = 8;
   constexpr size_t TOO_LONG = 800;  // more bytes than any screen has room for
@@ -922,8 +923,9 @@ void SleepActivity::renderHighlightSleepScreen() const {
     if (!words.empty() && words.front() == ' ') words.erase(0, 1);
     if (words.empty()) continue;
     // A long passage gives way to a shorter one, if there is one.
-    if (drawHighlight(words, titleFont::shortTitle(highlights.bookTitle(index)), highlights.bookAuthor(index),
-                      attempt == TRIES)) {
+    const std::string title = titleFont::shortTitle(highlights.bookTitle(index));
+    const std::string author = highlights.bookAuthor(index);
+    if (drawHighlightPoster(renderer, words, title, author) || drawHighlight(words, title, author, attempt == TRIES)) {
       renderer.displayBuffer(kSleepClean);
       return;
     }
