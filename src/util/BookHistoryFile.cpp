@@ -43,12 +43,11 @@ void writeHistory(const std::string& path, const BookHistory& history) {
   serialization::writePod(file, history.furthest);
 }
 
-BookHistory historyFromLog(const std::string& bookPath) {
-  BookHistory history;
-  readingSessionLog::forEach([&](const readingSessionLog::Session& session) {
+bool historyFromLog(const std::string& bookPath, BookHistory& history) {
+  history = {};
+  return readingSessionLog::forEach([&](const readingSessionLog::Session& session) {
     if (bookPath == session.path) history.addSession(session.start, session.seconds, session.fromBp, session.toBp);
   });
-  return history;
 }
 }  // namespace
 
@@ -56,9 +55,8 @@ BookHistory loadBookHistory(const std::string& bookPath) {
   const std::string path = historyPath(bookPath);
   BookHistory history;
   if (!path.empty() && readHistory(path, history)) return history;
-  history = historyFromLog(bookPath);
-  // An empty one too, so a new book does not read the whole log on every opening.
-  if (!path.empty()) writeHistory(path, history);
+  // An empty one is saved too, so a new book does not read the whole log on every opening.
+  if (historyFromLog(bookPath, history) && !path.empty()) writeHistory(path, history);
   return history;
 }
 
@@ -67,11 +65,10 @@ void saveBookSession(const std::string& bookPath, const int64_t start, const uin
   const std::string path = historyPath(bookPath);
   if (path.empty()) return;
   BookHistory history;
+  const bool saved = readHistory(path, history);
+  // Left missing when the log cannot be read, to be rebuilt on a later opening.
+  if (!saved && !historyFromLog(bookPath, history)) return;
   // A history rebuilt from the log already holds a session that reached it.
-  if (readHistory(path, history) || !logged) {
-    history.addSession(start, seconds, fromBp, toBp);
-  } else {
-    history = historyFromLog(bookPath);
-  }
+  if (saved || !logged) history.addSession(start, seconds, fromBp, toBp);
   writeHistory(path, history);
 }

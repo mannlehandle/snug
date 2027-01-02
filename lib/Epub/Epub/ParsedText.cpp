@@ -9,6 +9,7 @@
 #include <Utf8.h>
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstring>
 #include <functional>
@@ -334,6 +335,21 @@ uint32_t ParsedText::sourceOffsetAfter(const uint32_t start, const uint32_t rend
     }
   }
   return end;
+}
+
+bool ParsedText::hasLettersOrDigits() const {
+  for (size_t i = 0; i < words.size(); ++i) {
+    const std::string word(wordAt(i));
+    auto p = reinterpret_cast<const unsigned char*>(word.c_str());
+    while (const uint32_t cp = utf8NextCodepoint(&p)) {
+      if (cp < 0x80 ? isalnum(static_cast<int>(cp)) != 0
+                    : cp >= 0xC0 && cp != 0xD7 && cp != 0xF7 && !(cp >= 0x2000 && cp < 0x2C00) &&
+                          !(cp >= 0x3000 && cp < 0x3040) && cp < 0xE000) {
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 bool ParsedText::recordAbsorbedSourceOffset(const uint32_t offset) {

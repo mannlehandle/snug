@@ -161,6 +161,7 @@ class ChapterHtmlSlimParser {
   uint8_t paragraphLinesOnPage = 0;
   // The next paragraph is the first of its chapter or scene, which a novel sets flush left.
   bool openingParagraph = true;
+  bool blockHasLetters = false;  // in the lines of the open block laid out so far
   // The open block is centered in the book, whatever alignment the reader chose.
   bool centeredByBook = false;
   void indentLikeANovel(float emSize);

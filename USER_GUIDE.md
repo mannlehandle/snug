@@ -44,6 +44,8 @@ Welcome to the **CrossPoint** firmware. This guide outlines the hardware control
     - [Tilt Page Turn (X3 only)](#tilt-page-turn-x3-only)
     - [Links and footnotes](#links-and-footnotes)
     - [Dictionary Lookup](#dictionary-lookup)
+    - [Coming Back to a Book](#coming-back-to-a-book)
+    - [Finishing a Book](#finishing-a-book)
     - [System Navigation](#system-navigation)
     - [Supported Languages](#supported-languages)
   - [5. Reader Menu](#5-reader-menu)
@@ -250,7 +252,7 @@ Settings are grouped into **System**, **Display**, **Reader**, **Controls**, **L
   - "Book Bar Only" - Show book progress (as bar)
   - "Full w/ Chapter Bar" - Show status bar with chapter progress (as bar)
 
-  The status bar's title can also show **Time left**: how long the rest of the chapter should take at your own pace. It appears once Snug has seen you read for a while.
+  The status bar's title can also show **Time left**: how long the rest of the chapter should take at your own pace. Until the device knows your pace, in chapters with a single page, and in XTC books, it shows the chapter title instead.
 
 - **Hide Battery %**: Configure where to suppress the battery percentage display in the status bar; the battery icon will still be shown:
   
@@ -313,7 +315,7 @@ Settings are grouped into **System**, **Display**, **Reader**, **Controls**, **L
   - "Portrait 180°" - Portrait, upside down
   - "Landscape CCW" - Landscape, rotated counter-clockwise
 
-- **Extra Paragraph Spacing**: Add vertical space between paragraphs in Reading Mode when "ON". Off by default.
+- **Extra Paragraph Spacing**: Add vertical space between paragraphs in Reading Mode when "ON". Off by default. Updating from an older version switches its default spacing and indentation to these once; you can set them back.
 
 - **Paragraph Indentation**: Set first-line paragraph indentation in **Text Settings → Layout** or the web settings page:
   - "Book's Style" (default) - Follow the EPUB's CSS `text-indent` when **Embedded Style** is on. Paragraphs the book leaves without spacing or an indent are set as in a printed novel: indented, except for the first of a chapter or scene. With **Extra Paragraph Spacing** on, they are left flush.
@@ -753,11 +755,11 @@ See [docs/dictionary.md](docs/dictionary.md) for supported formats, setup, and w
 
 ### Coming Back to a Book
 
-Open a book after more than a week away and Snug offers to go back two pages, so you can find your bearings. Choose **Carry on** to stay where you are. This needs a set clock.
+Open an EPUB after a week or more away and you are offered the chance to go back two pages, so you can find your bearings. Choose **Carry on** to stay where you are. This needs a set clock.
 
 ### Finishing a Book
 
-The last page is followed by the day you started, how long you spent reading, and up to three books to read next: first from your **Up next** list, then from **You might like**. Dates need a set clock.
+The last page is followed by the day you started, how long you spent reading, and up to three books to read next: first from your **Up next** list, then from **You might like**. If neither has any, other books from the same folder are shown. The start date and reading time need a set clock.
 
 ### System Navigation
 

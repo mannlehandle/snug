@@ -2440,6 +2440,9 @@ TEST_F(NovelParagraphTest, IndentsAllButTheFirstParagraphOfAChapterOrScene) {
   EXPECT_EQ(indented("<p>first</p><p>second</p><hr/><p>after</p><p>next</p>"), (Words{"second", "next"}));
   EXPECT_EQ(indented("<p>first</p><p style='text-align:center'>***</p><p>after</p><p>next</p>"), (Words{"next"}));
   EXPECT_EQ(indented("<p>first</p><p></p><p>second</p>"), (Words{"second"}));
+  EXPECT_EQ(indented("<p>first</p><p>\xC2\xA0</p><p>after</p><p>next</p>"), (Words{" ", "next"}));
+  EXPECT_EQ(indented("<p>first</p><p>* * *</p><p>after</p><p>\xC3\x89t\xC3\xA9</p>"),
+            (Words{"*", "\xC3\x89t\xC3\xA9"}));
 }
 
 TEST_F(NovelParagraphTest, LeavesTheBooksOwnDesignAlone) {

@@ -22,15 +22,15 @@
 namespace fui = freeink::ui;
 
 namespace {
-  constexpr fui::ActionId ACTION_ROW = 1;
-  constexpr int TITLE_MARGIN = 32;
-  constexpr int TITLE_LINES = 3;
+constexpr fui::ActionId ACTION_ROW = 1;
+constexpr int TITLE_MARGIN = 32;
+constexpr int TITLE_LINES = 3;
 
-  // Display name without the file extension, mirroring the file browser rows
-  std::string displayName(const std::string& filename) {
-    const auto pos = filename.rfind('.');
-    return filename.substr(0, pos);
-  }
+// Display name without the file extension, mirroring the file browser rows
+std::string displayName(const std::string& filename) {
+  const auto pos = filename.rfind('.');
+  return filename.substr(0, pos);
+}
 }  // namespace
 
 EndOfBookOptions::EndOfBookOptions(GfxRenderer& renderer) : UiAppHost(renderer), renderer(renderer) {}
@@ -181,17 +181,23 @@ int EndOfBookOptions::drawHeading(const Rect& safe, int top) {
   line(UI_10_FONT_ID, tr(STR_END_OF_BOOK), EpdFontFamily::REGULAR);
   top += metrics.verticalSpacing;
 
+  // A landscape screen is short: one line for the title and one for the facts leave room for every row.
+  const bool isShort = safe.width > safe.height;
   const int width = safe.width - 2 * TITLE_MARGIN;
   const bool titleFace = titleFont::canShow(renderer, TITLE_FONT_ID, bookTitle.c_str()) &&
                          titleFont::wordsFit(renderer, TITLE_FONT_ID, EpdFontFamily::REGULAR, bookTitle, width);
   const int font = titleFace ? TITLE_FONT_ID : UI_12_FONT_ID;
   const auto style = titleFace ? EpdFontFamily::REGULAR : EpdFontFamily::BOLD;
-  for (const auto& text : renderer.wrappedText(font, bookTitle.c_str(), width, TITLE_LINES, style)) {
+  for (const auto& text : renderer.wrappedText(font, bookTitle.c_str(), width, isShort ? 1 : TITLE_LINES, style)) {
     line(font, text.c_str(), style);
   }
   top += metrics.verticalSpacing;
-  if (!startedText.empty()) line(UI_10_FONT_ID, startedText.c_str(), EpdFontFamily::REGULAR);
-  if (!durationText.empty()) line(UI_10_FONT_ID, durationText.c_str(), EpdFontFamily::REGULAR);
+  if (isShort && !startedText.empty() && !durationText.empty()) {
+    line(UI_10_FONT_ID, (startedText + "  |  " + durationText).c_str(), EpdFontFamily::REGULAR);
+  } else {
+    if (!startedText.empty()) line(UI_10_FONT_ID, startedText.c_str(), EpdFontFamily::REGULAR);
+    if (!durationText.empty()) line(UI_10_FONT_ID, durationText.c_str(), EpdFontFamily::REGULAR);
+  }
   return top + metrics.verticalSpacing * 2;
 }
 
@@ -203,7 +209,7 @@ void EndOfBookOptions::render(GfxRenderer& renderer, const MappedInputManager& i
     drawHeading(safe, safe.y + safe.height / 4);
     return;
   }
-  listTop = drawHeading(safe, safe.y + safe.height / 12);
+  listTop = drawHeading(safe, safe.y + safe.height / (safe.width > safe.height ? 40 : 12));
 
   // The list renders through the FreeInkApp so its rows register touch hit
   // rects; renderUi re-derives the device context, picking up any rotation

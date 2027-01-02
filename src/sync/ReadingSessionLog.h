@@ -28,15 +28,14 @@ bool append(const std::string& document, const std::string& bookPath, const std:
 
 struct Session {
   const char* path;  // empty when it was too long to log
-  const char* title;
   int64_t start;
   uint32_t seconds;
-  int tzMinutes;
   uint16_t fromBp;
   uint16_t toBp;
 };
-// Every complete session in the log, oldest first. The strings last for one visit.
-void forEach(const std::function<void(const Session&)>& visit);
+// Every complete session in the log, oldest first. The path lasts for one visit.
+// False when the log exists but could not be read.
+bool forEach(const std::function<void(const Session&)>& visit);
 
 // Uploads sessions the configured account has not acknowledged, oldest first.
 // One call sends a bounded number; the rest follow on later syncs.

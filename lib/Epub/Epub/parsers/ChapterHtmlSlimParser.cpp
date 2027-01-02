@@ -3583,14 +3583,17 @@ void ChapterHtmlSlimParser::makePages(const bool includeLastLine, const bool par
 
   const BlockStyle& blockStyle = currentTextBlock->getBlockStyle();
   const bool hasText = !currentTextBlock->isEmpty();
+  blockHasLetters = blockHasLetters || currentTextBlock->hasLettersOrDigits();
 
   layoutCurrentBlock(includeLastLine);
   if (stopRequested) return;
   if (includeLastLine) {
     if (hasText) {
-      // A centered line is a title or a scene break such as "* * *".
-      openingParagraph = blockStyle.isHeading || centeredByBook || blockStyle.alignment == CssTextAlign::Center;
+      // A centered line is a title or a scene break. So is a blank one or an ornament such as "* * *".
+      openingParagraph =
+          blockStyle.isHeading || centeredByBook || !blockHasLetters || blockStyle.alignment == CssTextAlign::Center;
     }
+    blockHasLetters = false;
     // A heading's lines on this page wait to move with what follows it.
     keepWithNextLines =
         blockStyle.isHeading
