@@ -25,7 +25,7 @@
   {
     "id": "snug.4",
     "name": "Snug 4",
-    "note": "For every reader listed above. On the A4 it looks the same as Snug 3",
+    "note": "The first version for every reader listed above. Can freeze when you switch the touchscreen off.",
     "builds": {
       "eego_a4": {
         "file": "firmware/snug.4-eego_a4.bin",
@@ -48,7 +48,7 @@
   {
     "id": "snug.3",
     "name": "Snug 3",
-    "note": "Snug 2 with a lighter author name on the home screen.",
+    "note": "Snug 2 with a lighter author name on the home screen. Can freeze when you switch the touchscreen off.",
     "builds": {
       "eego_a4": {
         "file": "firmware/snug.3-eego_a4.bin",
@@ -59,7 +59,7 @@
   {
     "id": "snug.2",
     "name": "Snug 2",
-    "note": "Up next reading list, suggested books, and new fonts for menus and titles.",
+    "note": "Up next reading list, suggested books, and new fonts for menus and titles. Can freeze when you switch the touchscreen off.",
     "builds": {
       "eego_a4": {
         "file": "firmware/snug.2-eego_a4.bin",
@@ -70,7 +70,7 @@
   {
     "id": "snug.1",
     "name": "Snug 1",
-    "note": "The Bedside home screen, the touchscreen button and the paragraph gap fix",
+    "note": "The Bedside home screen, the touchscreen button and the paragraph gap fix. Can freeze when you switch the touchscreen off.",
     "builds": {
       "eego_a4": {
         "file": "firmware/snug.1-eego_a4.bin",
@@ -81,7 +81,7 @@
   {
     "id": "crosspatch.3",
     "name": "Crosspatch 3",
-    "note": "Touchscreen button and the paragraph gap fix",
+    "note": "Touchscreen button and the paragraph gap fix. Can freeze when you switch the touchscreen off.",
     "builds": {
       "eego_a4": {
         "file": "firmware/crosspatch.3-eego_a4.bin",

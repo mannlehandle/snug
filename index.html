@@ -20,6 +20,7 @@ fieldset{border:0;padding:0;margin:0 0 20px}legend{font-weight:700;font-size:20p
 .pick:has(:checked){outline:3px solid var(--ink);outline-offset:-1px}
 .pick small,.soft{display:block;color:var(--soft);font-size:15px}
 input[type=radio],input[type=checkbox]{width:22px;height:22px;margin:2px 0 0;flex:none;accent-color:var(--ink)}
+select{font:inherit;font-size:16px;color:inherit;background:var(--panel);border:2px solid var(--line);border-radius:10px;min-height:44px;padding:6px 10px;margin:8px 0;max-width:100%;display:block}
 input[type=file]{font:inherit;font-size:16px;max-width:100%;margin-top:8px}
 .ok{display:flex;gap:12px;margin:0 0 18px;cursor:pointer}
 button{font:inherit;font-weight:700;font-size:18px;width:100%;min-height:54px;border:0;border-radius:14px;background:var(--go);color:var(--goink);cursor:pointer}
@@ -84,7 +85,9 @@ const say = (text, bad) => { $('msg').textContent = text; $('msg').className = b
 let versions = [];
 let busy = false;
 const serial = 'serial' in navigator;
-const chosen = (name) => document.querySelector(`input[name=${name}]:checked`)?.value;
+const picked = (name) => document.querySelector(`input[name=${name}]:checked`)?.value;
+// The older versions share one choice, with a menu inside it.
+const chosen = (name) => { const value = picked(name); return value === 'older' ? older.value : value; };
 const buildFor = (id) => versions.find((v) => v.id === id)?.builds[chosen('reader')];
 function refresh() {
   const id = chosen('fw');
@@ -92,7 +95,7 @@ function refresh() {
   $('file').hidden = !own;
   $('dl').href = buildFor(id)?.file || '#';
   $('go').disabled = busy || !serial || !id || !$('sure').checked || (own && !$('file').files.length);
-  for (const box of document.querySelectorAll('#form input')) box.disabled = busy;
+  for (const box of document.querySelectorAll('#form input, #form select')) box.disabled = busy;
 }
 function option(box, name, id, title, note, checked) {
   const label = document.createElement('label');
@@ -108,6 +111,10 @@ function option(box, name, id, title, note, checked) {
   return text;
 }
 const fileInput = Object.assign(document.createElement('input'), { type: 'file', id: 'file', accept: '.bin', hidden: true, ariaLabel: 'Firmware file' });
+const older = Object.assign(document.createElement('select'), { id: 'older', ariaLabel: 'Older version' });
+const olderNote = document.createElement('small');
+const describeOlder = () => { olderNote.textContent = versions.find((v) => v.id === older.value)?.note || ''; };
+older.addEventListener('change', () => { $('fw-older').checked = true; describeOlder(); });
 // Choosing a reader lists its versions and clears every confirmation.
 function showReader() {
   const board = chosen('reader');
@@ -115,7 +122,15 @@ function showReader() {
   const { name } = BOARDS[board];
   for (const old of $('choices').querySelectorAll('.pick')) old.remove();
   const own = versions.filter((v) => v.builds[board]);
-  own.forEach((v, i) => option($('choices'), 'fw', v.id, i ? v.name : `${v.name} (newest)`, v.note, i === 0));
+  const newest = own.find((v) => v.id !== 'official');
+  if (newest) option($('choices'), 'fw', newest.id, `${newest.name} (newest)`, newest.note, true);
+  for (const v of own) if (v.id === 'official') option($('choices'), 'fw', v.id, v.name, v.note, false);
+  const past = own.filter((v) => v !== newest && v.id !== 'official');
+  if (past.length) {
+    older.replaceChildren(...past.map((v) => new Option(v.name, v.id)));
+    describeOlder();
+    option($('choices'), 'fw', 'older', 'An older version', '', false).append(older, olderNote);
+  }
   fileInput.value = '';
   option($('choices'), 'fw', 'own', 'My own file', `A firmware .bin for the ${name}, from your computer`, false).append(fileInput);
   $('sure').checked = $('certain').checked = false;
