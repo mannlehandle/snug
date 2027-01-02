@@ -5,6 +5,8 @@
 
 #include <atomic>
 
+#include "components/CardTarget.h"
+
 class GfxRenderer;
 class MappedInputManager;
 
@@ -87,7 +89,9 @@ class UiAppHost {
   void closeRouting() { uiReady = false; }
   bool routingReady() const { return uiReady.load(); }
 
-  freeink::ui::GfxRendererTarget uiTarget;  // must precede `app`: the app holds a reference to it
+  const GfxRenderer& uiRenderer;
+  freeink::ui::GfxRendererTarget uiTarget;  // must precede `cardTarget` and `app`
+  CardTarget cardTarget{uiTarget};          // what the app draws through
   UiApp app;
 
  private:

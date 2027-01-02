@@ -32,6 +32,7 @@ class ReaderToolbarUi : public UiAppHost {
     const char* chapterTitle = nullptr;
     const char* pageInfo = nullptr;  // "12/40   51%"
     int progressPermille = 0;        // 0..1000 book progress (scrub handle)
+    bool bookmarked = false;         // Snug's card only
     // Panel
     const char* panelTitle = nullptr;
     int itemCount = 0;
@@ -40,7 +41,8 @@ class ReaderToolbarUi : public UiAppHost {
     std::function<std::string(int)> rowValue;
     void (*rowCheckbox)(void* ctx, int index, freeink::ui::ListItem& item) = nullptr;
     void* rowCheckboxContext = nullptr;
-    // Tile row: the tool in focus (toolbar) / the open panel (panel). 0..2.
+    // Tile row: the tool in focus (toolbar) / the open panel (panel). 0..2, or
+    // 0..4 on Snug's card: Contents, Text, Bookmark, Highlight, More.
     int activeTool = 0;
     // Button boards keep the theme's denser list row height (as every other
     // list does there); touch boards use FreeInkUI's finger-sized rows.
@@ -81,6 +83,10 @@ class ReaderToolbarUi : public UiAppHost {
   static void onAction(const freeink::ui::ActionEvent& event, void* user);
   void buildToolbar(UiScreen& screen);
   void buildPanel(UiScreen& screen);
+  void buildCardToolbar(UiScreen& screen);
+  // Lays out and draws the rows in the screen's remaining body.
+  void buildRows(UiScreen& screen, int16_t rowHeight, int16_t rowGap, int16_t rowInset);
+  int fitRows(int16_t chrome, int16_t target, int16_t cap, int16_t rowStride, int16_t rowGap) const;
   void buildToolRow(UiScreen& screen, freeink::ui::LayoutAnchor anchor, int16_t sideInset);
 
   Model model_;

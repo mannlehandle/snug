@@ -9,6 +9,7 @@
 
 #include "GfxRenderer.h"
 #include "MappedInputManager.h"
+#include "components/CardTarget.h"
 #include "components/UITheme.h"
 #include "components/UiAppHelpers.h"
 
@@ -190,7 +191,8 @@ class OptionPopup {
     // this table mid-rebuild — see publish() below and
     // InteractionBuffer::beginPublishCycle().
     interactions.beginPublishCycle();
-    fui::Frame<INTERACTION_CAPACITY> frame(target, device, noInput, interactions);
+    CardTarget cardTarget(target);
+    fui::Frame<INTERACTION_CAPACITY> frame(cardTarget, device, noInput, interactions);
 
     const auto& metrics = UITheme::getInstance().getMetrics();
     const int count = static_cast<int>(ownedStrings.size());
@@ -225,7 +227,13 @@ class OptionPopup {
     props.padding = fui::Insets{innerPadding, innerPadding, innerPadding, innerPadding};
     props.gap = static_cast<int16_t>(metrics.optionPopupItemSpacing);
     // Rounded invert-fill themes use a black pill, not the default gray focus cursor.
-    if (theme.listSelectionStyle == fui::SelectionStyle::InvertFill && theme.listRowRadius > 0) {
+    if (metrics.cards) {
+      // Inside a card, the choice under the cursor is a black pill.
+      props.buttonStyles = fui::defaultButtonStyles();
+      props.buttonStyles.normal.border = fui::Paint::none();
+      props.buttonStyles.focused = props.buttonStyles.selected;
+      fui::setStyleRadius(props.buttonStyles, theme.controlRadius);
+    } else if (theme.listSelectionStyle == fui::SelectionStyle::InvertFill && theme.listRowRadius > 0) {
       props.buttonStyles = fui::defaultButtonStyles();
       props.buttonStyles.focused = props.buttonStyles.selected;
       fui::setStyleRadius(props.buttonStyles, theme.listRowRadius);

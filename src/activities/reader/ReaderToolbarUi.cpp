@@ -9,8 +9,11 @@
 
 #include "CrossPointSettings.h"
 #include "MappedInputManager.h"
+#include "components/CardPanel.h"
 #include "components/UITheme.h"
+#include "components/icons/listIcons.h"
 #include "components/icons/readerToolbarIcons.h"
+#include "components/icons/snugMenuIcons.h"
 
 namespace fui = freeink::ui;
 
@@ -40,6 +43,22 @@ constexpr int kPanelHeightPercent = 62;
 constexpr int kPanelHeightMaxPercent = 72;
 // Landscape has less vertical room; leave a narrow page strip for tap-to-dismiss.
 constexpr int kLandscapePanelHeightPercent = 88;
+
+fui::Rect bottomCard(const fui::Rect& safe, const int16_t height) {
+  return {static_cast<int16_t>(safe.x + cardPanel::MARGIN),
+          static_cast<int16_t>(safe.bottom() - cardPanel::EDGE_GAP - SnugMetrics::CARD_SHADOW - height),
+          static_cast<int16_t>(safe.width - 2 * cardPanel::MARGIN), height};
+}
+
+// A tap above the card closes it. The status bar would otherwise show half-covered under its edge.
+void openBottomCard(UiAppHost::UiScreen& screen, const fui::Rect& card) {
+  const fui::Rect full = screen.frame().device().screen();
+  const int16_t top = static_cast<int16_t>(card.bottom() - cardPanel::PAD);
+  screen.target().fill(fui::Rect{0, top, full.width, static_cast<int16_t>(full.height - top)},
+                       fui::Paint::solid(fui::Color::White));
+  screen.frame().hit(fui::Rect{0, 0, full.width, card.y}, ACTION_DISMISS, 0, fui::InputTouch);
+  cardPanel::open(screen, card);
+}
 }  // namespace
 
 ReaderToolbarUi::ReaderToolbarUi(GfxRenderer& renderer) : UiAppHost(renderer) {}
@@ -92,6 +111,8 @@ void ReaderToolbarUi::screenFn(UiScreen& screen, void* user) {
   auto* self = static_cast<ReaderToolbarUi*>(user);
   if (self->model_.panel) {
     self->buildPanel(screen);
+  } else if (cardPanel::enabled()) {
+    self->buildCardToolbar(screen);
   } else {
     self->buildToolbar(screen);
   }
@@ -211,6 +232,68 @@ void ReaderToolbarUi::buildToolbar(UiScreen& screen) {
   buildToolRow(screen, fui::LayoutAnchor::Top, 0);  // content band already spaceLg-inset
 }
 
+// Snug's menu: the chapter, how far along it is, and five labelled tools.
+void ReaderToolbarUi::buildCardToolbar(UiScreen& screen) {
+  constexpr int16_t STEP = 44;  // previous and next chapter
+  constexpr int16_t BAR_BAND = 36;
+  constexpr int16_t BAR = 10;
+  const auto& tokens = screen.theme();
+  const fui::Paint ink = fui::Paint::solid(fui::Color::Black);
+  const int16_t titleH = std::max(cardPanel::titleHeight(*this), STEP);
+  const int16_t infoH = screen.target().lineHeight(tokens.smallText.font);
+  const fui::Rect card = bottomCard(
+      screen.frame().safeRect(), static_cast<int16_t>(2 * cardPanel::PAD + titleH + infoH + tokens.spaceSm + BAR_BAND +
+                                                      cardPanel::HAIRLINE_BAND + cardPanel::toolRowHeight(*this)));
+  openBottomCard(screen, card);
+
+  const fui::Rect top = screen.takeTop(titleH);
+  cardPanel::title(*this, top.inset(fui::Insets{0, static_cast<int16_t>(2 * STEP + tokens.spaceSm), 0, 0}),
+                   model_.chapterTitle, fui::TextAlign::Left);
+  const fui::Rect next{static_cast<int16_t>(top.right() - STEP + 8), top.y, STEP, STEP};
+  const fui::Rect previous{static_cast<int16_t>(next.x - STEP), top.y, STEP, STEP};
+  screen.target().bitmap(previous.inset(fui::Insets{10, 10, 10, 10}), fui::bitmapFromIcon(icon_reader_back_24),
+                         fui::BitmapMode::Center);
+  screen.target().bitmap(next.inset(fui::Insets{10, 10, 10, 10}), fui::bitmapFromIcon(icon_reader_next_24),
+                         fui::BitmapMode::Center);
+  screen.frame().hit(previous, ACTION_PREV, 0, fui::InputTouch);
+  screen.frame().hit(next, ACTION_NEXT, 0, fui::InputTouch);
+
+  const fui::Rect info = screen.takeTop(infoH, tokens.spaceSm);
+  if (model_.pageInfo) screen.target().text(info, model_.pageInfo, tokens.smallText);
+
+  // Tap or drag anywhere along the bar to move through the book.
+  const fui::Rect band = screen.takeTop(BAR_BAND);
+  const int permille = std::clamp(model_.progressPermille, 0, 1000);
+  char percent[8];
+  snprintf(percent, sizeof(percent), "%d%%", permille / 10);
+  fui::TextStyle percentStyle = tokens.smallText;
+  percentStyle.bold = true;
+  percentStyle.align = fui::TextAlign::Right;
+  screen.target().text(band, percent, percentStyle);
+  const int16_t percentW = screen.target().measureText(percentStyle.font, "100%", percentStyle).width;
+  const fui::Rect bar{band.x, static_cast<int16_t>(band.y + (band.height - BAR) / 2),
+                      static_cast<int16_t>(band.width - percentW - tokens.spaceMd), BAR};
+  screen.target().stroke(bar, ink, 2, BAR / 2);
+  if (permille > 0) {
+    const int16_t done =
+        static_cast<int16_t>(std::max<int32_t>(BAR, static_cast<int32_t>(bar.width) * permille / 1000));
+    screen.target().fill(fui::Rect{bar.x, bar.y, done, BAR}, ink, BAR / 2);
+  }
+  screen.frame().hit(fui::Rect{bar.x, band.y, bar.width, band.height}, ACTION_SCRUB, 0,
+                     fui::InputTouch | fui::InputDrag);
+
+  cardPanel::hairline(screen);
+  const auto tool = [this](const int16_t value, const freeink::Icon& icon, const StrId label, const bool on = false) {
+    return cardPanel::Tool{fui::bitmapFromIcon(icon), I18N.get(label), ACTION_TOOL, value, on,
+                           model_.activeTool == value};
+  };
+  const cardPanel::Tool tools[] = {
+      tool(0, icon_menu_contents_32, StrId::STR_TOOL_CONTENTS), tool(1, icon_menu_text_32, StrId::STR_TOOL_TEXT),
+      tool(2, icon_bookmark_32, StrId::STR_BOOKMARK_OPTION, model_.bookmarked),
+      tool(3, icon_menu_quill_32, StrId::STR_TOOL_HIGHLIGHT), tool(4, icon_menu_more_32, StrId::STR_TOOL_MORE)};
+  cardPanel::toolRow(screen, tools, static_cast<int>(std::size(tools)));
+}
+
 void ReaderToolbarUi::buildPanel(UiScreen& screen) {
   const auto& tokens = screen.theme();
   const fui::Rect safe = screen.frame().safeRect();
@@ -242,10 +325,21 @@ void ReaderToolbarUi::buildPanel(UiScreen& screen) {
       static_cast<int16_t>((safe.height * (landscape ? kLandscapePanelHeightPercent : kPanelHeightPercent)) / 100);
   const int16_t cap =
       static_cast<int16_t>((safe.height * (landscape ? kLandscapePanelHeightPercent : kPanelHeightMaxPercent)) / 100);
-  int sheetRows = (target - chrome + rowGap) / rowStride;
-  if (static_cast<int16_t>(chrome + (sheetRows + 1) * rowStride - rowGap) <= cap) ++sheetRows;
-  if (model_.itemCount > 0 && sheetRows > model_.itemCount) sheetRows = model_.itemCount;
-  if (sheetRows < 1) sheetRows = 1;
+  if (cardPanel::enabled()) {
+    const int16_t cardChrome = static_cast<int16_t>(2 * cardPanel::PAD + cardPanel::titleHeight(*this) +
+                                                    cardPanel::HAIRLINE_BAND + tokens.spaceSm);
+    const int rows = fitRows(cardChrome, target, cap, rowStride, rowGap);
+    const int16_t height = static_cast<int16_t>(cardChrome + rows * rowStride - rowGap);
+    const fui::Rect card = bottomCard(safe, height);
+    openBottomCard(screen, card);
+    pageIndicatorRect_ = screen.takeTop(cardPanel::titleHeight(*this));
+    cardPanel::title(*this, pageIndicatorRect_, model_.panelTitle, fui::TextAlign::Center);
+    cardPanel::hairline(screen);
+    screen.insetContent(fui::Insets{0, -10, 0, -cardPanel::PAD});
+    buildRows(screen, rowH, rowGap, 12);
+    return;
+  }
+  const int sheetRows = fitRows(chrome, target, cap, rowStride, rowGap);
   screen.sheet(sheetProps, static_cast<int16_t>(chrome + sheetRows * rowStride - rowGap));
   // No blanket side inset: Screen::list() draws in the content band, and the
   // scroll track must reach the sheet's edge like a full-screen list's does.
@@ -266,7 +360,21 @@ void ReaderToolbarUi::buildPanel(UiScreen& screen) {
   screen.spacer(tokens.spaceSm, fui::LayoutAnchor::Bottom);
   buildToolRow(screen, fui::LayoutAnchor::Bottom, tokens.spaceLg);  // full-width band
   screen.spacer(tokens.spaceSm, fui::LayoutAnchor::Bottom);
+  buildRows(screen, rowH, rowGap, tokens.spaceLg);
+}
 
+// Starts from the target share of the screen, grows one row when that still
+// fits the cap, and shrinks to a list shorter than the space.
+int ReaderToolbarUi::fitRows(const int16_t chrome, const int16_t target, const int16_t cap, const int16_t rowStride,
+                             const int16_t rowGap) const {
+  int rows = (target - chrome + rowGap) / rowStride;
+  if (chrome + (rows + 1) * rowStride - rowGap <= cap) ++rows;
+  if (model_.itemCount > 0 && rows > model_.itemCount) rows = model_.itemCount;
+  return std::max(rows, 1);
+}
+
+void ReaderToolbarUi::buildRows(UiScreen& screen, const int16_t rowH, const int16_t rowGap, const int16_t rowInset) {
+  const auto& tokens = screen.theme();
   listProps_.count = static_cast<uint16_t>(std::max(0, model_.itemCount));
   listProps_.action = ACTION_ROW;
   listProps_.inputMask = fui::InputTouch;  // physical buttons stay with the reader
@@ -281,7 +389,7 @@ void ReaderToolbarUi::buildPanel(UiScreen& screen) {
   // The list band spans the sheet's full width -- the scroll track hugs the
   // panel edge (theme bezel inset included) exactly like a full-screen list.
   // rowInset pulls the rows back to the title's spaceLg alignment.
-  listProps_.rowInset = tokens.spaceLg;
+  listProps_.rowInset = rowInset;
   const fui::Rect listRect = screen.body();
   const int count = std::max(0, model_.itemCount);
   // The nav owns selection + viewport (same fui::ListNav idiom as the list

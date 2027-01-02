@@ -279,6 +279,7 @@ class EpubReaderActivity final : public ReaderActivity {
   std::string moreRowName(int row) const;
   std::string moreRowValue(int row) const;
   void activateMoreRow(int row);
+  void runMenuAction(EpubReaderMenuActivity::MenuAction action);
   void openFootnoteSelect(bool reopenMenuOnCancel);
   void openDictionaryWordSelect();
   // Selection to restore when returning from a dictionary lookup.

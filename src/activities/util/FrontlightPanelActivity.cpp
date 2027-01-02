@@ -3,8 +3,10 @@
 #include <BlePageTurner.h>
 #include <FreeInkUIIcon.h>
 #include <GfxRenderer.h>
+#include <HalClock.h>
 #include <HalFrontlight.h>
 #include <HalGPIO.h>
+#include <HalPowerManager.h>
 #include <I18n.h>
 
 #include <algorithm>
@@ -13,11 +15,13 @@
 
 #include "CrossPointSettings.h"
 #include "MappedInputManager.h"
+#include "components/CardPanel.h"
 #include "components/UITheme.h"
 #include "components/UIThemeTokens.h"
 #include "components/icons/customListIcons.h"
 #include "components/icons/listIcons.h"
 #include "components/icons/readerToolbarIcons.h"
+#include "components/icons/snugMenuIcons.h"
 #include "util/SlideSwitch.h"
 
 namespace fui = freeink::ui;
@@ -52,6 +56,18 @@ uint8_t percentFromPermille(const int16_t permille) {
   if (value < 0) value = 0;
   if (value > 100) value = 100;
   return static_cast<uint8_t>(value);
+}
+
+constexpr int16_t kCardSliderHeight = 44;
+constexpr int16_t kCardGap = 14;
+
+const char* greeting() {
+  tm now;
+  if (!halClock.localTime(now) || now.tm_year < 120) return tr(STR_HELLO_THERE);
+  if (now.tm_hour < 5) return tr(STR_STILL_UP);
+  if (now.tm_hour < 12) return tr(STR_GOOD_MORNING);
+  if (now.tm_hour < 18) return tr(STR_GOOD_AFTERNOON);
+  return tr(STR_GOOD_EVENING);
 }
 }  // namespace
 
@@ -283,6 +299,90 @@ void FrontlightPanelActivity::loop() {
                                        [this] { adjustBrightness(BRIGHTNESS_STEP); });
 }
 
+int16_t FrontlightPanelActivity::cardHeight() {
+  const int sliders = !Frontlight.present() ? 0 : Frontlight.hasColorTemperature() ? 2 : 1;
+  int height = 2 * cardPanel::PAD + cardPanel::titleHeight(*this);
+  height +=
+      sliders * (kCardGap + uiTarget.lineHeight(fui::GfxRendererTarget::FONT_SMALL) + kCardGap / 2 + kCardSliderHeight);
+  if (mappedInput.hasTouch()) height += cardPanel::HAIRLINE_BAND + cardPanel::toolRowHeight(*this);
+  return static_cast<int16_t>(height);
+}
+
+void FrontlightPanelActivity::addCardSlider(UiScreen& screen, const char* label, const uint8_t value,
+                                            const fui::ActionId action) {
+  char percent[8];
+  snprintf(percent, sizeof(percent), "%u%%", static_cast<unsigned>(value));
+  screen.spacer(kCardGap);
+  fui::TextStyle style = screen.theme().smallText;
+  style.bold = true;
+  const fui::Rect line = screen.takeTop(screen.target().lineHeight(style.font), kCardGap / 2);
+  screen.target().text(line, label, style);
+  style.align = fui::TextAlign::Right;
+  screen.target().text(line, percent, style);
+  fui::CapsuleSliderProps props;
+  props.value = value;
+  props.action = action;
+  props.radius = screen.theme().capsuleRadius;
+  fui::capsuleSlider(screen.frame(), screen.takeTop(kCardSliderHeight), props);
+}
+
+// Snug's panel: a greeting, the lights, and labelled switches.
+void FrontlightPanelActivity::buildCardScreen(UiScreen& screen) {
+  const fui::Rect safe = screen.frame().safeRect();
+  const fui::Rect card{static_cast<int16_t>(safe.x + cardPanel::MARGIN),
+                       static_cast<int16_t>(safe.y + cardPanel::EDGE_GAP),
+                       static_cast<int16_t>(safe.width - 2 * cardPanel::MARGIN), cardHeight()};
+  panelBottom = card.bottom() + SnugMetrics::CARD_SHADOW;
+  cardPanel::open(screen, card);
+
+  const fui::Rect top = screen.takeTop(cardPanel::titleHeight(*this));
+  cardPanel::title(*this, top, greeting(), fui::TextAlign::Left);
+  char clock[10] = "";
+  char status[24];
+  const bool timed = halClock.formatTime(clock, sizeof(clock), SETTINGS.clockFormat == 1);
+  snprintf(status, sizeof(status), "%s%s%u%%", clock, timed ? " \u00b7 " : "",
+           static_cast<unsigned>(powerManager.getBatteryPercentage()));
+  fui::TextStyle style = screen.theme().smallText;
+  style.bold = true;
+  style.align = fui::TextAlign::Right;
+  screen.target().text(top, status, style);
+
+  const bool light = Frontlight.present();
+  if (light) {
+    addCardSlider(screen, tr(STR_TILE_LIGHT), lightOn ? brightness : 0, ACTION_BRIGHTNESS);
+    if (Frontlight.hasColorTemperature()) addCardSlider(screen, tr(STR_WARMTH), warmth, ACTION_WARMTH);
+  }
+  if (!mappedInput.hasTouch()) return;
+  cardPanel::hairline(screen);
+
+  // A tile whose function the slide switch owns shows its state but takes no tap.
+  const auto owned = [](const bool taken, const fui::ActionId action) { return taken ? fui::NO_ACTION : action; };
+  static constexpr fui::Rotation ROTATIONS[] = {fui::Rotation::None, fui::Rotation::CCW90, fui::Rotation::R180,
+                                                fui::Rotation::CW90};
+  constexpr int ORIENTATIONS = CrossPointSettings::ORIENTATION_COUNT;
+  cardPanel::Tool tools[kTileCount + 1];
+  int count = 0;
+  if (light) {
+    tools[count++] = {fui::bitmapFromIcon(icon_menu_lantern_32), tr(STR_TILE_LIGHT),
+                      owned(slideSwitchOwnsLight(), ACTION_TOGGLE), 0, lightOn};
+  }
+  tools[count++] = {fui::bitmapFromIcon(icon_menu_moon_32), tr(STR_TILE_NIGHT),
+                    owned(slideSwitchOwns(CrossPointSettings::SLIDE_SWITCH_NIGHT_MODE), ACTION_TILE), 0,
+                    SETTINGS.screenInverted != 0};
+  tools[count++] = {fui::bitmapFromIcon(icon_menu_broom_32), tr(STR_TILE_REFRESH), ACTION_TILE, 1};
+  // The letters lie the way the next page of the book will.
+  tools[count] = {fui::bitmapFromIcon(icon_menu_text_32), tr(STR_TILE_TURN), ACTION_TILE, 2};
+  tools[count++].rotation = ROTATIONS[(SETTINGS.orientation + ORIENTATIONS - renderer.getOrientation()) % ORIENTATIONS];
+  tools[count++] = {fui::bitmapFromIcon(icon_menu_hand_32), tr(STR_TILE_TOUCH),
+                    owned(slideSwitchOwns(CrossPointSettings::SLIDE_SWITCH_TOUCH_CONTROLS), ACTION_TILE), 3,
+                    SETTINGS.touchReaderControls != CrossPointSettings::TOUCH_READER_OFF};
+  if (bleturner::status().compiledIn) {
+    tools[count++] = {fui::bitmapFromIcon(icon_menu_bluetooth_32), tr(STR_TILE_BLUETOOTH), ACTION_TILE, 4,
+                      SETTINGS.ble.enabled != 0};
+  }
+  cardPanel::toolRow(screen, tools, count);
+}
+
 int FrontlightPanelActivity::computePanelBottom() const {
   const auto tokens = uiThemeTokens(uiTarget);
   const auto& metrics = UITheme::getInstance().getMetrics();
@@ -309,7 +409,12 @@ int FrontlightPanelActivity::computePanelBottom() const {
 }
 
 void FrontlightPanelActivity::panelScreen(UiScreen& screen, void* user) {
-  static_cast<FrontlightPanelActivity*>(user)->buildPanelScreen(screen);
+  auto* self = static_cast<FrontlightPanelActivity*>(user);
+  if (cardPanel::enabled()) {
+    self->buildCardScreen(screen);
+  } else {
+    self->buildPanelScreen(screen);
+  }
 }
 
 void FrontlightPanelActivity::addSliderRow(UiScreen& screen, const char* label, const uint8_t value,
@@ -436,7 +541,7 @@ void FrontlightPanelActivity::buildPanelScreen(UiScreen& screen) {
 }
 
 void FrontlightPanelActivity::render(RenderLock&&) {
-  panelBottom = computePanelBottom();
+  if (!cardPanel::enabled()) panelBottom = computePanelBottom();
 
   // fui::sheet draws the card body, its bottom rule, and the grabber during
   // renderUi(); the battery band at the card's top is part of the screen build.

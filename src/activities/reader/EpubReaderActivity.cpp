@@ -63,6 +63,7 @@
 #include "activities/settings/TextSettingsActivity.h"
 #include "clippings/ClippingText.h"
 #include "clippings/ClippingsManager.h"
+#include "components/CardPanel.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 #include "sync/ReadingSessionLog.h"
@@ -3372,6 +3373,16 @@ void EpubReaderActivity::renderOverlay() {
     model.chapterTitle = chapterTitle.c_str();
     model.pageInfo = pageInfo.c_str();
     model.progressPermille = percent * 10;
+    model.bookmarked = currentPageBookmarked;
+    if (cardPanel::enabled()) {  // the card has the percentage beside its bar
+      pageInfo = timeLeftTitle();
+      if (pageInfo.empty()) {
+        char page[48];
+        snprintf(page, sizeof(page), tr(STR_PAGE_OF), section->currentPage + 1, pageCount);
+        pageInfo = page;
+      }
+      model.pageInfo = pageInfo.c_str();
+    }
     toolbarUi->setModel(model);
     toolbarUi->render();
     return;
@@ -3469,6 +3480,15 @@ void EpubReaderActivity::handleOverlayInput() {
   const auto toolOverlay = [](int tool) {
     return tool == 0 ? Overlay::Contents : (tool == 1 ? Overlay::Text : Overlay::More);
   };
+  const int toolCount = cardPanel::enabled() ? 5 : 3;
+  const auto openTool = [this, toolCount, &toolOverlay] {
+    using MA = EpubReaderMenuActivity::MenuAction;
+    if (toolCount == 5 && (focusedTool == 2 || focusedTool == 3)) {
+      runMenuAction(focusedTool == 2 ? MA::TOGGLE_BOOKMARK : MA::SAVE_CLIPPING);
+    } else {
+      openOverlay(toolOverlay(focusedTool));
+    }
+  };
 
   // Touch first: FreeInkUI routes the frame against the tap targets the last
   // render registered and hands back the action it mapped to.
@@ -3482,7 +3502,7 @@ void EpubReaderActivity::handleOverlayInput() {
         return;
       case ReaderToolbarUi::Event::Tool:
         focusedTool = routed.value;
-        openOverlay(toolOverlay(focusedTool));
+        openTool();
         return;
       case ReaderToolbarUi::Event::PrevChapter:
         gotoSpine(currentSpineIndex - 1);
@@ -3505,19 +3525,19 @@ void EpubReaderActivity::handleOverlayInput() {
       return;
     }
     if (mappedInput.wasReleased(MappedInputManager::Button::Left)) {
-      focusedTool = (focusedTool + 2) % 3;
+      focusedTool = (focusedTool + toolCount - 1) % toolCount;
       panelCursorShown = true;
       fastRedraw();
       return;
     }
     if (mappedInput.wasReleased(MappedInputManager::Button::Right)) {
-      focusedTool = (focusedTool + 1) % 3;
+      focusedTool = (focusedTool + 1) % toolCount;
       panelCursorShown = true;
       fastRedraw();
       return;
     }
     if (mappedInput.wasReleased(MappedInputManager::Button::Confirm)) {
-      openOverlay(toolOverlay(focusedTool));
+      openTool();
       return;
     }
     const bool prev = mappedInput.wasReleased(MappedInputManager::Button::Up);
@@ -3739,16 +3759,18 @@ void EpubReaderActivity::applyReaderTextSettings() {
 }
 
 // The More panel carries everything the classic list menu offers except the
-// two entries that have their own tool (chapters -> Contents, text -> Text).
+// entries that have their own tool.
 void EpubReaderActivity::buildMoreActions() {
   using MA = EpubReaderMenuActivity::MenuAction;
   EpubReaderMenuActivity::buildMenuItems(moreItems, !currentPageFootnotes.empty(), !cachedBookmarks.empty(),
                                          CLIPPINGS.hasClippings());
-  moreItems.erase(std::remove_if(moreItems.begin(), moreItems.end(),
-                                 [](const auto& item) {
-                                   return item.action == MA::SELECT_CHAPTER || item.action == MA::TEXT_SETTINGS;
-                                 }),
-                  moreItems.end());
+  moreItems.erase(
+      std::remove_if(moreItems.begin(), moreItems.end(),
+                     [cards = cardPanel::enabled()](const auto& item) {
+                       return item.action == MA::SELECT_CHAPTER || item.action == MA::TEXT_SETTINGS ||
+                              (cards && (item.action == MA::TOGGLE_BOOKMARK || item.action == MA::SAVE_CLIPPING));
+                     }),
+      moreItems.end());
 }
 
 std::string EpubReaderActivity::moreRowName(int row) const {
@@ -3834,7 +3856,16 @@ void EpubReaderActivity::activateMoreRow(int row) {
     default:
       break;
   }
-  // Leaf actions open their own screen / perform the action; close the overlay first.
+  runMenuAction(action);
+}
+
+// Actions that open their own screen or leave nothing to show in the menu.
+void EpubReaderActivity::runMenuAction(const EpubReaderMenuActivity::MenuAction action) {
+  using MA = EpubReaderMenuActivity::MenuAction;
+  {
+    RenderLock lock;
+    settleOverlayRefresh();
+  }
   overlay = Overlay::None;
   if (action == MA::GO_TO_PERCENT && overlayPageStored) {
     // The percent dialog is a popup over the current frame: wipe the toolbar

@@ -50,6 +50,8 @@
 #include "recent_96.h"
 #include "settings2.h"
 #include "settings2_96.h"
+#include "snugMenuIcons.h"
+#include "snugMenuIcons2x.h"
 #include "transfer.h"
 #include "transfer_96.h"
 #include "wifi.h"
@@ -78,6 +80,15 @@ static const GfxRenderer::HiResIcon kHiResIcons[] = {
     {Settings2Icon, Settings2_96Icon, 32, 96},
     {TransferIcon, Transfer_96Icon, 32, 96},
     {WifiIcon, Wifi_96Icon, 32, 96},
+    {icon_menu_contents_32_bits, icon_menu_contents_96_bits, 32, 96},
+    {icon_menu_text_32_bits, icon_menu_text_96_bits, 32, 96},
+    {icon_menu_quill_32_bits, icon_menu_quill_96_bits, 32, 96},
+    {icon_menu_more_32_bits, icon_menu_more_96_bits, 32, 96},
+    {icon_menu_lantern_32_bits, icon_menu_lantern_96_bits, 32, 96},
+    {icon_menu_moon_32_bits, icon_menu_moon_96_bits, 32, 96},
+    {icon_menu_broom_32_bits, icon_menu_broom_96_bits, 32, 96},
+    {icon_menu_hand_32_bits, icon_menu_hand_96_bits, 32, 96},
+    {icon_menu_bluetooth_32_bits, icon_menu_bluetooth_96_bits, 32, 96},
     {icon_folder_24_bits, icon_folder_72_bits, 24, 72},
     {icon_folder_32_bits, icon_folder_96_bits, 32, 96},
     {icon_file_text_24_bits, icon_file_text_72_bits, 24, 72},

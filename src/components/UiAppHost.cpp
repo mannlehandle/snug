@@ -7,7 +7,7 @@
 namespace fui = freeink::ui;
 
 UiAppHost::UiAppHost(const GfxRenderer& renderer)
-    : uiTarget(makeUiTarget(renderer)), app(uiTarget, uiTarget.deviceContext()) {}
+    : uiRenderer(renderer), uiTarget(makeUiTarget(renderer)), app(cardTarget, uiTarget.deviceContext()) {}
 
 fui::ListProps UiAppHost::makeListProps() {
   fui::ListProps props;

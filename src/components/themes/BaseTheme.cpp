@@ -18,6 +18,7 @@
 #include "RecentBooksStore.h"
 #include "clippings/SelectionGeometry.h"
 #include "components/HeaderBackTapTarget.h"
+#include "components/TitleFont.h"
 #include "components/UIScale.h"
 #include "components/UITheme.h"
 #include "components/UIThemeTokens.h"
@@ -434,6 +435,16 @@ void BaseTheme::drawHeader(const GfxRenderer& renderer, Rect rect, const char* t
     HeaderBackTapTarget::clear();
   }
   props.borderEdges = fui::EdgeBottom;
+  if (title && UITheme::getInstance().getMetrics().cards) {
+    // The largest book-title face that can show the whole title beside the back button.
+    for (const int font : {TITLE_FONT_ID, TITLE_SMALL_FONT_ID}) {
+      if (titleFont::canShow(renderer, font, title) &&
+          renderer.getTextWidth(font, title) <= band.width - 2 * (backBtnSize + 16)) {
+        ui.target.setFont(fui::GfxRendererTarget::FONT_TITLE, font);
+        break;
+      }
+    }
+  }
   props.titleText = tokens.titleText;
   props.titleText.align = tokens.headerTitleAlign;
   // Compact Home titles use a 12px visible gap below the clock. Centering

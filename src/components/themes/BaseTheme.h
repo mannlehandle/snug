@@ -66,6 +66,8 @@ struct ThemeMetrics {
   // Selected-tab pill fills its equal-width slot (legacy RoundedRaff tabs)
   // instead of shrinking to hug the label (legacy Lyra tabs).
   bool tabPillFullSlot = false;
+  // Snugstyle: selections and panels are cards with a shadow (CardTarget).
+  bool cards = false;
 
   int scrollBarWidth;
   int scrollBarRightOffset;
