@@ -14,7 +14,7 @@ from pathlib import Path
 from PIL import Image
 
 HERE = Path(__file__).resolve().parent
-ART = {"fox": (34, 32), "pub": (48, 44)}
+ART = {"fox": (46, 30), "cross": (30, 28)}
 SCRIPT = """const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();
 for(const [svg,out,w,h] of JSON.parse(process.argv[1])){const p=await b.newPage({viewport:{width:w,height:h}});
 await p.setContent(`<body style="margin:0;background:#888">${svg.replace('<svg ',`<svg width="${w}" height="${h}" style="display:block" `)}`);
@@ -27,7 +27,7 @@ with tempfile.TemporaryDirectory() as tmp:
            "#include <cstdint>", ""]
     for name, (w, h) in ART.items():
         image = Image.open(f"{tmp}/{name}.png").convert("L")
-        px = list(image.getdata())
+        px = list(image.get_flattened_data())
         for kind, test in (("Ink", lambda v: v < 90), ("Paper", lambda v: v > 170)):
             data = []
             for y in range(h):

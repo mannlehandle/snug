@@ -32,7 +32,7 @@ constexpr int ICON_SIZE = 32;
 constexpr int HAIRLINE_WIDTH = 72;
 constexpr int BAR_HEIGHT = 10;
 constexpr int TRAIL_MIN_WIDTH = 104;
-constexpr int TRAIL_MIN_HEIGHT = 108;
+constexpr int TRAIL_MIN_HEIGHT = 90;
 constexpr int TRAIL_MAX_HEIGHT = 190;
 constexpr int TITLE_LINES = 5;
 // Cover slots are 3:4, the shape of most covers made for e-readers.
@@ -49,12 +49,13 @@ fui::Rect makeRect(const int x, const int y, const int width, const int height) 
 }
 
 void drawArt(const GfxRenderer& renderer, const uint8_t* ink, const uint8_t* paper, const int left, const int top,
-             const int width, const int height) {
+             const int width, const int height, const bool mirrored = false) {
   const int stride = (width + 7) / 8;
   for (int y = 0; y < height; ++y) {
     for (int x = 0; x < width; ++x) {
-      const int at = y * stride + x / 8;
-      const uint8_t bit = 0x80 >> (x % 8);
+      const int from = mirrored ? width - 1 - x : x;
+      const int at = y * stride + from / 8;
+      const uint8_t bit = 0x80 >> (from % 8);
       if (ink[at] & bit) {
         renderer.drawPixel(left + x, top + y, true);
       } else if (paper[at] & bit) {
@@ -64,18 +65,19 @@ void drawArt(const GfxRenderer& renderer, const uint8_t* ink, const uint8_t* pap
   }
 }
 
-// The book as a walk to the pub: a solid path behind the fox, dots still to go.
+// The book as a path on a map: solid behind the fox, dots still to go, and an X at the end.
 void drawTrail(const GfxRenderer& renderer, const fui::Rect rect, const int percent) {
   constexpr int STEPS = 160;
-  constexpr float BENDS = 2.0f * 3.14159265f * 1.25f;
+  constexpr float BENDS = 2.0f * 3.14159265f * 1.4f;
   constexpr float DOT_GAP = 10.0f;
-  const float bottom = rect.bottom() - TRAIL_FOX_HEIGHT / 2.0f;
-  const float top = rect.y + TRAIL_PUB_HEIGHT + TRAIL_FOX_HEIGHT / 2.0f + 2.0f;
+  constexpr float STOP_SHORT = 42.0f;  // the fox ends beside the X, not on it
+  const float bottom = rect.bottom() - 4.0f;
+  const float top = rect.y + TRAIL_FOX_HEIGHT - 4.0f;
   const float middle = rect.x + rect.width / 2.0f;
-  const float reach = (rect.width - TRAIL_FOX_WIDTH) / 2.0f - 2.0f;
+  const float reach = (rect.width - TRAIL_FOX_WIDTH) / 2.0f;
   const auto pointAt = [&](const int step, float& x, float& y) {
     const float t = static_cast<float>(step) / STEPS;
-    x = middle - reach * std::cos(BENDS * t) * (t < 0.6f ? 1.0f : 1.0f - 0.5f * (t - 0.6f) / 0.4f);
+    x = middle - reach * std::cos(BENDS * t);
     y = bottom + (top - bottom) * t;
   };
   float x = 0;
@@ -88,35 +90,35 @@ void drawTrail(const GfxRenderer& renderer, const fui::Rect rect, const int perc
     pointAt(i, nextX, nextY);
     length += std::hypot(nextX - x, nextY - y);
   }
-  const float walked = length * std::clamp(percent, 0, 100) / 100.0f;
+  const float walked = std::max(0.0f, length - STOP_SHORT) * std::clamp(percent, 0, 100) / 100.0f;
 
   pointAt(0, x, y);
   float foxX = x;
   float foxY = y;
+  bool facesLeft = false;
   float along = 0;
   float nextDot = walked + DOT_GAP;
   for (int i = 1; i <= STEPS; ++i, x = nextX, y = nextY) {
     pointAt(i, nextX, nextY);
-    const float step = std::hypot(nextX - x, nextY - y);
     if (along < walked) {
       renderer.fillRoundedRect(std::lround(nextX) - 2, std::lround(nextY) - 2, 5, 5, 2, Color::Black);
       foxX = nextX;
       foxY = nextY;
+      facesLeft = nextX < x;
     }
-    along += step;
-    if (along >= nextDot) {
+    along += std::hypot(nextX - x, nextY - y);
+    if (along >= nextDot && along < length - DOT_GAP) {
       renderer.fillRoundedRect(std::lround(nextX) - 2, std::lround(nextY) - 2, 4, 4, 2, Color::Black);
       nextDot += DOT_GAP;
     }
   }
-  pointAt(STEPS, x, y);
-  drawArt(renderer, TrailPubInk, TrailPubPaper, std::lround(x) - TRAIL_PUB_WIDTH / 2, rect.y, TRAIL_PUB_WIDTH,
-          TRAIL_PUB_HEIGHT);
-  // A clear space around the fox, so it stands out from its path.
+  drawArt(renderer, TrailCrossInk, TrailCrossPaper, std::lround(x) - TRAIL_CROSS_WIDTH / 2,
+          std::lround(y) - TRAIL_CROSS_HEIGHT / 2, TRAIL_CROSS_WIDTH, TRAIL_CROSS_HEIGHT);
+  // The fox stands on the path, in a clear space of its own.
   const int left = std::lround(foxX) - TRAIL_FOX_WIDTH / 2;
-  const int head = std::lround(foxY) - TRAIL_FOX_HEIGHT / 2;
-  renderer.fillRoundedRect(left - 3, head - 2, TRAIL_FOX_WIDTH + 6, TRAIL_FOX_HEIGHT + 4, 12, Color::White);
-  drawArt(renderer, TrailFoxInk, TrailFoxPaper, left, head, TRAIL_FOX_WIDTH, TRAIL_FOX_HEIGHT);
+  const int head = std::lround(foxY) - TRAIL_FOX_HEIGHT + 3;
+  renderer.fillRoundedRect(left - 2, head, TRAIL_FOX_WIDTH + 4, TRAIL_FOX_HEIGHT + 3, 8, Color::White);
+  drawArt(renderer, TrailFoxInk, TrailFoxPaper, left, head, TRAIL_FOX_WIDTH, TRAIL_FOX_HEIGHT, facesLeft);
 }
 }  // namespace
 
