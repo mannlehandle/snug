@@ -8,9 +8,10 @@ constexpr int32_t ONE_G = 8192;
 constexpr int32_t KNOCK_LIMIT = ONE_G * 12 / 100;  // the lightest tap that counts
 constexpr int32_t STILL_LIMIT = ONE_G * 8 / 100;
 // In samples of 4 ms.
-constexpr uint16_t STILL_BEFORE = 15;
-constexpr uint16_t LONGEST_NUDGE = 8;  // a hand can move the device a little just before it taps
-constexpr int32_t NUDGE_TO_KNOCK = 4;  // the tap is at least this much stronger
+constexpr int32_t SUDDEN = 3;  // a tap is at least this much stronger than the movement just before it
+constexpr int32_t HELD_FOR = 96;
+constexpr int32_t STEADY_ANGLE = ONE_G * 16 / 100;
+constexpr int32_t CALMS_IN = 8;
 constexpr uint16_t STILL_AFTER = 3;
 constexpr uint16_t LONGEST_KNOCK = 35;
 constexpr uint16_t SHORTEST_GAP = 18;  // anything sooner is the first knock still ringing
@@ -25,9 +26,7 @@ void BackTapDetector::reset() {
   primed_ = false;
   gathered_ = 0;
   still_ = 0;
-  stillBeforeMove_ = 0;
-  moving_ = 0;
-  nudge_ = 0;
+  movement_ = 0;
   state_ = State::Idle;
 }
 
@@ -48,29 +47,27 @@ bool BackTapDetector::feedFast(const int16_t x, const int16_t y, const int16_t z
 bool BackTapDetector::feed(const int16_t x, const int16_t y, const int16_t z) {
   const int32_t sample[3] = {x, y, z};
   if (!primed_) {
-    for (int axis = 0; axis < 3; ++axis) average_[axis] = sample[axis] * 16;
+    for (int axis = 0; axis < 3; ++axis) {
+      average_[axis] = sample[axis] * 16;
+      held_[axis] = average_[axis] * HELD_FOR;
+    }
     primed_ = true;
   }
   int32_t before[3];
   std::copy(average_, average_ + 3, before);
   int32_t push[3];
   int32_t strongest = 0;
+  bool steady = true;  // not being turned, as when it is put down
   for (int axis = 0; axis < 3; ++axis) {
+    steady = steady && std::abs(average_[axis] - held_[axis] / HELD_FOR) <= STEADY_ANGLE * 16;
+    held_[axis] += average_[axis] - held_[axis] / HELD_FOR;
     push[axis] = std::abs(sample[axis] - average_[axis] / 16);
     average_[axis] += sample[axis] - average_[axis] / 16;
     strongest = std::max(strongest, push[axis]);
   }
-  if (strongest < STILL_LIMIT) {
-    still_ = static_cast<uint16_t>(std::min<int>(still_ + 1, UINT16_MAX));
-  } else {
-    if (still_ > 0) {
-      stillBeforeMove_ = still_;
-      moving_ = 0;
-      nudge_ = 0;
-    }
-    still_ = 0;
-    moving_ = static_cast<uint16_t>(std::min<int>(moving_ + 1, UINT16_MAX));
-  }
+  const bool sudden = strongest >= std::max(KNOCK_LIMIT, movement_ * SUDDEN);
+  movement_ = std::max(strongest, movement_ - movement_ / CALMS_IN);
+  still_ = strongest < STILL_LIMIT ? static_cast<uint16_t>(std::min<int>(still_ + 1, UINT16_MAX)) : 0;
   if (sinceFirstTap_ < UINT16_MAX) ++sinceFirstTap_;
   const int32_t knockPeak = std::max({peak_[0], peak_[1], peak_[2]});
   quiet_ = strongest < std::max(STILL_LIMIT, knockPeak / 4)
@@ -92,15 +89,7 @@ bool BackTapDetector::feed(const int16_t x, const int16_t y, const int16_t z) {
 
   switch (state_) {
     case State::Idle:
-      if (strongest >= KNOCK_LIMIT) {
-        if (stillBeforeMove_ >= STILL_BEFORE && moving_ <= LONGEST_NUDGE && strongest >= nudge_ * NUDGE_TO_KNOCK) {
-          startKnock(false);
-        } else {
-          state_ = State::Busy;
-        }
-      } else if (still_ == 0) {
-        nudge_ = std::max(nudge_, strongest);
-      }
+      if (sudden && steady) startKnock(false);
       break;
     case State::Knock:
       for (int axis = 0; axis < 3; ++axis) peak_[axis] = std::max(peak_[axis], push[axis]);

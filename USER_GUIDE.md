@@ -120,7 +120,7 @@ The Home screen is the main entry point to the firmware. From here you can navig
 
 When saved reading progress is available, Lyra shows the percentage and a progress bar below the book title and author.
 
-With the Bedside theme, tap the large book to carry on reading it, or tap one of the smaller books below to open that one. There are four of them, or three on taller screens such as the Xteink X4 Classic and BOOX Picco. On devices without a touchscreen, step to a book and press **Confirm**. The path beside the large book shows how far you have read, from the start of the book to the X at the end. The smaller books are your recent books, topped up from your library; [Bedside Bottom Row](#361-display) can show your reading list or suggestions instead. On devices without a touchscreen, the Up and Down buttons move between the large book, the smaller books, and the menu, and Left and Right move along them. On the others, Up and Down step through every book and menu item.
+With the Bedside theme, tap the large book to carry on reading it, or tap one of the smaller books below to open that one. There are four of them, or three on taller screens such as the Xteink X4 Classic and BOOX Picco. On devices without a touchscreen, step to a book and press **Confirm**. The road beside the large book shows how far you have read, with the pub at the end. The smaller books are your recent books, topped up from your library; [Bedside Bottom Row](#361-display) can show your reading list or suggestions instead. On devices without a touchscreen, the Up and Down buttons move between the large book, the smaller books, and the menu, and Left and Right move along them. On the others, Up and Down step through every book and menu item.
 
 Hold a book's cover, or hold **Confirm** on a book, for its options:
 
@@ -175,7 +175,7 @@ The Diary needs the date. If your reader has never connected to Wi-Fi or set its
 
 ### 3.5 File Transfer Screen
 
-The File Transfer screen allows you to upload and manage files on the device. When you enter the screen, choose **Join a Network**, **Calibre Wireless**, or **Create Hotspot**. The reader then starts the web server for the selected mode. The screen also lists **OPDS Browser**, which opens your OPDS catalogs; with no server configured it opens the server list so you can add one (see [OPDS Servers](#365-opds-servers-multiple-libraries)). When the plugin system is off and a server is configured, OPDS Browser is on the Home screen instead.
+The File Transfer screen allows you to upload and manage files on the device. When you enter the screen, choose **Join a Network**, **Calibre Wireless**, or **Create Hotspot**. The reader then starts the web server for the selected mode. The screen also lists **OPDS Browser**, which opens your OPDS catalogs; with no server configured it opens the server list so you can add one (see [OPDS Servers](#365-opds-servers-multiple-libraries)).
 
 See the [web server docs](./docs/webserver.md) for more information on how to connect to the web server and upload files.
 

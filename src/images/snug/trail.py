@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws the home screen's trail art (trail/*.svg) into SnugTrail.h.
+"""Draws the home screen's pub (trail/*.svg) into SnugTrail.h.
 
 Run from the repository root, then format the header:
     python3 src/images/snug/trail.py
@@ -14,7 +14,7 @@ from pathlib import Path
 from PIL import Image
 
 HERE = Path(__file__).resolve().parent
-ART = {"fox": (46, 30), "cross": (30, 28)}
+ART = {"pub": (44, 42)}
 SCRIPT = """const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();
 for(const [svg,out,w,h] of JSON.parse(process.argv[1])){const p=await b.newPage({viewport:{width:w,height:h}});
 await p.setContent(`<body style="margin:0;background:#888">${svg.replace('<svg ',`<svg width="${w}" height="${h}" style="display:block" `)}`);

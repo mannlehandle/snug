@@ -76,6 +76,28 @@ TEST(BackTap, ANudgeJustBeforeTheTapIsFine) {
   }
 }
 
+TEST(BackTap, AWobblyHandCanStillTap) {
+  // From recordings on a real X4 Classic, which is rarely still in the hand.
+  Reader reader;
+  for (int pair = 0; pair < 5; ++pair) {
+    for (int t = 0; t < 600; t += 4) reader.sample(0, 0, 0.09f * std::sin(t * 0.02f));
+    reader.tapTwice(1.2f);
+  }
+  EXPECT_EQ(reader.doubleTaps, 5);
+}
+
+TEST(BackTap, LandingWhileTurningDoesNothing) {
+  Reader reader;
+  reader.rest(600);
+  for (int t = 0; t < 400; t += 4) {
+    reader.angle = 0.8f * (1.0f - t / 400.0f);
+    reader.sample(0, 0, 0);
+  }
+  reader.angle = 0.0f;
+  reader.tapTwice(1.0f);
+  EXPECT_EQ(reader.doubleTaps, 0);
+}
+
 TEST(BackTap, LongRingingIsStillOneTap) {
   Reader reader;
   reader.ringMs = 22.0f;

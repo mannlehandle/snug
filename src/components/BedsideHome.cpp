@@ -7,7 +7,6 @@
 
 #include <algorithm>
 #include <array>
-#include <cmath>
 #include <cstring>
 #include <string>
 
@@ -31,9 +30,7 @@ constexpr int SHADOW = 4;
 constexpr int ICON_SIZE = 32;
 constexpr int HAIRLINE_WIDTH = 72;
 constexpr int BAR_HEIGHT = 10;
-constexpr int TRAIL_MIN_WIDTH = 104;
-constexpr int TRAIL_MIN_HEIGHT = 90;
-constexpr int TRAIL_MAX_HEIGHT = 190;
+constexpr int ROAD_MIN_WIDTH = 100;
 constexpr int TITLE_LINES = 5;
 // Cover slots are 3:4, the shape of most covers made for e-readers.
 constexpr int slotHeight(const int width) { return width * 4 / 3; }
@@ -49,13 +46,12 @@ fui::Rect makeRect(const int x, const int y, const int width, const int height) 
 }
 
 void drawArt(const GfxRenderer& renderer, const uint8_t* ink, const uint8_t* paper, const int left, const int top,
-             const int width, const int height, const bool mirrored = false) {
+             const int width, const int height) {
   const int stride = (width + 7) / 8;
   for (int y = 0; y < height; ++y) {
     for (int x = 0; x < width; ++x) {
-      const int from = mirrored ? width - 1 - x : x;
-      const int at = y * stride + from / 8;
-      const uint8_t bit = 0x80 >> (from % 8);
+      const int at = y * stride + x / 8;
+      const uint8_t bit = 0x80 >> (x % 8);
       if (ink[at] & bit) {
         renderer.drawPixel(left + x, top + y, true);
       } else if (paper[at] & bit) {
@@ -65,60 +61,19 @@ void drawArt(const GfxRenderer& renderer, const uint8_t* ink, const uint8_t* pap
   }
 }
 
-// The book as a path on a map: solid behind the fox, dots still to go, and an X at the end.
-void drawTrail(const GfxRenderer& renderer, const fui::Rect rect, const int percent) {
-  constexpr int STEPS = 160;
-  constexpr float BENDS = 2.0f * 3.14159265f * 1.4f;
-  constexpr float DOT_GAP = 10.0f;
-  constexpr float STOP_SHORT = 42.0f;  // the fox ends beside the X, not on it
-  const float bottom = rect.bottom() - 4.0f;
-  const float top = rect.y + TRAIL_FOX_HEIGHT - 4.0f;
-  const float middle = rect.x + rect.width / 2.0f;
-  const float reach = (rect.width - TRAIL_FOX_WIDTH) / 2.0f;
-  const auto pointAt = [&](const int step, float& x, float& y) {
-    const float t = static_cast<float>(step) / STEPS;
-    x = middle - reach * std::cos(BENDS * t);
-    y = bottom + (top - bottom) * t;
-  };
-  float x = 0;
-  float y = 0;
-  float nextX = 0;
-  float nextY = 0;
-  float length = 0;
-  pointAt(0, x, y);
-  for (int i = 1; i <= STEPS; ++i, x = nextX, y = nextY) {
-    pointAt(i, nextX, nextY);
-    length += std::hypot(nextX - x, nextY - y);
-  }
-  const float walked = std::max(0.0f, length - STOP_SHORT) * std::clamp(percent, 0, 100) / 100.0f;
-
-  pointAt(0, x, y);
-  float foxX = x;
-  float foxY = y;
-  bool facesLeft = false;
-  float along = 0;
-  float nextDot = walked + DOT_GAP;
-  for (int i = 1; i <= STEPS; ++i, x = nextX, y = nextY) {
-    pointAt(i, nextX, nextY);
-    if (along < walked) {
-      renderer.fillRoundedRect(std::lround(nextX) - 2, std::lround(nextY) - 2, 5, 5, 2, Color::Black);
-      foxX = nextX;
-      foxY = nextY;
-      facesLeft = nextX < x;
-    }
-    along += std::hypot(nextX - x, nextY - y);
-    if (along >= nextDot && along < length - DOT_GAP) {
-      renderer.fillRoundedRect(std::lround(nextX) - 2, std::lround(nextY) - 2, 4, 4, 2, Color::Black);
-      nextDot += DOT_GAP;
-    }
-  }
-  drawArt(renderer, TrailCrossInk, TrailCrossPaper, std::lround(x) - TRAIL_CROSS_WIDTH / 2,
-          std::lround(y) - TRAIL_CROSS_HEIGHT / 2, TRAIL_CROSS_WIDTH, TRAIL_CROSS_HEIGHT);
-  // The fox stands on the path, in a clear space of its own.
-  const int left = std::lround(foxX) - TRAIL_FOX_WIDTH / 2;
-  const int head = std::lround(foxY) - TRAIL_FOX_HEIGHT + 3;
-  renderer.fillRoundedRect(left - 2, head, TRAIL_FOX_WIDTH + 4, TRAIL_FOX_HEIGHT + 3, 8, Color::White);
-  drawArt(renderer, TrailFoxInk, TrailFoxPaper, left, head, TRAIL_FOX_WIDTH, TRAIL_FOX_HEIGHT, facesLeft);
+// The book as a road to the pub: a line behind the reader, dots still to go.
+void drawRoad(const GfxRenderer& renderer, const fui::Rect rect, const int percent) {
+  constexpr int MARKER = 12;
+  constexpr int DOT_GAP = 8;
+  const int pubLeft = rect.right() - TRAIL_PUB_WIDTH;
+  const int ground = rect.bottom() - 3;
+  const int last = pubLeft - MARKER - 2;
+  const int marker = rect.x + std::max(0, last - rect.x) * std::clamp(percent, 0, 100) / 100;
+  if (marker > rect.x) renderer.fillRect(rect.x, ground - 1, marker - rect.x, 2);
+  for (int x = pubLeft - DOT_GAP; x > marker + MARKER + 3; x -= DOT_GAP) renderer.fillRect(x, ground - 1, 2, 2);
+  renderer.fillRoundedRect(marker, ground - MARKER / 2, MARKER, MARKER, MARKER / 2, Color::Black);
+  drawArt(renderer, TrailPubInk, TrailPubPaper, pubLeft, rect.bottom() - TRAIL_PUB_HEIGHT, TRAIL_PUB_WIDTH,
+          TRAIL_PUB_HEIGHT);
 }
 }  // namespace
 
@@ -324,13 +279,11 @@ void CoverGridHomeUi::drawBedsideCurrent(UiScreen& screen, const fui::Rect area,
   }
   if (progress < 0) return;
 
-  // A trail where the title leaves room for one, otherwise a plain bar.
+  // A road where the title leaves room for one, otherwise a plain bar.
   const auto percentStyle = large ? EpdFontFamily::REGULAR : EpdFontFamily::BOLD;
-  const int trailTop = y + 14;
-  const int trailHeight = area.bottom() - percentHeight - 6 - trailTop;
-  if (width >= TRAIL_MIN_WIDTH && trailHeight >= TRAIL_MIN_HEIGHT) {
-    const int height = std::min(trailHeight, TRAIL_MAX_HEIGHT);
-    drawTrail(renderer, makeRect(x, trailTop + trailHeight - height, width, height), progress);
+  const int roadTop = area.bottom() - percentHeight - 8 - TRAIL_PUB_HEIGHT;
+  if (width >= ROAD_MIN_WIDTH && roadTop >= y + 10) {
+    drawRoad(renderer, makeRect(x, roadTop, width, TRAIL_PUB_HEIGHT), progress);
     renderer.drawText(percentFont, x, area.bottom() - percentHeight, progressText, true, percentStyle);
     return;
   }
