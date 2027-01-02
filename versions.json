@@ -1,5 +1,16 @@
 [
   {
+    "id": "snug.0.21",
+    "name": "Snug 0.21",
+    "note": "Highlights on the sleep screen look finer, with the author before the book title.",
+    "builds": {
+      "picco": {
+        "file": "firmware/snug.0.21-picco.bin",
+        "sha256": "b44b4fb3f9918434b2733e1a45d08659a3bb1fb3efd43ca0a6ae065d722b1e33"
+      }
+    }
+  },
+  {
     "id": "snug.0.20",
     "name": "Snug 0.20",
     "note": "A mountain for your progress, and your highlights set like posters on the sleep screen.",
