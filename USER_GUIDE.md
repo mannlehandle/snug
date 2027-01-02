@@ -114,7 +114,7 @@ The Home screen is the main entry point to the firmware. From here you can navig
 
 When saved reading progress is available, Lyra shows the percentage and a progress bar below the book title and author.
 
-With the Bedside theme, tap the large book to carry on reading it, or tap one of the four books below to open that one. They are your recent books, topped up from your library. The Up and Down buttons step through every book and menu item, and Left and Right, where a device has them, step through the menu.
+With the Bedside theme, tap the large book to carry on reading it, or tap one of the four books below to open that one. They are your recent books, topped up from your library; [Bedside Bottom Row](#361-display) can show your reading list or suggestions instead. The Up and Down buttons step through every book and menu item, and Left and Right, where a device has them, step through the menu.
 
 ### 3.2 Reading Mode
 
@@ -144,7 +144,7 @@ On a button-only device:
 - Use **Up/Down** or **Left/Right** to move one row at a time. Hold a direction to move a page at a time.
 - Press **Confirm** to open the selected book.
 - Press **Back** from the book list to focus the tabs. While the tabs are focused, press **Confirm** to switch to the next tab, hold **Confirm** to reverse the sort direction, press **Up** to open Search, or press **Down** to return to the list.
-- In the Recent view, hold **Confirm** on a book to open its options: **Open**, **Remove from Recents** (opened books only), **Delete**, and **Refresh Library**.
+- In the Recent view, hold **Confirm** on a book to open its options: **Open**, **Remove from Recents** (opened books only), **Delete**, **Refresh Library**, and **Add to Up next** or **Remove from Up next** (adding is hidden while the list has ten books).
 - In the Title or Author views, hold **Confirm** on a book to collapse the list to its letter or author groups. The matching group remains selected. Press **Confirm** to enter a group, or **Back** to restore the exact book and position you came from.
 - While a search is active in the Title or Author views, hold **Confirm** on a book to delete it. Press **Back** to clear the search.
 
@@ -213,7 +213,7 @@ Books cannot be removed from your device through Calibre. Use the web interface 
 
 ### 3.6 Settings
 
-Settings are grouped into **System**, **Display**, **Reader**, **Controls**, **Library**, and **Connectivity**. System contains language, keyboard layouts, hidden-file visibility, file-extension visibility, Clock (where available), firmware updates, and About. Library contains Use Book Metadata, Hide New Files in Recent, Clear Read Books from Recent List, Move Finished Books to Read Folder, and Refresh Library. Time to Auto-Sleep is under Display; Clear Reading Cache is under Reader. Connectivity contains Wi-Fi, Bluetooth Page Turner, CrossPoint Sync, OPDS, and the Plugins toggle. The options below describe these settings.
+Settings are grouped into **System**, **Display**, **Reader**, **Controls**, **Library**, and **Connectivity**. System contains language, keyboard layouts, hidden-file visibility, file-extension visibility, Clock (where available), firmware updates, and About. Library contains Up next, Use Book Metadata, Hide New Files in Recent, Clear Read Books from Recent List, Move Finished Books to Read Folder, and Refresh Library. Time to Auto-Sleep is under Display; Clear Reading Cache is under Reader. Connectivity contains Wi-Fi, Bluetooth Page Turner, CrossPoint Sync, OPDS, and the Plugins toggle. The options below describe these settings.
 
 #### 3.6.1 Display
 
@@ -266,6 +266,12 @@ Settings are grouped into **System**, **Display**, **Reader**, **Controls**, **L
   - "Bedside" - Lyra, with the current book shown large beside its title and progress, and four more books below. Shown only on devices with enough memory, such as the EEGO A4, where it is the default. Updating from an earlier version switches to it once; choose another theme here to change back
   - "Cover Grid" - Lyra, with up to seven covers on the **[Home Screen](#31-home-screen)**. Shown only on devices with enough memory
   - "RoundedRaff" - A rounded theme with additional visual styling
+
+- **Bedside Bottom Row**: What the four smaller books on the Bedside home screen are. On the reader, shown only with the Bedside theme:
+
+  - "Recent books" (default) - The books you opened last, topped up from your library
+  - "Up next" - The first four unfinished books on your reading list. Tap the "Up next" heading, or the "+" in an empty space, to change the list
+  - "You might like" - Unread books from your library, chosen by the book you are reading: up to two by the same author, then books in the same folder, then others
 
 - **UI Font**: Choose the font used for menus, library titles, and other interface text. See [Menu Fonts](docs/sd-card-fonts.md#menu-fonts) for supported files and sizes.
 
@@ -398,6 +404,8 @@ Older settings carry over when you update: your old tap page-turn choices become
 - **Clear Reading Cache** (**Settings → Reader**): Clear the internal SD card cache.
 
 - **Use book metadata**: Read the title and author stored inside each book when the Library index is rebuilt. When disabled or unavailable, the Library uses the filename.
+
+- **Up next** (**Settings → Library**): Your reading list, up to ten books in the order you want to read them. Choose **Add a book** to pick one from the library, or choose a book to open, move, or remove it. To see the list on the Bedside home screen, set **Bedside Bottom Row** to "Up next"; a book you have finished then leaves the list once it is no longer the large one.
 
 - **Refresh Library** (**Settings → Library**): Rescan the SD card for books while preserving the arrival history of books already in the index.
 

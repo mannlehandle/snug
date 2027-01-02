@@ -38,6 +38,7 @@
 #include "StatusBarSettingsActivity.h"
 #include "TapZonesSettingsActivity.h"
 #include "TextSettingsActivity.h"
+#include "activities/library/UpNextActivity.h"
 #include "activities/network/WifiSelectionActivity.h"
 #include "activities/util/IntervalSelectionActivity.h"
 #include "components/UITheme.h"
@@ -61,6 +62,9 @@ bool showOnDevice(const SettingInfo& setting) {
 #endif
   if (setting.valuePtr == &CrossPointSettings::hapticIntensity &&
       SETTINGS.vibration == CrossPointSettings::VIBRATION_OFF) {
+    return false;
+  }
+  if (setting.valuePtr == &CrossPointSettings::bedsideRow && SETTINGS.uiTheme != CrossPointSettings::BEDSIDE) {
     return false;
   }
   // Merged into the Text Settings screen.
@@ -222,6 +226,7 @@ void SettingsActivity::rebuildSettings() {
   addAction(SettingsSection::Reader, StrId::STR_CUSTOMISE_STATUS_BAR, SettingAction::CustomiseStatusBar);
   addAction(SettingsSection::Reader, StrId::STR_CLEAR_READING_CACHE, SettingAction::ClearCache);
 
+  addAction(SettingsSection::Library, StrId::STR_UP_NEXT, SettingAction::UpNext);
   addAction(SettingsSection::Library, StrId::STR_LIBRARY_REBUILD, SettingAction::RefreshLibrary);
 
   addAction(SettingsSection::Network, StrId::STR_WIFI_NETWORKS, SettingAction::Network);
@@ -490,6 +495,13 @@ void SettingsActivity::toggleSelectedSetting() {
       }
       case SettingAction::ClearCache:
         startActivityForResult(std::make_unique<ClearCacheActivity>(renderer, mappedInput), resultHandler);
+        break;
+      case SettingAction::UpNext:
+        if (auto activity = makeUniqueNoThrow<UpNextActivity>(renderer, mappedInput)) {
+          startActivityForResult(std::move(activity), [this](const ActivityResult&) { requestUpdate(); });
+        } else {
+          LOG_ERR("SET", "OOM: reading list");
+        }
         break;
       case SettingAction::RefreshLibrary: {
         // Blocking, like the Library screen's own rebuild: the walk needs the

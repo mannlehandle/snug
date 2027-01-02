@@ -16,6 +16,7 @@
 
 #include "CrossPointSettings.h"
 #include "MappedInputManager.h"
+#include "ReadingListStore.h"
 #include "RecentBooksStore.h"
 #include "activities/util/ConfirmationActivity.h"
 #include "activities/util/KeyboardEntryActivity.h"
@@ -73,8 +74,8 @@ const char* tabLabelFor(const int tab) {
 
 }  // namespace
 
-LibraryListActivity::LibraryListActivity(GfxRenderer& renderer, MappedInputManager& mappedInput)
-    : UiTabListActivity("Library", renderer, mappedInput, true) {
+LibraryListActivity::LibraryListActivity(GfxRenderer& renderer, MappedInputManager& mappedInput, const Mode mode)
+    : UiTabListActivity("Library", renderer, mappedInput, true), mode(mode) {
   // Three short tab labels: a full-slot pill would stretch across a third of
   // the screen, so cap it at the label plus padding (slots stay put).
   tabPillMaxPad = 16;
@@ -224,10 +225,14 @@ void LibraryListActivity::refreshOverlap() {
 
 void LibraryListActivity::openSelectedBook() {
   std::string path;
+  std::string title;
+  std::string author;
   if (selectedEntry() < pinnedCount()) {
     const RecentBook* book = storeBook(selectedEntry());
     if (!book) return;
     path = book->path;
+    title = book->title;
+    author = book->author;
   } else {
     if (!index.isOpen()) return;
     const uint16_t ordinal = index.ordinalForRow(sortOrder, static_cast<uint16_t>(rowFor(selectedEntry())));
@@ -238,6 +243,13 @@ void LibraryListActivity::openSelectedBook() {
       LOG_ERR("LIB", "cannot resolve path for row %d", selectedEntry());
       return;
     }
+    if (mode == Mode::AddToUpNext) rowTextFor(selectedEntry(), title, author);
+  }
+  if (mode == Mode::AddToUpNext) {
+    app.clearTapFlash();
+    READING_LIST.add(path, title, author);
+    finish();
+    return;
   }
   openBookByPath(path);
 }
@@ -264,10 +276,14 @@ void LibraryListActivity::activateIndex(const int index) {
 // an active search is already a flat list the reader narrowed down on purpose
 // ("find it, hold it, delete it"). Unfiltered Title/Author lists keep
 // collapse-to-groups. The Recent shelf always opens the row options menu.
-bool LibraryListActivity::deleteEligible() const { return !groupsCollapsed && (!query.empty() || !groupable()); }
+bool LibraryListActivity::deleteEligible() const {
+  return mode == Mode::Browse && !groupsCollapsed && (!query.empty() || !groupable());
+}
 
 void LibraryListActivity::onRowLongPress(const int index) {
-  if (isRecentSort(sortOrder)) {
+  if (mode == Mode::AddToUpNext && (!groupable() || !query.empty())) {
+    activateIndex(index);  // nothing to manage while picking a book
+  } else if (isRecentSort(sortOrder)) {
     showRecentBookOptions(index);
   } else if (deleteEligible()) {
     promptDeleteBook(index);
@@ -286,6 +302,7 @@ void LibraryListActivity::showRecentBookOptions(const int entry) {
 
   std::string path;
   std::string title;
+  std::string rowAuthor;
   const bool isStoreRow = entry < pinnedCount();
   if (isStoreRow) {
     const RecentBook* book = storeBook(entry);
@@ -296,20 +313,33 @@ void LibraryListActivity::showRecentBookOptions(const int entry) {
     if (!index.isOpen()) return;
     const uint16_t ordinal = index.ordinalForRow(sortOrder, static_cast<uint16_t>(rowFor(entry)));
     library::ClixRecord record{};
-    std::string author;
     if (ordinal == 0xFFFF || !index.readRecord(ordinal, record) || !index.readPath(record, path) ||
-        !rowTextFor(entry, title, author)) {
+        !rowTextFor(entry, title, rowAuthor)) {
       LOG_ERR("LIB", "cannot resolve Recent row %d", entry);
       return;
     }
   }
 
-  const char* STORE_OPTIONS[] = {tr(STR_OPEN), tr(STR_REMOVE_FROM_RECENTS), tr(STR_DELETE), tr(STR_LIBRARY_REBUILD)};
-  const char* INDEX_OPTIONS[] = {tr(STR_OPEN), tr(STR_DELETE), tr(STR_LIBRARY_REBUILD)};
+  const bool upNext = READING_LIST.contains(path);
+  const bool offerUpNext = upNext || !READING_LIST.isFull();
+  const char* upNextLabel = upNext ? tr(STR_UP_NEXT_REMOVE) : tr(STR_UP_NEXT_ADD_THIS);
+  const char* STORE_OPTIONS[] = {tr(STR_OPEN), tr(STR_REMOVE_FROM_RECENTS), tr(STR_DELETE), tr(STR_LIBRARY_REBUILD),
+                                 upNextLabel};
+  const char* INDEX_OPTIONS[] = {tr(STR_OPEN), tr(STR_DELETE), tr(STR_LIBRARY_REBUILD), upNextLabel};
+  std::string bookAuthor = isStoreRow ? storeBook(entry)->author : rowAuthor;
+  const int optionCount = (isStoreRow ? 4 : 3) + (offerUpNext ? 1 : 0);
   app.clearTapFlash();
-  optionPopup.show(tr(STR_LIBRARY), title.c_str(), isStoreRow ? STORE_OPTIONS : INDEX_OPTIONS, isStoreRow ? 4 : 3, 0,
-                   [this, path, title, isStoreRow](const int choice) {
+  optionPopup.show(tr(STR_LIBRARY), title.c_str(), isStoreRow ? STORE_OPTIONS : INDEX_OPTIONS, optionCount, 0,
+                   [this, path, title, isStoreRow, upNext, author = std::move(bookAuthor)](const int choice) {
                      swallowHeldReleases();
+                     if (choice == (isStoreRow ? 4 : 3)) {
+                       if (upNext) {
+                         READING_LIST.removeByPath(path);
+                       } else {
+                         READING_LIST.add(path, title, author);
+                       }
+                       return;
+                     }
                      switch (choice) {
                        case 0:
                          openBookByPath(path);
@@ -444,6 +474,7 @@ void LibraryListActivity::promptDeleteBookByPath(const std::string& path, const 
         LOG_DBG("LIB", "deleting %s", path.c_str());
         if (!removeBookFile(path)) LOG_ERR("LIB", "cannot delete %s", path.c_str());
         RECENT_BOOKS.removeByPath(path);  // saves on removal
+        READING_LIST.removeByPath(path);
         GUI.drawPopup(renderer, tr(STR_LIBRARY_REBUILDING));
         rebuildIndex();
       }
@@ -742,6 +773,8 @@ void LibraryListActivity::handleBackAction() {
     // Keep the current list and viewport while returning focus to the tabs.
     nav.selected = 0;
     requestUpdate();
+  } else if (mode == Mode::AddToUpNext) {
+    finish();
   } else {
     onGoHome();
   }
@@ -869,14 +902,8 @@ bool LibraryListActivity::handleButtons() {
   if (mappedInput.wasLongPressed(MappedInputManager::Button::Confirm, LONG_PRESS_MS)) {
     if (tabsFocused()) {
       if (!degraded) toggleSortDirection();
-    } else if (isRecentSort(sortOrder)) {
-      showRecentBookOptions(selectedEntry());
-    } else if (deleteEligible()) {
-      if (count > 0) promptDeleteBook(selectedEntry());
-    } else if (!groupsCollapsed && groupable()) {
-      collapseGroups(selectedEntry());
-    } else {
-      activateIndex(selectedEntry());
+    } else if (count > 0) {
+      onRowLongPress(selectedEntry());
     }
     return true;
   }
@@ -1120,6 +1147,7 @@ void LibraryListActivity::drawPositionReadout() const {
 
 const char* LibraryListActivity::headerTitle() const {
   if (!headerSearchTitle.empty()) return headerSearchTitle.c_str();
+  if (mode == Mode::AddToUpNext) return tr(STR_UP_NEXT_ADD);
   return degraded ? tr(STR_LIBRARY_TITLE_UNSORTED) : tr(STR_LIBRARY);
 }
 
@@ -1128,11 +1156,11 @@ void LibraryListActivity::drawHoldHelp() const {
   const char* help = nullptr;
   if (tabsFocused() && !degraded)
     help = tr(STR_LIBRARY_HOLD_SORT);
-  else if (!tabsFocused() && isRecentSort(sortOrder) && listCount() > 0)
+  else if (!tabsFocused() && mode == Mode::Browse && isRecentSort(sortOrder) && listCount() > 0)
     help = tr(STR_LIBRARY_HOLD_OPTIONS);  // recent rows: hold opens the row menu
   else if (!tabsFocused() && deleteEligible() && listCount() > 0)
     help = tr(STR_HOLD_OPEN_TO_DELETE);
-  else if (!tabsFocused() && groupable())
+  else if (!tabsFocused() && groupable() && (mode == Mode::Browse || query.empty()))
     help = tr(STR_LIBRARY_HOLD_GROUPS);
   if (!help) return;
 

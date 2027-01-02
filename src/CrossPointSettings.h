@@ -206,6 +206,9 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   // upstream the next number instead, and keep the PSRAM-only themes last in SettingsList.cpp.
   enum UI_THEME { CLASSIC = 0, LYRA = 1, LYRA_3_COVERS = 2, ROUNDEDRAFF = 3, COVER_GRID = 4, BEDSIDE = 5 };
 
+  // What the four small covers on the Bedside home screen are.
+  enum BEDSIDE_ROW { ROW_RECENT = 0, ROW_UP_NEXT = 1, ROW_SUGGESTED = 2 };
+
   // Image rendering in EPUB reader. IMAGES_DISPLAY_BW lays images out like
   // IMAGES_DISPLAY but draws them as a B/W dither, so image pages skip the
   // extra grayscale refresh.
@@ -401,6 +404,7 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   // Show the title and author read from inside each book rather than its
   // filename. Users can disable this to make index rebuilds skip EPUB parsing.
   uint8_t libraryUseMetadata = 1;
+  uint8_t bedsideRow = ROW_RECENT;
   // Library Recent tab lists only opened books, without the by-arrival list below them (0 = off, 1 = on)
   uint8_t libraryRecentOpenedOnly = 0;
   // Remove a book from the Recent Books list when its End-of-Book screen is reached (0 = off, 1 = on)

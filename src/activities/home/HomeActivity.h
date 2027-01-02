@@ -27,6 +27,8 @@ class HomeActivity final : public Activity {
     return hasOpdsServers ? HomeMenuItem::OPDS_BROWSER : HomeMenuItem::NONE;
   }
   bool hasContinueReading = false;
+  // Bedside shows the reading list: one more item, after the menu, opens it.
+  bool showsUpNext = false;
   int continueReadingProgress = -1;
   bool coverRendered = false;      // Track if cover has been rendered once
   bool coverBufferStored = false;  // Track if cover buffer is stored
@@ -87,7 +89,7 @@ class HomeActivity final : public Activity {
   void loadRecentBooks(int maxBooks);
   // Returns whether a cover-grid book's cover changed (made, or found missing).
   bool loadRecentCovers(int coverHeight);
-  void fillCoverGridFromLibrary();
+  void fillCoverGridFromLibrary(bool suggest);
   void resolveGridCoverPaths();
   void loadGridCover(RecentBook& book, int height, bool& showingLoading, Rect& popupRect);
 

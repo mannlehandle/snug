@@ -28,6 +28,7 @@
 #include "components/UITheme.h"
 #include "fontIds.h"
 #include "util/BookProgress.h"
+#include "util/NextReads.h"
 
 int HomeActivity::getMenuItemCount() const {
   int count = 4;  // File Browser, Library, File transfer, Settings
@@ -37,6 +38,7 @@ int HomeActivity::getMenuItemCount() const {
   if (slotItem() != HomeMenuItem::NONE) {
     count++;
   }
+  if (showsUpNext) count++;
   return count;
 }
 
@@ -63,7 +65,7 @@ void HomeActivity::loadRecentBooks(int maxBooks) {
   }
 }
 
-void HomeActivity::fillCoverGridFromLibrary() {
+void HomeActivity::fillCoverGridFromLibrary(const bool suggest) {
   const size_t maxBooks = coverGridUi->maxBooks();
   if (recentBooks.size() >= maxBooks) return;
   // Keep the index and record together off the task stack; reuse for every row.
@@ -87,6 +89,10 @@ void HomeActivity::fillCoverGridFromLibrary() {
       LOG_ERR("HOME", "Cannot populate cover grid from library");
       return;
     }
+  }
+  if (suggest && !recentBooks.empty()) {
+    appendSuggestions(recentBooks, maxBooks, index, record);
+    return;  // a shorter row rather than books already read
   }
   for (uint16_t row = 0; row < index.bookCount() && recentBooks.size() < maxBooks; ++row) {
     RecentBook book;
@@ -290,10 +296,21 @@ void HomeActivity::onEnter() {
                                                                    : CoverGridHomeUi::Layout::GRID);
     if (!coverGridUi) LOG_ERR("HOME", "OOM: cover grid UI; using standard home");
   }
-  loadRecentBooks(coverGridUi ? coverGridUi->maxBooks() : metrics.homeRecentBooksCount);
+  const uint8_t row = coverGridUi && SETTINGS.uiTheme == CrossPointSettings::BEDSIDE ? SETTINGS.bedsideRow
+                                                                                     : CrossPointSettings::ROW_RECENT;
+  showsUpNext = row == CrossPointSettings::ROW_UP_NEXT;
+  const int recentCount = coverGridUi ? coverGridUi->maxBooks() : metrics.homeRecentBooksCount;
+  loadRecentBooks(row == CrossPointSettings::ROW_RECENT ? recentCount : 1);
   hasContinueReading = !recentBooks.empty();
   if (coverGridUi) {
-    fillCoverGridFromLibrary();
+    if (showsUpNext) {
+      appendUpNext(recentBooks, coverGridUi->maxBooks());
+      coverGridUi->setRow(tr(STR_UP_NEXT), true);
+    } else {
+      const bool suggest = row == CrossPointSettings::ROW_SUGGESTED;
+      if (suggest) coverGridUi->setRow(tr(STR_SUGGESTED), false);
+      fillCoverGridFromLibrary(suggest);
+    }
     resolveGridCoverPaths();
     const HomeMenuItem slot = slotItem();
     coverGridUi->begin(recentBooks,
@@ -388,6 +405,9 @@ void HomeActivity::loop() {
         break;
       case HomeMenuItem::SETTINGS_MENU:
         onSettingsOpen();
+        break;
+      case HomeMenuItem::NONE:
+        if (showsUpNext) activityManager.goToUpNext();
         break;
       default:
         break;

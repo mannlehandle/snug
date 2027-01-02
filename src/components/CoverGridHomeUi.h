@@ -30,6 +30,12 @@ class CoverGridHomeUi final : public UiAppHost {
   // Bedside walks every item with the Up/Down buttons, for boards without Left/Right.
   bool walksAllItems() const { return layout == Layout::BEDSIDE; }
   void begin(const std::vector<RecentBook>& books, SlotTab slotTab, bool hasContinueReading);
+  // Bedside only, before begin(): a caption over the row, and whether it opens a
+  // list (the item after the menu), which also fills the row's first gap with a "+".
+  void setRow(const char* caption, bool opensList) {
+    rowCaption = caption;
+    rowOpensList = opensList;
+  }
   void refreshCoverPaths();
   void setSelection(int selection) {
     cursorUsed = cursorUsed || (selectionSeen && selection != selected);
@@ -62,6 +68,7 @@ class CoverGridHomeUi final : public UiAppHost {
   void drawBedsideCurrent(UiScreen& screen, freeink::ui::Rect area, freeink::ui::Rect slot);
   // Returns the frame, fitted to the art.
   freeink::ui::Rect drawBedsideCover(freeink::ui::Rect slot, size_t index, bool centered);
+  void drawBedsideRow(UiScreen& screen, freeink::ui::Rect rect, int slotWidth);
   void drawBedsideNav(UiScreen& screen, freeink::ui::Rect rect);
   // Which icon the nav item at `index` shows (the slot tab can be hidden).
   const uint8_t* navIcon(int index) const;
@@ -81,6 +88,8 @@ class CoverGridHomeUi final : public UiAppHost {
   int selected = 0;
   int pending = -1;
   int progress = -1;
+  const char* rowCaption = nullptr;
+  bool rowOpensList = false;
   SlotTab slotTab = SlotTab::NONE;
   bool hasContinueReading = false;
   char progressText[12]{};

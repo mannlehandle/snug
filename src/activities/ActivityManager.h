@@ -101,6 +101,7 @@ class ActivityManager {
   void goToSettings(SettingsSection openSection = SettingsSection::End);
   void goToFileBrowser(std::string path = {});
   bool goToLibrary();
+  void goToUpNext();
   void goToBrowser();
   void goToPlugins();
   bool goToReader(std::string path, bool allowFastInitialRefresh = false);

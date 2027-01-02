@@ -120,11 +120,14 @@ void CoverGridHomeUi::drawBedside(UiScreen& screen) {
 
   GUI.drawHeader(renderer, Rect{0, metrics.topPadding, renderer.getScreenWidth(), metrics.batteryBarHeight}, nullptr);
   drawBedsideNav(screen, makeRect(left, navTop, width, navHeight));
+  const auto row = makeRect(left, rowTop, width, rowSlotHeight);
   if (books->empty()) {
-    screen.setContentMarginFromScreen(fui::Insets{static_cast<int16_t>(top), static_cast<int16_t>(left),
-                                                  static_cast<int16_t>(renderer.getScreenHeight() - hairline),
-                                                  static_cast<int16_t>(left)});
+    screen.setContentMarginFromScreen(
+        fui::Insets{static_cast<int16_t>(top), static_cast<int16_t>(left),
+                    static_cast<int16_t>(renderer.getScreenHeight() - (rowOpensList ? rowTop : hairline)),
+                    static_cast<int16_t>(left)});
     drawEmpty(screen);
+    if (rowOpensList) drawBedsideRow(screen, row, rowSlotWidth);
     return;
   }
   renderer.fillRect(left + (width - HAIRLINE_WIDTH) / 2, hairline, HAIRLINE_WIDTH, 1);
@@ -133,11 +136,47 @@ void CoverGridHomeUi::drawBedside(UiScreen& screen) {
   drawBedsideCurrent(screen, makeRect(left, currentTop, width, currentHeight),
                      makeRect(left, currentTop, currentWidth, currentHeight));
 
+  drawBedsideRow(screen, row, rowSlotWidth);
+}
+
+void CoverGridHomeUi::drawBedsideRow(UiScreen& screen, const fui::Rect rect, const int slotWidth) {
+  const auto slotAt = [&](const int index) {
+    return makeRect(rect.x + index * (slotWidth + ROW_GAP), rect.y, slotWidth, rect.height);
+  };
+  const int listItem = static_cast<int>(books->size()) + navCount();
+  const bool listSelected = rowOpensList && selected == listItem && showsCursor();
+  if (rowCaption) {
+    const int height = renderer.getLineHeight(SMALL_FONT_ID);
+    const int top = rect.y - 6 - height;
+    const int textWidth = renderer.getTextWidth(SMALL_FONT_ID, rowCaption);
+    renderer.drawText(SMALL_FONT_ID, rect.x, top, rowCaption);
+    if (rowOpensList) {
+      // A small chevron: this line opens the list.
+      const int x = rect.x + textWidth + 8;
+      const int middle = top + height / 2;
+      for (int i = 0; i < 5; ++i) {
+        renderer.fillRect(x + i, middle - 4 + i, 2, 1);
+        renderer.fillRect(x + i, middle + 4 - i, 2, 1);
+      }
+      screen.frame().hit(makeRect(rect.x - 10, top - 12, textWidth + 60, height + 14), SELECT, listItem,
+                         fui::InputTouch);
+      if (listSelected) renderer.drawRoundedRect(rect.x - 8, top - 3, textWidth + 30, height + 5, 2, 8, true);
+    }
+  }
   const int count = std::min<int>(books->size(), maxBooks());
   for (int i = 1; i < count; ++i) {
-    const auto slot = makeRect(left + (i - 1) * (rowSlotWidth + ROW_GAP), rowTop, rowSlotWidth, rowSlotHeight);
+    const auto slot = slotAt(i - 1);
     screen.frame().hit(grow(slot, ROW_GAP / 2), SELECT, i, fui::InputTouch);
     drawBedsideCover(slot, i, true);
+  }
+  if (rowOpensList && count < maxBooks()) {
+    const auto slot = slotAt(std::max(0, count - 1));
+    screen.frame().hit(grow(slot, ROW_GAP / 2), SELECT, listItem, fui::InputTouch);
+    renderer.drawRoundedRect(slot.x, slot.y, slot.width, slot.height, 1, HomeCoverCache::CORNER_RADIUS, true);
+    const int x = slot.x + slot.width / 2;
+    const int y = slot.y + slot.height / 2;
+    renderer.fillRect(x - 10, y - 1, 20, 2);
+    renderer.fillRect(x - 1, y - 10, 2, 20);
   }
 }
 
@@ -196,22 +235,36 @@ void CoverGridHomeUi::drawBedsideCurrent(UiScreen& screen, const fui::Rect area,
   }
 
   const std::string title = shortTitle(book.title);
-  const bool large = canShow(renderer, UI_15_FONT_ID, title.c_str()) &&
-                     wordsFit(renderer, UI_15_FONT_ID, EpdFontFamily::REGULAR, title, width);
-  const int titleFont = large ? UI_15_FONT_ID : UI_12_FONT_ID;
-  const auto titleStyle = large ? EpdFontFamily::REGULAR : EpdFontFamily::BOLD;
-  const int titleHeight = renderer.getLineHeight(titleFont);
   const int authorHeight = book.author.empty() ? 0 : renderer.getLineHeight(UI_10_FONT_ID);
   constexpr int AUTHOR_LINES = 2;
-  const int titleLines =
-      std::clamp((textBottom - area.y - 6 - AUTHOR_LINES * authorHeight) / std::max(1, titleHeight), 1, TITLE_LINES);
+  // The title faces carry generous line spacing for accents; set them tighter.
+  const auto lineHeight = [&](const int font) {
+    return renderer.getLineHeight(font) * (font == UI_12_FONT_ID ? 100 : 76) / 100;
+  };
+  const auto linesFor = [&](const int font) {
+    return std::clamp((textBottom - area.y - 12 - AUTHOR_LINES * authorHeight) / std::max(1, lineHeight(font)), 1,
+                      TITLE_LINES);
+  };
+  // The largest title face that shows the whole title without splitting a word.
+  int titleFont = UI_12_FONT_ID;
+  auto titleStyle = EpdFontFamily::BOLD;
+  for (const int font : {TITLE_FONT_ID, TITLE_SMALL_FONT_ID}) {
+    if (canShow(renderer, font, title.c_str()) && wordsFit(renderer, font, EpdFontFamily::REGULAR, title, width) &&
+        static_cast<int>(renderer.wrappedText(font, title.c_str(), width, TITLE_LINES + 1).size()) <= linesFor(font)) {
+      titleFont = font;
+      titleStyle = EpdFontFamily::REGULAR;
+      break;
+    }
+  }
+  const int titleHeight = lineHeight(titleFont);
+  const int titleLines = linesFor(titleFont);
   int y = area.y - 4;
   for (const auto& line : renderer.wrappedText(titleFont, title.c_str(), width, titleLines, titleStyle)) {
     renderer.drawText(titleFont, x, y, line.c_str(), true, titleStyle);
     y += titleHeight;
   }
   if (authorHeight == 0) return;
-  y += 6;
+  y += 12;
   for (const auto& line : renderer.wrappedText(UI_10_FONT_ID, book.author.c_str(), width, AUTHOR_LINES)) {
     renderer.drawText(UI_10_FONT_ID, x, y, line.c_str());
     y += authorHeight;

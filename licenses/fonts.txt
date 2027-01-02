@@ -485,6 +485,34 @@ http://scripts.sil.org/OFL
 Full terms: see the shared OFL 1.1 section at the end of this file.
 
 ========================================================================
+Figtree
+Source: lib/EpdFont/builtinFonts/source/Figtree
+========================================================================
+
+Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree)
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is also available with a FAQ at:
+https://openfontlicense.org
+
+
+Full terms: see the shared OFL 1.1 section at the end of this file.
+
+========================================================================
+Annapurna SIL
+Source: lib/EpdFont/builtinFonts/source/AnnapurnaSIL
+========================================================================
+
+Copyright (c) 2007-2023, SIL International (https://www.sil.org/)
+with Reserved Font Names "Annapurna" and "SIL".
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is also available with a FAQ at:
+https://openfontlicense.org
+
+
+Full terms: see the shared OFL 1.1 section at the end of this file.
+
+========================================================================
 Ubuntu Sans and Ubuntu-Vietnamese
 Source: lib/EpdFont/builtinFonts/source/Ubuntu
 ========================================================================

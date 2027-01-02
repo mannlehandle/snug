@@ -52,6 +52,7 @@
 #include "MappedInputManager.h"
 #include "OpdsServerStore.h"
 #include "OpdsTokenStore.h"
+#include "ReadingListStore.h"
 #include "RecentBooksStore.h"
 #include "SdCardFontSystem.h"
 #include "WifiCredentialStore.h"
@@ -148,26 +149,29 @@ EpdFont ui12RegularFont(&ubuntu_18_regular_2bit);
 EpdFont ui12BoldFont(&ubuntu_18_bold_2bit);
 EpdFontFamily ui12FontFamily(18, &ui12RegularFont, &ui12BoldFont);
 #else
-EpdFont smallFont(&ubuntu_8_regular);
+EpdFont smallFont(&figtree_8_regular);
 EpdFontFamily smallFontFamily(8, &smallFont);
 
-EpdFont ui10RegularFont(&ubuntu_10_regular);
-EpdFont ui10BoldFont(&ubuntu_10_bold);
+EpdFont ui10RegularFont(&figtree_10_regular);
+EpdFont ui10BoldFont(&figtree_10_bold);
 EpdFontFamily ui10FontFamily(10, &ui10RegularFont, &ui10BoldFont);
 
-EpdFont ui12RegularFont(&ubuntu_12_regular);
-EpdFont ui12BoldFont(&ubuntu_12_bold);
+EpdFont ui12RegularFont(&figtree_12_regular);
+EpdFont ui12BoldFont(&figtree_12_bold);
 EpdFontFamily ui12FontFamily(12, &ui12RegularFont, &ui12BoldFont);
 
 #ifdef BOARD_HAS_PSRAM
 // Used only by the Bedside home screen, which needs PSRAM for its covers.
 #define CROSSPOINT_BEDSIDE_FONTS 1
-#include <builtinFonts/ubuntu_15_bold.h>
-#include <builtinFonts/ubuntu_20_bold_digits.h>
+#include <builtinFonts/figtree_20_bold_digits.h>
+#include <builtinFonts/title_13.h>
+#include <builtinFonts/title_17.h>
 
-EpdFont ui15BoldFont(&ubuntu_15_bold);
-EpdFontFamily ui15FontFamily(15, &ui15BoldFont);
-EpdFont ui20DigitsFont(&ubuntu_20_bold_digits);
+EpdFont titleFont(&title_17);
+EpdFontFamily titleFontFamily(17, &titleFont);
+EpdFont titleSmallFont(&title_13);
+EpdFontFamily titleSmallFontFamily(13, &titleSmallFont);
+EpdFont ui20DigitsFont(&figtree_20_bold_digits);
 EpdFontFamily ui20DigitsFontFamily(20, &ui20DigitsFont);
 #endif
 #endif
@@ -801,7 +805,8 @@ void setupDisplayAndFonts(bool seamless = false) {
   renderer.insertFont(UI_12_FONT_ID, ui12FontFamily);
   renderer.insertFont(SMALL_FONT_ID, smallFontFamily);
 #if CROSSPOINT_BEDSIDE_FONTS
-  renderer.insertFont(UI_15_FONT_ID, ui15FontFamily);
+  renderer.insertFont(TITLE_FONT_ID, titleFontFamily);
+  renderer.insertFont(TITLE_SMALL_FONT_ID, titleSmallFontFamily);
   renderer.insertFont(UI_20_DIGITS_FONT_ID, ui20DigitsFontFamily);
 #endif
 
@@ -938,6 +943,7 @@ void setup() {
   // UTC-offset setting on first boot after the update).
   timezones::applyToClock();
   RECENT_BOOKS.loadFromFile();
+  READING_LIST.loadFromFile();
   I18N.setLanguage(static_cast<Language>(SETTINGS.language));
   KOREADER_STORE.loadFromFile();
   OPDS_STORE.loadFromFile();

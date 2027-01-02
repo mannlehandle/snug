@@ -26,6 +26,7 @@
 #include "home/FileBrowserActivity.h"
 #include "home/HomeActivity.h"
 #include "library/LibraryListActivity.h"
+#include "library/UpNextActivity.h"
 #include "network/CrossPointWebServerActivity.h"
 #include "network/UsbDriveActivity.h"
 #include "plugins/PluginCatalogActivity.h"
@@ -382,6 +383,15 @@ bool ActivityManager::goToLibrary() {
   }
   replaceActivity(std::move(activity));
   return true;
+}
+
+void ActivityManager::goToUpNext() {
+  auto activity = makeUniqueNoThrow<UpNextActivity>(renderer, mappedInput);
+  if (!activity) {
+    LOG_ERR("ACT", "OOM: reading list");
+    return;
+  }
+  replaceActivity(std::move(activity));
 }
 
 void ActivityManager::goToBrowser() {

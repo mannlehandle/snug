@@ -161,6 +161,9 @@ constexpr SettingDef SETTINGS_TABLE[] = {
                   StrId::STR_NEVER>,
            "refreshFrequency", StrId::STR_CAT_DISPLAY),
     choice(StrId::STR_UI_THEME, &S::uiTheme, UI_THEME_IDS, "uiTheme", StrId::STR_CAT_DISPLAY),
+    choice(StrId::STR_BEDSIDE_ROW, &S::bedsideRow,
+           LABELS<StrId::STR_BEDSIDE_ROW_RECENT, StrId::STR_UP_NEXT, StrId::STR_SUGGESTED>, "bedsideRow",
+           StrId::STR_CAT_DISPLAY),
     toggle(StrId::STR_SUNLIGHT_FADING_FIX, &S::fadingFix, "fadingFix", StrId::STR_CAT_DISPLAY, BUTTONS_ONLY),
 #if FREEINK_CAP_FRONTLIGHT
     toggle(StrId::STR_RESTORE_LIGHT_ON_WAKE, &S::frontlightRestoreOnWake, "frontlightRestoreOnWake",
@@ -437,6 +440,7 @@ constexpr bool rowsAreValid() {
 static_assert(rowsAreValid(), "a setting has no field, or its key is already in use");
 
 bool isOnBoard(const SettingDef& d) {
+  if (d.source == Source::Field && d.access.field == &S::bedsideRow && !UITheme::supportsCoverGrid()) return false;
   if ((d.flags & TOUCH_ONLY) && !BoardConfig::hasTouch()) return false;
   if ((d.flags & BUTTONS_ONLY) && BoardConfig::hasTouch()) return false;
   if ((d.flags & HOME_KEY_ONLY) && !BoardConfig::hasHomeKey()) return false;

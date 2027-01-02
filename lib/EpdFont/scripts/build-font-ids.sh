@@ -46,33 +46,39 @@ ruby -rdigest -e 'puts [
 
 echo "#define UI_10_FONT_ID ($(
 ruby -rdigest -e 'puts [
-  "./ubuntu_10_regular.h",
-  "./ubuntu_10_bold.h",
+  "./figtree_10_regular.h",
+  "./figtree_10_bold.h",
 ].map{|f| Digest::SHA256.hexdigest(File.read(f)).to_i(16) }.sum % (2 ** 32) - (2 ** 31)'
 ))"
 
 echo "#define UI_12_FONT_ID ($(
 ruby -rdigest -e 'puts [
-  "./ubuntu_12_regular.h",
-  "./ubuntu_12_bold.h",
+  "./figtree_12_regular.h",
+  "./figtree_12_bold.h",
 ].map{|f| Digest::SHA256.hexdigest(File.read(f)).to_i(16) }.sum % (2 ** 32) - (2 ** 31)'
 ))"
 
 echo "#define SMALL_FONT_ID ($(
 ruby -rdigest -e 'puts [
-  "./ubuntu_8_regular.h",
+  "./figtree_8_regular.h",
 ].map{|f| Digest::SHA256.hexdigest(File.read(f)).to_i(16) }.sum % (2 ** 32) - (2 ** 31)'
 ))"
 
-echo "#define UI_15_FONT_ID ($(
+echo "#define TITLE_FONT_ID ($(
 ruby -rdigest -e 'puts [
-  "./ubuntu_15_bold.h",
+  "./title_17.h",
+].map{|f| Digest::SHA256.hexdigest(File.read(f)).to_i(16) }.sum % (2 ** 32) - (2 ** 31)'
+))"
+
+echo "#define TITLE_SMALL_FONT_ID ($(
+ruby -rdigest -e 'puts [
+  "./title_13.h",
 ].map{|f| Digest::SHA256.hexdigest(File.read(f)).to_i(16) }.sum % (2 ** 32) - (2 ** 31)'
 ))"
 
 echo "#define UI_20_DIGITS_FONT_ID ($(
 ruby -rdigest -e 'puts [
-  "./ubuntu_20_bold_digits.h",
+  "./figtree_20_bold_digits.h",
 ].map{|f| Digest::SHA256.hexdigest(File.read(f)).to_i(16) }.sum % (2 ** 32) - (2 ** 31)'
 ))"
 
@@ -84,7 +90,8 @@ FONT_ID_NAMES=(
   UI_10_FONT_ID
   UI_12_FONT_ID
   SMALL_FONT_ID
-  UI_15_FONT_ID
+  TITLE_FONT_ID
+  TITLE_SMALL_FONT_ID
   UI_20_DIGITS_FONT_ID
 )
 

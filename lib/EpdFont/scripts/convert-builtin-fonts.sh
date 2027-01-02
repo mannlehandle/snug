@@ -52,13 +52,15 @@ ARABIC_INTERVALS=(
 
 for size in ${UI_FONT_SIZES[@]}; do
   for style in ${UI_FONT_STYLES[@]}; do
-    font_name="ubuntu_${size}_$(echo $style | tr '[:upper:]' '[:lower:]')"
+    font_name="figtree_${size}_$(echo $style | tr '[:upper:]' '[:lower:]')"
     # UI text is heavy (SemiBold = 650, ExtraBold = 800, cut from the variable
     # fonts) so its strokes stay solid at the 1-bit cutoff in fontconvert.py.
     # The Noto fallbacks use the same weights so Hebrew, Arabic and other
     # scripts match the Latin text.
     ui_style=$([ "$style" = "Bold" ] && echo ExtraBold || echo SemiBold)
-    font_path="../builtinFonts/source/Ubuntu/UbuntuSans-${ui_style}.ttf"
+    font_path="../builtinFonts/source/Figtree/Figtree-${ui_style}.ttf"
+    # Figtree is Latin only; Ubuntu Sans supplies Greek, Cyrillic and the rest.
+    ubuntu_path="../builtinFonts/source/Ubuntu/UbuntuSans-${ui_style}.ttf"
     latin_fallback_path="../builtinFonts/source/NotoSans/NotoSans-${ui_style}.ttf"
     hebrew_path="../builtinFonts/source/NotoSansHebrew/NotoSansHebrew-${ui_style}.ttf"
     arabic_path="../builtinFonts/source/NotoSansArabic/NotoSansArabic-${ui_style}.ttf"
@@ -68,38 +70,37 @@ for size in ${UI_FONT_SIZES[@]}; do
     # (fontstack is ordered by descending priority).
     viet_path="../builtinFonts/source/Ubuntu/Ubuntu-Vietnamese-${style}.ttf"
     output_path="../builtinFonts/${font_name}.h"
-    python fontconvert.py $font_name $size $font_path $latin_fallback_path $hebrew_path $arabic_path $viet_path \
+    python fontconvert.py $font_name $size $font_path $ubuntu_path $latin_fallback_path $hebrew_path $arabic_path $viet_path \
       --additional-intervals 0x05D0,0x05EA "${ARABIC_INTERVALS[@]}" --force-autohint > $output_path
     echo "Generated $output_path"
   done
 done
 
-# The Bedside home screen's book title, and its reading percentage (digits and
-# percent sign only; "|" is the glyph fontconvert.py measures the line with).
-python fontconvert.py ubuntu_15_bold 15 \
-  ../builtinFonts/source/Ubuntu/UbuntuSans-ExtraBold.ttf \
-  ../builtinFonts/source/NotoSans/NotoSans-ExtraBold.ttf \
-  ../builtinFonts/source/NotoSansHebrew/NotoSansHebrew-ExtraBold.ttf \
-  ../builtinFonts/source/NotoSansArabic/NotoSansArabic-ExtraBold.ttf \
-  ../builtinFonts/source/Ubuntu/Ubuntu-Vietnamese-Bold.ttf \
-  --additional-intervals 0x05D0,0x05EA "${ARABIC_INTERVALS[@]}" --force-autohint > ../builtinFonts/ubuntu_15_bold.h
+# The Bedside home screen's book title, in two sizes: Annapurna SIL. Its licence
+# reserves that name, so the converted faces do not carry it.
+for size in 13 17; do
+  python fontconvert.py title_${size} $size ../builtinFonts/source/AnnapurnaSIL/AnnapurnaSIL-Regular.ttf \
+    > ../builtinFonts/title_${size}.h
+  echo "Generated ../builtinFonts/title_${size}.h"
+done
+
+# Its reading percentage: digits and percent sign only ("|" is the glyph
+# fontconvert.py measures the line with).
 digits_font=$(mktemp --suffix=.ttf)
-pyftsubset ../builtinFonts/source/Ubuntu/UbuntuSans-ExtraBold.ttf --text="0123456789% |" --output-file="$digits_font"
-python fontconvert.py ubuntu_20_bold_digits 20 "$digits_font" --force-autohint > ../builtinFonts/ubuntu_20_bold_digits.h
+pyftsubset ../builtinFonts/source/Figtree/Figtree-ExtraBold.ttf --text="0123456789% |" --output-file="$digits_font"
+python fontconvert.py figtree_20_bold_digits 20 "$digits_font" --force-autohint > ../builtinFonts/figtree_20_bold_digits.h
 rm "$digits_font"
 
-# The small UI face is Ubuntu Sans SemiBold too, so UI text stays in one family.
-# At this size the stem of "1" sits across a pixel boundary and comes out 3 px
-# wide next to the 2 px strokes of the other digits; a quarter-pixel nudge
-# lands it on two pixels.
-python fontconvert.py ubuntu_8_regular 8 \
+# The small UI face is Figtree SemiBold too, so UI text stays in one family.
+python fontconvert.py figtree_8_regular 8 \
+  ../builtinFonts/source/Figtree/Figtree-SemiBold.ttf \
   ../builtinFonts/source/Ubuntu/UbuntuSans-SemiBold.ttf \
   ../builtinFonts/source/NotoSans/NotoSans-SemiBold.ttf \
   ../builtinFonts/source/NotoSansHebrew/NotoSansHebrew-SemiBold.ttf \
   ../builtinFonts/source/NotoSansArabic/NotoSansArabic-SemiBold.ttf \
   ../builtinFonts/source/Ubuntu/Ubuntu-Vietnamese-Regular.ttf \
   --additional-intervals 0x05D0,0x05EA "${ARABIC_INTERVALS[@]}" \
-  --glyph-x-nudge 0x31,16 --force-autohint > ../builtinFonts/ubuntu_8_regular.h
+  --force-autohint > ../builtinFonts/figtree_8_regular.h
 
 # Native 2-bit faces for the Plus at 1.5x. UI glyphs are drawn without prewarming.
 for spec in "12 Regular" "15 Regular" "15 Bold" "18 Regular" "18 Bold"; do

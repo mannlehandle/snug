@@ -31,7 +31,9 @@
 // indexed book so an allocation failure remains recoverable on the C3.
 class LibraryListActivity final : public UiTabListActivity {
  public:
-  LibraryListActivity(GfxRenderer& renderer, MappedInputManager& mappedInput);
+  // AddToUpNext picks one book for the reading list, then returns to the caller.
+  enum class Mode : uint8_t { Browse, AddToUpNext };
+  LibraryListActivity(GfxRenderer& renderer, MappedInputManager& mappedInput, Mode mode = Mode::Browse);
 
   void onEnter() override;
   void onExit() override;
@@ -43,7 +45,9 @@ class LibraryListActivity final : public UiTabListActivity {
   void activateIndex(int index) override;
   void onRowLongPress(int index) override;
 #if FREEINK_CAP_TOUCH
-  bool canSwipeDelete(int index) const override { return !groupsCollapsed && index >= 0 && index < listCount(); }
+  bool canSwipeDelete(int index) const override {
+    return mode == Mode::Browse && !groupsCollapsed && index >= 0 && index < listCount();
+  }
   void swipeDelete(int index) override;
 #endif
   int tabCount() const override;
@@ -155,6 +159,7 @@ class LibraryListActivity final : public UiTabListActivity {
   // Direction-space translation of the matched rows. Call on sort toggles.
   void refreshOverlap();
 
+  const Mode mode;
   library::LibraryIndexFile index;
   int activeTabIndex = 0;
   library::SortOrder sortOrder = library::SortOrder::RecentDesc;
