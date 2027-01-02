@@ -1,44 +1,103 @@
 [
   {
+    "id": "snug.4",
+    "name": "Snug 4",
+    "note": "The first Snug for the X4 Classic, Picco and X3",
+    "builds": {
+      "eego_a4": {
+        "file": "firmware/snug.4-eego_a4.bin",
+        "sha256": "2fe4aca1a0ae6e79b5d7233dedd12492f467e2323548de274358187e08706070"
+      },
+      "x4c": {
+        "file": "firmware/snug.4-x4c.bin",
+        "sha256": "57390c4fc3ed41bf9a5ceeba104789f694173b0fe89ce2654c0f6cfddd9bae93"
+      },
+      "picco": {
+        "file": "firmware/snug.4-picco.bin",
+        "sha256": "e49a78ae21db6154683219f4aac806ad7c4f9047dfbc736721c2f5f5bbe43823"
+      },
+      "x4": {
+        "file": "firmware/snug.4-x3.bin",
+        "sha256": "188825a1c8f80c682f53c427fa4de5db27015fe3ed20454842db5449c6957775"
+      }
+    }
+  },
+  {
     "id": "snug.3",
-    "name": "Snug 3 (newest)",
+    "name": "Snug 3",
     "note": "Snug 2 with a lighter author name on the home screen.",
-    "file": "firmware/snug.3-eego_a4.bin",
-    "sha256": "192753ef92e374346e05cf92ed75d5e1599a35906578ace9a64a590dc4e89236"
+    "builds": {
+      "eego_a4": {
+        "file": "firmware/snug.3-eego_a4.bin",
+        "sha256": "192753ef92e374346e05cf92ed75d5e1599a35906578ace9a64a590dc4e89236"
+      }
+    }
   },
   {
     "id": "snug.2",
     "name": "Snug 2",
     "note": "Up next reading list, suggested books, and new fonts for menus and titles.",
-    "file": "firmware/snug.2-eego_a4.bin",
-    "sha256": "08e407a53bd97d1d08c9d389a53deac66f43f618d32c3fc9f7402e31194f1326"
+    "builds": {
+      "eego_a4": {
+        "file": "firmware/snug.2-eego_a4.bin",
+        "sha256": "08e407a53bd97d1d08c9d389a53deac66f43f618d32c3fc9f7402e31194f1326"
+      }
+    }
   },
   {
     "id": "snug.1",
     "name": "Snug 1",
     "note": "The Bedside home screen, the touchscreen button and the paragraph gap fix",
-    "file": "firmware/snug.1-eego_a4.bin",
-    "sha256": "5cab55460b6543cc9c49f730fd71cf5aab7da46a1e9e9197ec5ef75b0cb81c6d"
+    "builds": {
+      "eego_a4": {
+        "file": "firmware/snug.1-eego_a4.bin",
+        "sha256": "5cab55460b6543cc9c49f730fd71cf5aab7da46a1e9e9197ec5ef75b0cb81c6d"
+      }
+    }
   },
   {
     "id": "crosspatch.3",
     "name": "Crosspatch 3",
     "note": "Touchscreen button and the paragraph gap fix",
-    "file": "firmware/crosspatch.3-eego_a4.bin",
-    "sha256": "ce049a0ba9fb53062a4a49507af6d52a021d152b061d280dc94e903747d64d7a"
+    "builds": {
+      "eego_a4": {
+        "file": "firmware/crosspatch.3-eego_a4.bin",
+        "sha256": "ce049a0ba9fb53062a4a49507af6d52a021d152b061d280dc94e903747d64d7a"
+      }
+    }
   },
   {
     "id": "crosspatch.2",
     "name": "Crosspatch 2",
     "note": "Paragraph gap fix only",
-    "file": "firmware/crosspatch.2-eego_a4.bin",
-    "sha256": "ada55d056a2d75a405670f3efb8718760b0274f4bf05c2f812a512048acc3f9c"
+    "builds": {
+      "eego_a4": {
+        "file": "firmware/crosspatch.2-eego_a4.bin",
+        "sha256": "ada55d056a2d75a405670f3efb8718760b0274f4bf05c2f812a512048acc3f9c"
+      }
+    }
   },
   {
     "id": "official",
     "name": "Official CrossPoint 2.1.0",
     "note": "The way back, straight from the CrossPoint project",
-    "file": "firmware/crosspoint-2.1.0-eego_a4.bin",
-    "sha256": "f6d3d322ca723e76f1ef00107167efedbcdd667732e906cc84e62e4ee669357f"
+    "builds": {
+      "eego_a4": {
+        "file": "firmware/crosspoint-2.1.0-eego_a4.bin",
+        "sha256": "f6d3d322ca723e76f1ef00107167efedbcdd667732e906cc84e62e4ee669357f"
+      },
+      "x4c": {
+        "file": "firmware/crosspoint-2.1.0-x4c.bin",
+        "sha256": "ec3eeadc15388c5eaf456c2ec2ebdeea0f16116c0286db70e77b9aee8ceec461"
+      },
+      "picco": {
+        "file": "firmware/crosspoint-2.1.0-picco.bin",
+        "sha256": "197207c5549b967ff90e2ae3466b49b5e0e1ad62214ecc6dd335906c134f3f1d"
+      },
+      "x4": {
+        "file": "firmware/crosspoint-2.1.0-x3-x4.bin",
+        "sha256": "84a98c7ec30b6577f15c9fa8dd83304b46952bff47e941ff794d428dc3021cb0"
+      }
+    }
   }
 ]

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Snug flasher</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Install Snug firmware on an EEGO A4 over USB, or go back to official CrossPoint.">
+<meta name="description" content="Install Snug firmware on an EEGO A4, Xteink X4 Classic, Xteink X3 or BOOX Picco over USB, or go back to official CrossPoint.">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f4c534,#1d1a12);--ink:light-dark(#1b1a17,#f5efdf);--panel:light-dark(#fffdf6,#2a261b);--line:light-dark(#1b1a17,#6d6449);--soft:light-dark(#4d4836,#b9b095);--go:light-dark(#1b1a17,#f4c534);--goink:light-dark(#fffdf6,#1b1a17);--bad:light-dark(#a3200d,#ff9c86)}
 *{box-sizing:border-box;min-width:0}
@@ -39,8 +39,8 @@ a{color:inherit}[hidden]{display:none!important}
 <main>
 <header>
 <h1>Snug flasher</h1>
-<p>Plug in your EEGO A4, pick a version, press the button. Your books and settings stay put.</p>
-<svg viewBox="0 0 290 400" role="img" aria-label="An EEGO A4 reader with a sleepy, smiling face in a nightcap on its screen">
+<p>Plug in your reader, say which one it is, pick a version and press the button. Your books and settings stay put.</p>
+<svg viewBox="0 0 290 400" role="img" aria-label="An e-reader with a sleepy, smiling face in a nightcap on its screen">
 <rect x="20" y="16" width="250" height="356" rx="26" fill="#14130f" opacity=".25"/>
 <rect x="12" y="8" width="250" height="356" rx="26" fill="#2c2a25"/><rect x="262" y="92" width="6" height="42" rx="3" fill="#2c2a25"/><rect x="262" y="146" width="6" height="42" rx="3" fill="#2c2a25"/>
 <rect x="28" y="26" width="218" height="304" rx="8" fill="#e9e6dc"/>
@@ -56,76 +56,103 @@ a{color:inherit}[hidden]{display:none!important}
 </header>
 <section>
 <form id="form">
-<fieldset id="choices"><legend>Choose a version</legend><p class="soft" id="loading">Loading versions…</p></fieldset>
-<label class="ok" for="sure"><input type="checkbox" id="sure"><span>This is an EEGO A4 or A4 Lite that already runs CrossPoint, CrossInk or similar.</span></label>
+<fieldset id="readers"><legend>Which reader?</legend><p class="soft" id="loading">Loading…</p></fieldset>
+<fieldset id="choices" hidden><legend>Choose a version</legend></fieldset>
+<label class="ok" for="sure" id="surerow" hidden><input type="checkbox" id="sure"><span id="suretext"></span></label>
+<label class="ok" for="certain" id="certainrow" hidden><input type="checkbox" id="certain"><span id="certaintext"></span></label>
+<p class="soft" id="oneslot" hidden>The Picco only has room for one firmware, so this replaces the one it’s running. Keep the cable in until it says Done.</p>
 <button id="go" disabled>Connect and install</button>
 </form>
 <div id="work" hidden>
 <ol id="steps"><li>Connect and check the reader</li><li>Write the firmware</li><li>Switch to the new version</li><li>Restart</li></ol>
-<progress id="bar" max="1" value="0" aria-label="Firmware written"></progress>
+<progress id="bar" max="1" value="0" aria-label="Progress"></progress>
 </div>
 <p id="msg" role="status" aria-live="polite"></p>
 </section>
 <div class="help">
 <div><h2>Before you start</h2><p>Use Chrome or Edge on a computer, with a USB cable that carries data. Wake the reader and leave it on the home screen, not in USB Drive mode.</p></div>
 <div><h2>If it won’t connect</h2><p>In the pop-up, pick “USB JTAG/serial debug unit”. Close other tabs or apps using the reader, unplug it, plug it back in and try again.</p></div>
-<div><h2>If it won’t start</h2><p>Hold Up while you press Power to open the firmware picker on the reader, with a firmware file on the card. Or flash the official version from this page.</p></div>
-<div><h2>Prefer the card?</h2><p><a id="dl" href="#">Download the chosen version</a>, copy it to the card, then use Settings, SD Card Firmware Update on the reader.</p></div>
+<div><h2>If it won’t start</h2><p>Plug it in and flash it again from this page, or pick the official version. On the A4, you can also hold Up while you press Power to open the firmware picker, with a firmware file on the card.</p></div>
+<div id="card" hidden><h2>Prefer the card?</h2><p><a id="dl" href="#">Download the chosen version</a>, copy it to the card, then use Settings, SD Card Firmware Update on the reader.</p></div>
 </div>
 <p class="soft" style="grid-column:1/-1;margin:0">Snug is an unofficial build of <a href="https://github.com/crosspoint-reader/crosspoint-reader">CrossPoint</a>. <a href="https://github.com/mannlehandle/snug">Source code</a>.</p>
 </main>
 <script type="module">
-import { checkImage, flash } from './flasher.js';
+import { BOARDS, checkImage, flash, hasSpare } from './flasher.js';
 const $ = (id) => document.getElementById(id);
 const say = (text, bad) => { $('msg').textContent = text; $('msg').className = bad ? 'bad' : ''; };
 let versions = [];
 let busy = false;
 const serial = 'serial' in navigator;
-const chosen = () => document.querySelector('input[name=fw]:checked')?.value;
+const chosen = (name) => document.querySelector(`input[name=${name}]:checked`)?.value;
+const buildFor = (id) => versions.find((v) => v.id === id)?.builds[chosen('reader')];
 function refresh() {
-  const id = chosen();
+  const id = chosen('fw');
   const own = id === 'own';
-  if ($('file')) $('file').hidden = !own;
-  const v = versions.find((x) => x.id === id);
-  $('dl').href = v ? v.file : versions[0]?.file || '#';
+  $('file').hidden = !own;
+  $('dl').href = buildFor(id)?.file || '#';
   $('go').disabled = busy || !serial || !id || !$('sure').checked || (own && !$('file').files.length);
+  for (const box of document.querySelectorAll('#form input')) box.disabled = busy;
 }
-function option(id, name, note, checked) {
+function option(box, name, id, title, note, checked) {
   const label = document.createElement('label');
   label.className = 'pick';
-  const input = Object.assign(document.createElement('input'), { type: 'radio', name: 'fw', value: id, id: 'fw-' + id, checked });
+  const input = Object.assign(document.createElement('input'), { type: 'radio', name, value: id, id: `${name}-${id}`, checked });
   const text = document.createElement('span');
   const small = document.createElement('small');
-  text.textContent = name;
+  text.textContent = title;
   small.textContent = note;
   text.append(small);
   label.append(input, text);
-  $('choices').append(label);
+  box.append(label);
   return text;
+}
+const fileInput = Object.assign(document.createElement('input'), { type: 'file', id: 'file', accept: '.bin', hidden: true, ariaLabel: 'Firmware file' });
+// Choosing a reader lists its versions and clears every confirmation.
+function showReader() {
+  const board = chosen('reader');
+  if (!board) return;
+  const { name } = BOARDS[board];
+  for (const old of $('choices').querySelectorAll('.pick')) old.remove();
+  const own = versions.filter((v) => v.builds[board]);
+  own.forEach((v, i) => option($('choices'), 'fw', v.id, i ? v.name : `${v.name} (newest)`, v.note, i === 0));
+  fileInput.value = '';
+  option($('choices'), 'fw', 'own', 'My own file', `A firmware .bin for the ${name}, from your computer`, false).append(fileInput);
+  $('sure').checked = $('certain').checked = false;
+  $('certainrow').hidden = true;
+  $('suretext').textContent = `This is the ${name}, and it already runs CrossPoint, CrossInk or similar.`;
+  $('certaintext').textContent = `I’m certain this is the ${name}. The wrong firmware could stop it starting.`;
+  $('oneslot').hidden = hasSpare(board);
+  $('card').hidden = board === 'picco';  // its firmware has no card update
+  $('choices').hidden = $('surerow').hidden = false;
+  refresh();
 }
 try {
   const response = await fetch('versions.json', { cache: 'no-cache' });
   if (!response.ok) throw new Error();
   versions = await response.json();
-  versions.forEach((v, i) => option(v.id, v.name, v.note, i === 0));
   $('loading').remove();
 } catch {
   $('loading').textContent = 'Couldn’t load the version list. Reload the page, or use your own file.';
 }
-option('own', 'My own file', 'An EEGO A4 firmware .bin from your computer', false)
-  .append(Object.assign(document.createElement('input'), { type: 'file', id: 'file', accept: '.bin', hidden: true, ariaLabel: 'Firmware file' }));
+for (const [id, board] of Object.entries(BOARDS)) {
+  if (!versions.length || versions.some((v) => v.builds[id])) option($('readers'), 'reader', id, board.name, board.note, false);
+}
+$('readers').addEventListener('change', showReader);
 if (!serial) say('This browser can’t talk to USB devices. Open this page in Chrome or Edge on a computer.', true);
 $('form').addEventListener('change', refresh);
-refresh();
 addEventListener('beforeunload', (e) => { if (busy) e.preventDefault(); });
 $('form').addEventListener('submit', async (e) => {
   e.preventDefault();
   if (busy || $('go').disabled) return;
-  const v = versions.find((x) => x.id === chosen());
+  const board = chosen('reader');
+  const v = buildFor(chosen('fw'));
   const file = $('file').files[0];
   let port;
   // Ask for the port first: the browser only allows it straight after a click.
   try { port = await navigator.serial.requestPort({ filters: [{ usbVendorId: 0x303a }] }); } catch { return say('No reader was chosen.'); }
+  let unknown = false;
+  const certain = $('certain').checked;
   busy = true;
   refresh();
   const items = [...$('steps').children];
@@ -141,22 +168,29 @@ $('form').addEventListener('submit', async (e) => {
     } else {
       data = new Uint8Array(await file.arrayBuffer());
     }
-    await checkImage(data, v?.sha256);
+    await checkImage(data, board, v?.sha256);
     const tools = await import('./esptool-0.8.1.js');
     $('work').hidden = false;
     say('Keep the cable in. This takes a minute or two.');
-    await flash(port, data, tools, {
+    await flash(port, data, board, tools, {
       step: (n) => items.forEach((li, i) => (li.className = i < n ? 'done' : i === n ? 'now' : '')),
       progress: (p) => ($('bar').value = p),
-    });
+    }, certain);
     items.forEach((li) => (li.className = 'done'));
     say('Done! The reader is restarting. If the screen doesn’t change, press Power.');
   } catch (error) {
     console.error(error);
     const text = error?.message || 'Something went wrong.';
-    say(error?.wrote ? `${text} Your old firmware is still on the reader. Unplug it, plug it in and try again.` : text, true);
+    unknown = error?.unknownBoard || (error?.wrote && !error.finished && !hasSpare(board));
+    if (error?.finished) say('The firmware is installed, but the reader didn’t restart by itself. Unplug it and press Power.');
+    else if (!error?.wrote) say(text, true);
+    else if (hasSpare(board)) say(`${text} Your old firmware is still on the reader. Unplug it, plug it in and try again.`, true);
+    else say(`${text} The firmware on the reader is incomplete. Unplug it, plug it in, tick the new box and run this again before you use it.`, true);
   } finally {
     busy = false;
+    // The override is for one reader and one attempt.
+    $('certain').checked = false;
+    $('certainrow').hidden = !unknown;
     refresh();
   }
 });
