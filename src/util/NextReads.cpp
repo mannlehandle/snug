@@ -1,6 +1,7 @@
 #include "util/NextReads.h"
 
 #include <HalStorage.h>
+#include <LibraryBuilder.h>
 #include <LibraryText.h>
 #include <Logging.h>
 #include <Memory.h>

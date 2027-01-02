@@ -31,18 +31,6 @@ namespace {
 constexpr unsigned long GO_HOME_MS = 1000;
 constexpr size_t NAME_BUFFER_SIZE = 500;
 
-std::string getBookCachePath(const std::string& path) {
-  const char* prefix = nullptr;
-  if (FsHelpers::hasReflowableBookExtension(path)) {
-    return Epub::findCachePath(path, "/.crosspoint");
-  } else if (FsHelpers::hasXtcExtension(path)) {
-    prefix = "xtc_";
-  } else {
-    return "";
-  }
-  return std::string("/.crosspoint/") + prefix + std::to_string(std::hash<std::string>{}(path));
-}
-
 bool moveStatePath(const std::string& oldPath, const std::string& newPath, bool& moved) {
   moved = false;
   if (oldPath.empty() || !Storage.exists(oldPath.c_str())) return true;

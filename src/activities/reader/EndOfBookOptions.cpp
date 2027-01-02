@@ -19,9 +19,9 @@
 #include "util/NextReads.h"
 #include "util/ReadingTime.h"
 
-pathspace fui = freeink::ui;
+namespace fui = freeink::ui;
 
-pathspace {
+namespace {
   constexpr fui::ActionId ACTION_ROW = 1;
   constexpr int TITLE_MARGIN = 32;
   constexpr int TITLE_LINES = 3;
@@ -31,7 +31,7 @@ pathspace {
     const auto pos = filename.rfind('.');
     return filename.substr(0, pos);
   }
-}  // pathspace
+}  // namespace
 
 EndOfBookOptions::EndOfBookOptions(GfxRenderer& renderer) : UiAppHost(renderer), renderer(renderer) {}
 

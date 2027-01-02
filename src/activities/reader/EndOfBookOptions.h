@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 
+#include "components/UITheme.h"
 #include "components/UiAppHost.h"
 #include "util/BookHistory.h"
 
