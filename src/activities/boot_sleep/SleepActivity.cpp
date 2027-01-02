@@ -15,8 +15,10 @@
 #include <Memory.h>
 #include <PNGdec.h>
 #include <Xtc.h>
+#include <esp_random.h>
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -27,11 +29,13 @@
 #include "CrossPointSettings.h"
 #include "CrossPointState.h"
 #include "activities/reader/ReaderUtils.h"
+#include "components/TitleFont.h"
 #include "components/UITheme.h"
 #include "components/themes/snug/SnugTheme.h"
 #include "fontIds.h"
 #include "images/Logo120.h"
 #include "images/MoonIcon.h"
+#include "journal/HighlightIndex.h"
 #include "util/ProductName.h"
 
 namespace {
@@ -803,6 +807,8 @@ void SleepActivity::onEnter() {
       return renderCustomSleepScreen();
     case (CrossPointSettings::SLEEP_SCREEN_MODE::COVER):
       return renderCoverSleepScreen();
+    case (CrossPointSettings::SLEEP_SCREEN_MODE::HIGHLIGHT):
+      return renderHighlightSleepScreen();
     case (CrossPointSettings::SLEEP_SCREEN_MODE::COVER_CUSTOM):
       if (APP_STATE.lastSleepFromReader) {
         return renderCoverSleepScreen();
@@ -891,6 +897,86 @@ void SleepActivity::renderCustomSleepScreen() const {
   }
 
   renderDefaultSleepScreen();
+}
+
+// One of the reader's own highlights, set like the front page of a book.
+void SleepActivity::renderHighlightSleepScreen() const {
+  constexpr int TRIES = 8;
+  HighlightIndex highlights;
+  if (!highlights.load([] {}) || highlights.count() == 0) return renderDefaultSleepScreen();
+
+  std::string words;
+  for (int attempt = 1; attempt <= TRIES; ++attempt) {
+    const size_t index = esp_random() % highlights.count();
+    if (!highlights.readText(index, words)) continue;
+    // Line breaks in the book are not line breaks here.
+    std::replace_if(words.begin(), words.end(), [](const unsigned char c) { return std::isspace(c) != 0; }, ' ');
+    words.erase(
+        std::unique(words.begin(), words.end(), [](const char a, const char b) { return a == ' ' && b == ' '; }),
+        words.end());
+    if (!words.empty() && words.front() == ' ') words.erase(0, 1);
+    if (words.empty()) continue;
+    // A long passage gives way to a shorter one, if there is one.
+    if (drawHighlight(words, titleFont::shortTitle(highlights.bookTitle(index)), highlights.bookAuthor(index),
+                      attempt == TRIES)) {
+      renderer.displayBuffer(kSleepClean);
+      return;
+    }
+  }
+  renderDefaultSleepScreen();
+}
+
+// False when the words don't all fit and may not be cut short.
+bool SleepActivity::drawHighlight(const std::string& words, const std::string& title, const std::string& author,
+                                  const bool mayCut) const {
+  constexpr int RULE_WIDTH = 64;
+  const int screenWidth = renderer.getScreenWidth();
+  const int screenHeight = renderer.getScreenHeight();
+  const int width = screenWidth - screenWidth / 4;
+  const int gap = screenHeight / 24;
+
+  const int titleFace =
+      titleFont::canShow(renderer, TITLE_SMALL_FONT_ID, title.c_str()) ? TITLE_SMALL_FONT_ID : UI_12_FONT_ID;
+  const auto titleLines = renderer.wrappedText(titleFace, title.c_str(), width, 2);
+  const int authorFace = titleFont::canShow(renderer, AUTHOR_FONT_ID, author.c_str()) ? AUTHOR_FONT_ID : UI_10_FONT_ID;
+  const std::string by = author.empty() ? "" : renderer.truncatedText(authorFace, author.c_str(), width);
+  const int titleStep = renderer.getLineHeight(titleFace);
+  const int footer =
+      gap * 2 + static_cast<int>(titleLines.size()) * titleStep + (by.empty() ? 0 : renderer.getLineHeight(authorFace));
+  const int room = screenHeight - screenHeight / 5 - footer;
+
+  int face = UI_12_FONT_ID;
+  std::vector<std::string> lines;
+  for (const int font : {TITLE_FONT_ID, TITLE_SMALL_FONT_ID, UI_12_FONT_ID}) {
+    if (font != UI_12_FONT_ID && !titleFont::canShow(renderer, font, words.c_str())) continue;
+    const int most = std::max(1, room / renderer.getLineHeight(font));
+    face = font;
+    lines = renderer.wrappedText(font, words.c_str(), width, most + 1);
+    if (static_cast<int>(lines.size()) <= most) break;
+    // The plain face is a last resort for letters the others lack, not for long passages.
+    if (font == TITLE_SMALL_FONT_ID || font == UI_12_FONT_ID) {
+      if (!mayCut) return false;
+      lines = renderer.wrappedText(font, words.c_str(), width, most);
+      break;
+    }
+  }
+
+  renderer.clearScreen();
+  const int step = renderer.getLineHeight(face);
+  int y = (screenHeight - static_cast<int>(lines.size()) * step - footer) / 2;
+  for (const auto& line : lines) {
+    renderer.drawCenteredText(face, y, line.c_str());
+    y += step;
+  }
+  y += gap;
+  renderer.fillRect((screenWidth - RULE_WIDTH) / 2, y, RULE_WIDTH, 1);
+  y += gap;
+  for (const auto& line : titleLines) {
+    renderer.drawCenteredText(titleFace, y, line.c_str());
+    y += titleStep;
+  }
+  if (!by.empty()) renderer.drawCenteredText(authorFace, y, by.c_str());
+  return true;
 }
 
 // Sleep screens paint with kSleepClean: HALF, not
