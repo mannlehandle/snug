@@ -51,7 +51,7 @@ const C3 = { id: 5, name: 'ESP32-C3' };
 export const BOARDS = {
   eego_a4: { name: 'EEGO A4', note: 'A4 or A4 Lite', chip: S3, layouts: [TWO_SLOTS] },
   x4c: { name: 'Xteink X4 Classic', note: 'The button-only X4 with USB Drive mode', chip: S3, layouts: [TWO_SLOTS, X4C_STOCK] },
-  picco: { name: 'BOOX Picco', note: 'Also sold as BOOX Tiles', chip: S3, layouts: [PICCO] },
+  picco: { name: 'BOOX Picco', chip: S3, layouts: [PICCO] },
   x4: { name: 'Xteink X3 or original X4', note: 'Not the X4 Classic or X4 Pro', chip: C3, layouts: [TWO_SLOTS] },
 };
 // A reader with one app slot has no spare copy to fall back on.
