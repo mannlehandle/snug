@@ -11,6 +11,10 @@
       "picco": {
         "file": "firmware/snug.0.16-picco.bin",
         "sha256": "c2585d4e7cc5f5fa611f371667d89964079ca5a13d10e038a43703b8578bf2ee"
+      },
+      "eego_a4": {
+        "file": "firmware/snug.0.16-eego_a4.bin",
+        "sha256": "ad121b958c40bdfdae995136c2087683c46ee442d881b9786076b300d1879254"
       }
     }
   },
