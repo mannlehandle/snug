@@ -7,6 +7,7 @@
 #include <atomic>
 #include <cassert>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -81,7 +82,7 @@ class ActivityManager {
   static constexpr uint32_t NOTICE_MS = 1200;
   std::atomic<StrId> notice{StrId::STR_NONE_OPT};
   std::atomic<uint32_t> noticeShownAt{0};
-  void drawNotice(uint32_t visit);
+  void drawNotice(uint32_t visit, std::optional<RenderLock>& lock);
 
  public:
   explicit ActivityManager(GfxRenderer& renderer, MappedInputManager& mappedInput);

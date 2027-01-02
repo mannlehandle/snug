@@ -943,6 +943,12 @@ void setup() {
     SETTINGS.readerMenuStyle = CrossPointSettings::READER_MENU_TOOLBAR;
   }
   SETTINGS.loadFromFile();
+  // Waking with the power button keeps the touchscreen as it was; a reset, crash or flash brings it
+  // back, so a restart recovers a device that seems not to respond.
+  if (SETTINGS.touchscreenOff && !isSilentReboot && wakeupReason != HalGPIO::WakeupReason::PowerButton) {
+    SETTINGS.touchscreenOff = 0;
+    SETTINGS.saveToFile();
+  }
   // Push the saved timezone's POSIX rule into the clock (migrating the legacy
   // UTC-offset setting on first boot after the update).
   timezones::applyToClock();

@@ -11,6 +11,7 @@
 #include <VectorFontSupport.h>
 
 #include <algorithm>
+#include <optional>
 
 #include "Activity.h"
 #include "CrossPointSettings.h"
@@ -91,7 +92,7 @@ void ActivityManager::renderTaskLoop() {
     ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
     // Acquire the lock before reading currentActivity to avoid a TOCTOU race
     // where the main task deletes the activity between the null-check and render().
-    RenderLock lock;
+    std::optional<RenderLock> lock(std::in_place);
     if (currentActivity) {
       HalPowerManager::Lock powerLock;  // Ensure we don't go into low-power mode while rendering
       // Night mode is a global output polarity applied to every activity.
@@ -102,12 +103,12 @@ void ActivityManager::renderTaskLoop() {
       // Frames this render shows go out as 16-level images.
       const bool grayFrame = currentActivity->wantsGrayFrame() && renderer.beginGrayFrame();
 #endif
-      currentActivity->render(std::move(lock));
+      currentActivity->render(std::move(*lock));
 #if CROSSPOINT_GRAY_UI
       if (grayFrame) renderer.endGrayFrame();
 #endif
       paintedVisit.store(renderingVisit, std::memory_order_release);
-      drawNotice(renderingVisit);
+      drawNotice(renderingVisit, lock);
     }
     // Notify any task blocked in requestUpdateAndWait() that the render is done.
     TaskHandle_t waiter = nullptr;
@@ -536,11 +537,12 @@ void ActivityManager::showNotice(const StrId message) {
   requestUpdate();
 }
 
-void ActivityManager::drawNotice(const uint32_t visit) {
+void ActivityManager::drawNotice(const uint32_t visit, std::optional<RenderLock>& lock) {
   const StrId message = notice.load();
   if (message == StrId::STR_NONE_OPT) return;
-  // render() may have released the lock, and the screen may have changed since.
-  RenderLock lock;
+  // render() may have released the lock, and the screen may have changed since. Usually it is still
+  // held here, and the mutex is not recursive, so take it only when it was released.
+  if (!lock->ownsLock()) lock.emplace();
   if (!currentActivity || screenVisit != visit || !renderer.hasFrameBuffer()) return;
   GUI.drawPopup(renderer, I18N.get(message));
   if (noticeShownAt.load() == 0) noticeShownAt.store(std::max<uint32_t>(1, millis()));
@@ -654,6 +656,12 @@ void ActivityManager::requestUpdateAndWait() {
 // RenderLock
 
 RenderLock::RenderLock(Mode mode) {
+  // Waiting for a lock this task already holds would freeze the device for good; a restart recovers.
+  if (mode == Mode::Blocking &&
+      xSemaphoreGetMutexHolder(activityManager.renderingMutex) == xTaskGetCurrentTaskHandle()) {
+    LOG_ERR("ACT", "RenderLock taken twice by one task");
+    abort();
+  }
   isLocked = xSemaphoreTake(activityManager.renderingMutex, mode == Mode::Try ? 0 : portMAX_DELAY) == pdTRUE;
   assert((mode == Mode::Try || isLocked) && "Blocking render lock acquisition failed");
 }
