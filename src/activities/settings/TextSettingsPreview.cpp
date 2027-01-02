@@ -35,6 +35,10 @@ void relayout(PreviewLayout& layout, const GfxRenderer& renderer, int fontId, in
   BlockStyle style;
   style.alignment = toCssAlign(SETTINGS.paragraphAlignment);
   style.textAlignDefined = true;  // honor the user's choice; RTL auto-detected from text
+  if (SETTINGS.paragraphIndentSpaces == PARAGRAPH_INDENT_BOOK_STYLE && !SETTINGS.extraParagraphSpacing) {
+    style.textIndent = static_cast<int16_t>(renderer.getFontAscenderSize(fontId) * NOVEL_INDENT_EM);
+    style.textIndentDefined = true;
+  }
 
   ParsedText parsed(SETTINGS.hyphenationEnabled != 0, SETTINGS.focusReadingEnabled != 0, style,
                     SETTINGS.paragraphIndentSpaces);

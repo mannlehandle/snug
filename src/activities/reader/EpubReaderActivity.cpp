@@ -3014,28 +3014,6 @@ bool EpubReaderActivity::drawClippingHighlights(const Page& page, const int font
   return highlightedWords != 0;
 }
 
-// A page drawn ahead of its turn keeps the time it was drawn with: a fresher
-// estimate would no longer match the prepared page, and the turn would be slow.
-std::string EpubReaderActivity::timeLeftTitle(const int page) const {
-  if (!section || !readingPace.known() || section->pageCount < 2) return {};
-  auto& next = preparedTimeLeft;
-  const int shown = page >= 0 ? page : section->currentPage;
-  if (next.spine == currentSpineIndex && next.page == shown && next.pageCount == section->pageCount) return next.text;
-  const auto offset = page >= 0 ? section->getVisibleTextOffsetForPage(page) : currentPageVisibleOffset;
-  if (!offset) return {};
-  if (averagePageSpine != currentSpineIndex || averagePageCount != section->pageCount) {
-    const uint16_t lastPage = section->pageCount - 1;
-    averagePageCharacters = section->getVisibleTextOffsetForPage(lastPage).value_or(0) / lastPage;
-    averagePageSpine = currentSpineIndex;
-    averagePageCount = section->pageCount;
-  }
-  const uint32_t chapterEnd = averagePageCharacters * section->estimatedTotalPages();
-  const std::string text =
-      chapterEnd > *offset ? timeLeftInChapter(readingPace.minutesFor(chapterEnd - *offset)) : std::string{};
-  if (page >= 0) next = {currentSpineIndex, page, section->pageCount, text};
-  return text;
-}
-
 void EpubReaderActivity::renderStatusBar(int page) const {
   const int currentPage = page >= 0 ? page + 1 : section ? section->currentPage + 1 : 1;
   const float pageCount = section ? section->estimatedTotalPages() : 1;
@@ -3096,6 +3074,28 @@ constexpr StrId kTextRowNames[] = {StrId::STR_FONT, StrId::STR_FONT_SIZE, StrId:
                                    StrId::STR_PARA_ALIGNMENT, StrId::STR_FOCUS_READING};
 constexpr int kTextRowCount = static_cast<int>(std::size(kTextRowNames));
 }  // namespace
+
+// A page drawn ahead of its turn keeps the time it was drawn with: a fresher
+// estimate would no longer match the prepared page, and the turn would be slow.
+std::string EpubReaderActivity::timeLeftTitle(const int page) const {
+  if (!section || !readingPace.known() || section->pageCount < 2) return {};
+  auto& next = preparedTimeLeft;
+  const int shown = page >= 0 ? page : section->currentPage;
+  if (next.spine == currentSpineIndex && next.page == shown && next.pageCount == section->pageCount) return next.text;
+  const auto offset = page >= 0 ? section->getVisibleTextOffsetForPage(page) : currentPageVisibleOffset;
+  if (!offset) return {};
+  if (averagePageSpine != currentSpineIndex || averagePageCount != section->pageCount) {
+    const uint16_t lastPage = section->pageCount - 1;
+    averagePageCharacters = section->getVisibleTextOffsetForPage(lastPage).value_or(0) / lastPage;
+    averagePageSpine = currentSpineIndex;
+    averagePageCount = section->pageCount;
+  }
+  const uint32_t chapterEnd = averagePageCharacters * section->estimatedTotalPages();
+  const std::string text =
+      chapterEnd > *offset ? timeLeftInChapter(readingPace.minutesFor(chapterEnd - *offset)) : std::string{};
+  if (page >= 0) next = {currentSpineIndex, page, section->pageCount, text};
+  return text;
+}
 
 bool EpubReaderActivity::usesToolbarMenu() const {
   // Both board classes drive the same chrome: touch through the FreeInkUI tap

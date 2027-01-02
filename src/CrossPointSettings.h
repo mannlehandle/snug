@@ -279,8 +279,9 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   // Resetting to 0 (e.g. via the web UI) forces a re-sync on next WiFi connect.
   uint8_t clockHasBeenSynced = 0;
   // Text rendering settings
-  uint8_t extraParagraphSpacing = 1;
-  uint8_t paragraphIndentSpaces = 2;
+  // Set as a printed novel: indents and no gaps, unless the book says otherwise.
+  uint8_t extraParagraphSpacing = 0;
+  uint8_t paragraphIndentSpaces = PARAGRAPH_INDENT_BOOK_STYLE;
   static constexpr uint8_t WORD_SPACING_MIN = 50;
   static constexpr uint8_t WORD_SPACING_MAX = 200;
   static constexpr uint8_t WORD_SPACING_STEP = 25;

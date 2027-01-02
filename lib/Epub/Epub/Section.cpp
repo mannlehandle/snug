@@ -100,9 +100,10 @@ namespace {
 // v86: Headings follow the font weight of the book's CSS.
 // Fork v145 (upstream v86): A container's bottom spacing comes before the next paragraph.
 // Fork v146: Hyphenated justified paragraphs choose their breaks together, for even word gaps. Ink joins the header.
+// Fork v147: Unstyled paragraphs get a novel's indents. Rich and Fine inks have new widths.
 // Fork builds count from 145 so that neither this value nor the partial one below matches an
 // upstream layout: going back to official firmware rebuilds the cache instead of misreading it.
-constexpr uint8_t SECTION_FILE_VERSION = 146;
+constexpr uint8_t SECTION_FILE_VERSION = 147;
 // Written into the version field while a build is in progress; patched to
 // SECTION_FILE_VERSION only when the build is finalized. An abandoned /
 // crash-interrupted .bin therefore carries version 0, which loadSectionFile rejects

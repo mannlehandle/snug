@@ -2329,6 +2329,7 @@ void XMLCALL ChapterHtmlSlimParser::startElement(void* userData, const XML_Char*
       hrBlockStyle.textIndent = 0;
     }
     self->emitHorizontalRule(hrBlockStyle);
+    self->openingParagraph = true;
     self->depth += 1;
     return;
   }
@@ -2347,6 +2348,11 @@ void XMLCALL ChapterHtmlSlimParser::startElement(void* userData, const XML_Char*
     }
     self->applyBlockFontScale(headerBlockStyle, cssStyle, name);
     headerBlockStyle.isHeading = true;
+    if (!self->extraParagraphSpacing && !cssStyle.hasMarginBottom() && !cssStyle.hasPaddingBottom()) {
+      // With no gaps between paragraphs, a heading the book leaves unspaced would sit on the text below it.
+      headerBlockStyle.marginBottom =
+          static_cast<int16_t>(self->renderer.getLineHeight(self->fontId, self->lineCompression) / 2);
+    }
     self->openBoxScope(headerBlockStyle, cssStyle);
     const auto accumulated =
         self->blockStyleStack.back().getCombinedBlockStyle(headerBlockStyle, BlockStyle::CombineAxis::Horizontal);
@@ -2381,6 +2387,8 @@ void XMLCALL ChapterHtmlSlimParser::startElement(void* userData, const XML_Char*
         // dereferences the missing block. parseStep() fails the build.
         return;
       }
+      self->centeredByBook = cssStyle.hasTextAlign() && cssStyle.textAlign == CssTextAlign::Center;
+      if (strcmp(name, "p") == 0) self->indentLikeANovel(emSize);
       self->pushBlockTextStyleEntry(cssStyle);
       self->updateEffectiveInlineStyle();
       if (strcmp(name, "li") != 0) self->armFirstLetterDropCap(name, classAttr, idAttr);
@@ -3531,6 +3539,24 @@ void ChapterHtmlSlimParser::addLineToPage(std::unique_ptr<TextBlock> line, const
   recentLineOffsets[recentLineCount++] = visibleOffset;
 }
 
+// Paragraphs the book leaves unstyled are set as in a printed novel: an indent and no
+// gap, except for the first of a chapter or scene. Any spacing or indent of the book's own wins.
+void ChapterHtmlSlimParser::indentLikeANovel(const float emSize) {
+  if (paragraphIndentSpaces != PARAGRAPH_INDENT_BOOK_STYLE || extraParagraphSpacing || openingParagraph ||
+      centeredByBook || tableDepth > 0 || !listStack.empty()) {
+    return;
+  }
+  BlockStyle style = currentTextBlock->getBlockStyle();
+  if (style.textIndentDefined || style.topInset() != 0 || currentCssStyle.hasMarginBottom() ||
+      currentCssStyle.hasPaddingBottom() || style.alignment == CssTextAlign::Center ||
+      style.alignment == CssTextAlign::Right) {
+    return;
+  }
+  style.textIndent = static_cast<int16_t>(emSize * NOVEL_INDENT_EM);
+  style.textIndentDefined = true;
+  currentTextBlock->setBlockStyle(style);
+}
+
 void ChapterHtmlSlimParser::makePages(const bool includeLastLine, const bool paragraphEnd) {
   if (stopRequested) return;
   if (!currentTextBlock) {
@@ -3556,10 +3582,15 @@ void ChapterHtmlSlimParser::makePages(const bool includeLastLine, const bool par
   const int lineHeight = renderer.getLineHeight(fontId, lineCompression);
 
   const BlockStyle& blockStyle = currentTextBlock->getBlockStyle();
+  const bool hasText = !currentTextBlock->isEmpty();
 
   layoutCurrentBlock(includeLastLine);
   if (stopRequested) return;
   if (includeLastLine) {
+    if (hasText) {
+      // A centered line is a title or a scene break such as "* * *".
+      openingParagraph = blockStyle.isHeading || centeredByBook || blockStyle.alignment == CssTextAlign::Center;
+    }
     // A heading's lines on this page wait to move with what follows it.
     keepWithNextLines =
         blockStyle.isHeading

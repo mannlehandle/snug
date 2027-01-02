@@ -110,6 +110,11 @@ or the word tables in `lib/BookThemes` change, since stored terms depend on them
 
 ## `section.bin`
 
+### Snug version 147
+
+Binary layout unchanged from Snug version 146. Paragraphs without spacing or an indent of their own are indented, except
+for the first of a chapter or scene, and the rich and fine inks have new widths. Older sections rebuild.
+
 ### Snug version 146
 
 The header gains a `textInk` byte after `publisherFonts` (0 crisp, 1 rich, 2 fine, 3 square), because the ink
@@ -517,7 +522,7 @@ import std.mem;
 import std.string;
 import std.core;
 
-#define EXPECTED_VERSION 146
+#define EXPECTED_VERSION 147
 #define MAX_STRING_LENGTH 65535
 #define FOOTNOTE_NUMBER_LEN 32
 #define FOOTNOTE_HREF_LEN 256

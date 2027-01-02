@@ -250,6 +250,8 @@ Settings are grouped into **System**, **Display**, **Reader**, **Controls**, **L
   - "Book Bar Only" - Show book progress (as bar)
   - "Full w/ Chapter Bar" - Show status bar with chapter progress (as bar)
 
+  The status bar's title can also show **Time left**: how long the rest of the chapter should take at your own pace. It appears once Snug has seen you read for a while.
+
 - **Hide Battery %**: Configure where to suppress the battery percentage display in the status bar; the battery icon will still be shown:
   
   - "Never" (default) - Always show battery percentage
@@ -311,17 +313,19 @@ Settings are grouped into **System**, **Display**, **Reader**, **Controls**, **L
   - "Portrait 180°" - Portrait, upside down
   - "Landscape CCW" - Landscape, rotated counter-clockwise
 
-- **Extra Paragraph Spacing**: Add vertical space between paragraphs in Reading Mode when "ON".
+- **Extra Paragraph Spacing**: Add vertical space between paragraphs in Reading Mode when "ON". Off by default.
 
 - **Paragraph Indentation**: Set first-line paragraph indentation in **Text Settings → Layout** or the web settings page:
-  - "Book's Style" - Follow the EPUB's CSS `text-indent` when **Embedded Style** is on, or use no indent when it is off.
+  - "Book's Style" (default) - Follow the EPUB's CSS `text-indent` when **Embedded Style** is on. Paragraphs the book leaves without spacing or an indent are set as in a printed novel: indented, except for the first of a chapter or scene. With **Extra Paragraph Spacing** on, they are left flush.
   - "0"–"5" - Override non-negative first-line indentation with a fixed width in spaces ("0" keeps the first line flush). Negative hanging indents from the book's CSS are preserved when **Embedded Style** is on.
+
+  Headings that a book leaves without space below them get half a line when **Extra Paragraph Spacing** is off.
 
 - **Dictionary**: Select the StarDict dictionary used for word lookups while reading, or "None" to disable lookups. *(Only shown when at least one dictionary folder exists under `/dictionaries/` on the SD card — see [docs/dictionary.md](docs/dictionary.md) for setup and usage.)*
 
 - **Ink**: How text in `.ttf`, `.otf`, and `.ttc` fonts is drawn, including fonts embedded in books, on devices with external RAM. Open **Text Settings → Style**. It does not change built-in fonts or `.cpfont` files.
   - "Crisp" (default) - True letter shapes with sharp top and bottom edges
-  - "Rich" - True letter shapes, slightly heavier than "Crisp"
+  - "Rich" - True letter shapes, bolder than "Crisp"
   - "Fine" - Like "Crisp", but lighter
   - "Square" - Letters fitted to the pixel grid, with even strokes
 
@@ -746,6 +750,14 @@ If the device sleeps or you close the book after following a link, the book reop
 Words on the current page can be looked up in an offline StarDict dictionary stored on the SD card. Copy a dictionary to the `/dictionaries/` folder, select it in **Settings → Reader → Dictionary**, then start a lookup by choosing **Look Up** in the **[Reader Menu](#5-reader-menu)** (or by holding **Confirm**, if the **Menu long press** setting in **[Controls Settings](#363-controls)** is set to "Dictionary"). Use **Left/Right** to highlight a word and press **Confirm** to show its definition.
 
 See [docs/dictionary.md](docs/dictionary.md) for supported formats, setup, and where to find dictionaries.
+
+### Coming Back to a Book
+
+Open a book after more than a week away and Snug offers to go back two pages, so you can find your bearings. Choose **Carry on** to stay where you are. This needs a set clock.
+
+### Finishing a Book
+
+The last page is followed by the day you started, how long you spent reading, and up to three books to read next: first from your **Up next** list, then from **You might like**. Dates need a set clock.
 
 ### System Navigation
 

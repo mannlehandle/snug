@@ -159,6 +159,11 @@ class ChapterHtmlSlimParser {
   const ParsedText* layoutParagraph = nullptr;
   bool layoutParagraphHasDropCap = false;
   uint8_t paragraphLinesOnPage = 0;
+  // The next paragraph is the first of its chapter or scene, which a novel sets flush left.
+  bool openingParagraph = true;
+  // The open block is centered in the book, whatever alignment the reader chose.
+  bool centeredByBook = false;
+  void indentLikeANovel(float emSize);
   uint8_t keepWithNextLines = 0;                       // trailing heading lines on this page
   uint32_t recentLineOffsets[MAX_CARRIED_LINES] = {};  // visible offsets of this page's last lines, newest last
   uint8_t recentLineCount = 0;

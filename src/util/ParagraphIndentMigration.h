@@ -10,6 +10,12 @@ constexpr uint8_t migrateParagraphIndentSpaces(const bool hasSavedWidth, const i
   return savedWidth > 5 ? 5 : static_cast<uint8_t>(savedWidth);
 }
 
+// CrossPoint starts with gaps between paragraphs and no indent, or an indent of two spaces.
+constexpr bool usesOldParagraphDefaults(const bool hasSavedWidth, const int savedWidth,
+                                        const bool extraParagraphSpacing) {
+  return !hasSavedWidth || savedWidth == 2 || (savedWidth == 0 && extraParagraphSpacing);
+}
+
 // Menu order puts Book's Style (PARAGRAPH_INDENT_BOOK_STYLE) at index 0, followed by 0..5 spaces.
 constexpr uint8_t paragraphIndentToMenuIndex(const uint8_t spaces) {
   if (spaces == PARAGRAPH_INDENT_BOOK_STYLE) return 0;

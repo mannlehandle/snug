@@ -132,6 +132,7 @@ void CrossPointSettings::toJson(JsonDocument& doc) const {
 #ifdef BOARD_HAS_PSRAM
   doc["bedsideIntroduced"] = true;
 #endif
+  doc["novelParagraphs"] = true;
 
   // Language -- managed by LanguageSelectActivity, not in SettingsList.
   // Stored as ISO code string ("EN", "DE", ...) for stability across enum reorders.
@@ -249,6 +250,14 @@ bool CrossPointSettings::fromJson(JsonVariantConst doc) {
   const bool hasSavedWidth = indentSpaces.is<int>();
   const int savedWidth = hasSavedWidth ? indentSpaces.as<int>() : 0;
   paragraphIndentSpaces = migrateParagraphIndentSpaces(hasSavedWidth, savedWidth, extraParagraphSpacing != 0);
+  // Novel paragraphs became the default: move installs still on the old one to it, once.
+  if (doc["novelParagraphs"].isNull()) {
+    if (usesOldParagraphDefaults(hasSavedWidth, savedWidth, extraParagraphSpacing != 0)) {
+      extraParagraphSpacing = 0;
+      paragraphIndentSpaces = PARAGRAPH_INDENT_BOOK_STYLE;
+    }
+    needsResave = true;
+  }
   if (!hasSavedWidth || (savedWidth != PARAGRAPH_INDENT_BOOK_STYLE && (savedWidth < 0 || savedWidth > 5))) {
     needsResave = true;
   }

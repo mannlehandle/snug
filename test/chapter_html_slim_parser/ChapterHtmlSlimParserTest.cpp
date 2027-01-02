@@ -2408,6 +2408,59 @@ TEST_F(ChapterTableBorderTest, RowBudgetFallsBackAndResetsForTheNextRow) {
   EXPECT_EQ(count, 340u);
 }
 
+class NovelParagraphTest : public PublisherBodyFontTest {
+ protected:
+  // The words that open an indented line.
+  std::vector<std::string> indented(const std::string& body, const bool gaps = false,
+                                    const uint8_t spaces = PARAGRAPH_INDENT_BOOK_STYLE) {
+    pages.clear();
+    parser.currentTextBlock.reset();  // SetUp made it with the default indent
+    parser.embeddedStyle = true;
+    parser.extraParagraphSpacing = gaps;
+    parser.openingParagraph = true;
+    parser.setParagraphIndentSpaces(spaces);
+    parse("<html><body>" + body + "</body></html>");
+    std::vector<std::string> words;
+    for (const auto& page : pages) {
+      for (const auto& element : page->elements) {
+        if (element->getTag() != TAG_PageLine) continue;
+        const auto& block = *static_cast<const PageLine*>(element.get())->getBlock();
+        if (block.getBlockStyle().alignment != CssTextAlign::Center && block.wordXpos(0) > 0) {
+          words.emplace_back(block.wordText(0));
+        }
+      }
+    }
+    return words;
+  }
+  using Words = std::vector<std::string>;
+};
+
+TEST_F(NovelParagraphTest, IndentsAllButTheFirstParagraphOfAChapterOrScene) {
+  EXPECT_EQ(indented("<h1>One</h1><p>first</p><p>second</p><p>third</p>"), (Words{"second", "third"}));
+  EXPECT_EQ(indented("<p>first</p><p>second</p><hr/><p>after</p><p>next</p>"), (Words{"second", "next"}));
+  EXPECT_EQ(indented("<p>first</p><p style='text-align:center'>***</p><p>after</p><p>next</p>"), (Words{"next"}));
+  EXPECT_EQ(indented("<p>first</p><p></p><p>second</p>"), (Words{"second"}));
+}
+
+TEST_F(NovelParagraphTest, LeavesTheBooksOwnDesignAlone) {
+  EXPECT_EQ(indented("<p>a</p><p style='text-indent:0'>b</p><p>c</p>"), (Words{"c"}));
+  EXPECT_EQ(indented("<p style='margin:1em 0'>a</p><p style='margin:1em 0'>b</p>"), Words{});
+  EXPECT_EQ(indented("<ul><li><p>a</p><p>b</p></li></ul><p>c</p>"), (Words{"c"}));
+  EXPECT_EQ(indented("<p>a</p><p>b</p>", /*gaps=*/true), Words{});
+  EXPECT_EQ(indented("<p>a</p><p>b</p>", false, 0), Words{});
+}
+
+TEST_F(NovelParagraphTest, HeadingsKeepTheirDistanceWithoutParagraphGaps) {
+  const auto gapBelowHeading = [&](const std::string& heading) {
+    indented(heading + "<p>text</p>");
+    const auto lines = elementsWithTag(TAG_PageLine);
+    EXPECT_EQ(lines.size(), 2u);
+    return lines.size() == 2 ? lines[1]->yPos - lines[0]->yPos : 0;
+  };
+  const int tight = gapBelowHeading("<h1 style='margin-bottom:0'>One</h1>");
+  EXPECT_EQ(gapBelowHeading("<h1>One</h1>"), tight + renderer.getLineHeight(parser.fontId, parser.lineCompression) / 2);
+}
+
 class ChapterWidowOrphanTest : public ChapterBlockDecorationTest {
  protected:
   void SetUp() override {
@@ -2456,7 +2509,7 @@ TEST_F(ChapterWidowOrphanTest, HeadingMovesWithTheParagraphAfterIt) {
 
 TEST_F(ChapterWidowOrphanTest, HeadingStaysWhenFollowedOnItsPage) {
   paragraph(13 * 2);
-  open("h2", nullptr);
+  open("h2", "margin-bottom:0");
   text("Heading");
   close("h2");
   paragraph(13 * 4);  // two of its four lines fit below the heading, two follow
@@ -2975,6 +3028,12 @@ TEST(ParagraphIndentation, MigratesLegacySettingsAndMapsMenuOrder) {
   EXPECT_EQ(migrateParagraphIndentSpaces(true, PARAGRAPH_INDENT_BOOK_STYLE, false), PARAGRAPH_INDENT_BOOK_STYLE);
   EXPECT_EQ(migrateParagraphIndentSpaces(true, -1, false), 0);
   EXPECT_EQ(migrateParagraphIndentSpaces(true, 300, false), 5);
+  EXPECT_TRUE(usesOldParagraphDefaults(false, 0, true));
+  EXPECT_TRUE(usesOldParagraphDefaults(true, 2, true));
+  EXPECT_TRUE(usesOldParagraphDefaults(true, 2, false));
+  EXPECT_FALSE(usesOldParagraphDefaults(true, 0, false));
+  EXPECT_FALSE(usesOldParagraphDefaults(true, 4, true));
+  EXPECT_FALSE(usesOldParagraphDefaults(true, PARAGRAPH_INDENT_BOOK_STYLE, true));
 
   EXPECT_EQ(paragraphIndentToMenuIndex(PARAGRAPH_INDENT_BOOK_STYLE), 0);
   EXPECT_EQ(paragraphIndentFromMenuIndex(0), PARAGRAPH_INDENT_BOOK_STYLE);
@@ -2984,7 +3043,7 @@ TEST(ParagraphIndentation, MigratesLegacySettingsAndMapsMenuOrder) {
   }
 }
 
-TEST(ParagraphIndentation, AppliesBookIndentOnlyWithCssEnabledAndBooksStyleSelected) {
+TEST(ParagraphIndentation, AppliesBookIndentWithCssAndNovelIndentWithout) {
   const ScopedTempDir tempDir;
   const std::string htmlPath = (tempDir.path() / "indent.xhtml").string();
   const std::string cssPath = (tempDir.path() / "indent.css").string();
@@ -3025,7 +3084,7 @@ TEST(ParagraphIndentation, AppliesBookIndentOnlyWithCssEnabledAndBooksStyleSelec
       ASSERT_TRUE(parser.parseAndBuildPages());
       if (indent == PARAGRAPH_INDENT_BOOK_STYLE) {
         EXPECT_EQ(offsets, cssEnabled ? (std::vector<int>{0, 18, 24, 0, -12, 500, 120})
-                                      : (std::vector<int>{0, 0, 0, 0, 0, 0, 0}));
+                                      : (std::vector<int>{0, 15, 15, 0, 15, 15, 15}));
       } else {
         const int pixels = 4 * indent;
         EXPECT_EQ(offsets,

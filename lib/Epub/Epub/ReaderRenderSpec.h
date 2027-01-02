@@ -3,6 +3,8 @@
 
 // Numeric indent widths use 0..5; PARAGRAPH_INDENT_BOOK_STYLE follows the book's CSS text-indent.
 inline constexpr uint8_t PARAGRAPH_INDENT_BOOK_STYLE = UINT8_MAX;
+// The indent of a paragraph that the book leaves unstyled.
+inline constexpr float NOVEL_INDENT_EM = 1.25f;
 
 // Which book-embedded (@font-face) fonts replace the reader font. Accents keeps the
 // reader font wherever the book uses its body font.
