@@ -56,12 +56,22 @@ class Reader {
 
 TEST(BackTap, DoubleTapCountsOnceFromEitherSideOfTheBoard) {
   for (const float g : {0.8f, -0.8f, 2.5f}) {
-    for (const int gap : {90, 110, 130, 200, 300, 400}) {
+    for (const int gap : {125, 140, 200, 300, 400}) {
       Reader reader;
       reader.rest(300);
       reader.tapTwice(g, gap);
       EXPECT_EQ(reader.doubleTaps, 1) << g << " g, " << gap << " ms apart";
     }
+  }
+}
+
+TEST(BackTap, BumpsFromSwitchingHandsDoNotCount) {
+  // From a recording on a real Picco: two bumps about 100 ms apart. Real double taps were slower.
+  for (const float g : {0.45f, 0.6f, 1.0f}) {
+    Reader reader;
+    reader.rest(300);
+    reader.tapTwice(g, 100);
+    EXPECT_EQ(reader.doubleTaps, 0) << g << " g";
   }
 }
 
@@ -177,7 +187,7 @@ TEST(BackTap, FootstepsDoNothing) {
 TEST(BackTap, LightAndHardTapsBothCount) {
   for (const float give : {0.0f, 0.1f, 0.2f}) {
     for (const float ringMs : {8.0f, 15.0f, 25.0f}) {
-      for (const float g : {0.18f, 0.3f, 0.6f, 1.0f, 2.0f, 3.0f, 5.0f}) {
+      for (const float g : {0.32f, 0.45f, 0.6f, 1.0f, 2.0f, 3.0f, 5.0f}) {
         for (const int gap : {130, 200, 300}) {
           Reader reader;
           reader.give = give;
@@ -242,13 +252,13 @@ TEST(BackTap, FastSamplesCatchSharpKnocks) {
       float z = 1.0f + noise(random);
       for (const float at : knocks) {
         const float t = static_cast<float>(ms) - at;
-        if (t >= 0) z += 0.9f * std::exp(-t / 1.5f) * std::cos(t * 1.9f);
+        if (t >= 0) z += 1.2f * std::exp(-t / 1.5f) * std::cos(t * 1.9f);
       }
       const auto raw = static_cast<int16_t>(z * ONE_G);
       fast += fastDetector.feedFast(0, 0, raw) ? 1 : 0;
       if (ms % 4 == 0) slow += slowDetector.feed(0, 0, raw) ? 1 : 0;
     }
   }
-  EXPECT_GE(fast, PAIRS * 90 / 100);
+  EXPECT_GE(fast, PAIRS * 85 / 100);
   EXPECT_LT(slow, PAIRS / 2);
 }

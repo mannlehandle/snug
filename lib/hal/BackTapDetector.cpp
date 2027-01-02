@@ -5,16 +5,16 @@
 
 namespace {
 constexpr int32_t ONE_G = 8192;
-constexpr int32_t KNOCK_LIMIT = ONE_G * 20 / 100;  // the lightest tap that counts
+constexpr int32_t KNOCK_LIMIT = ONE_G * 24 / 100;  // the lightest tap that counts
 constexpr int32_t STILL_LIMIT = ONE_G * 8 / 100;
 // In samples of 4 ms.
-constexpr int32_t SUDDEN = 4;  // a tap is at least this much stronger than the movement just before it
+constexpr int32_t SUDDEN = 3;  // a tap is at least this much stronger than the movement just before it
 constexpr int32_t HELD_FOR = 96;
 constexpr int32_t STEADY_ANGLE = ONE_G * 16 / 100;
 constexpr int32_t CALMS_IN = 8;
 constexpr uint16_t STILL_AFTER = 3;
 constexpr uint16_t LONGEST_KNOCK = 35;
-constexpr uint16_t SHORTEST_GAP = 18;  // anything sooner is the first knock still ringing
+constexpr uint16_t SHORTEST_GAP = 28;  // anything sooner is the first knock still ringing, or a hand changing its grip
 constexpr uint16_t SECOND_TAP_WITHIN = 110;
 constexpr uint16_t SETTLING_TIME = 20;
 constexpr uint16_t ANGLE_BACK_WITHIN = 75;  // a hard tap tips the device for a moment
