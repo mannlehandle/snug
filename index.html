@@ -5,7 +5,7 @@
 <title>Snug</title>
 <link rel="icon" href="favicon.svg?v=4" type="image/svg+xml">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="A cozy firmware for your little e-reader. Install Snug on an EEGO A4, Xteink X4 Classic, Xteink X3, or BOOX Picco over USB, or go back to official CrossPoint.">
+<meta name="description" content="A cozy firmware for your little e-reader. Install Snug on an EEGO A4, Xteink X4 Classic, Xteink X3, or BOOX Picco over USB, or go back to the official firmware.">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f4c534,#1d1a12);--ink:light-dark(#1b1a17,#f5efdf);--panel:light-dark(#fffdf6,#2a261b);--line:light-dark(#1b1a17,#6d6449);--soft:light-dark(#4d4836,#b9b095);--go:light-dark(#1b1a17,#f4c534);--goink:light-dark(#fffdf6,#1b1a17);--bad:light-dark(#a3200d,#ff9c86)}
 *{box-sizing:border-box;min-width:0}
@@ -96,7 +96,7 @@ a{color:inherit}[hidden]{display:none!important}
 </section>
 <div class="features" id="features">
 <h2>What’s inside</h2>
-<p class="lede">Snug is built on CrossPoint, so it does everything CrossPoint does. These are the bits that make it cozy.</p>
+<p class="lede">Here are the bits that make it cozy.</p>
 <article class="feature lead"><img class="shot" src="shots/home.png" width="552" height="768" alt="Snug’s home screen: a large cover of The Wind in the Willows with its progress and a Resume button, four smaller covers under Up next, and a row of menu icons"><div><h3>Home is your bedside table</h3><p>The book you’re reading gets the big cover, with your progress and a Resume button beside it. Four more sit underneath. They can be your recent books, your reading list, or suggestions.</p><small>On the A4, X4 Classic, and Picco. The X3 and original X4 don’t have enough memory for it, so they keep a simpler home screen.</small></div></article>
 <div class="grid">
 <article class="feature"><img class="shot" src="shots/up-next.png" width="552" height="768" loading="lazy" alt="The Up next list, with The Wind in the Willows under Currently reading and five numbered books below"><h3>Up next</h3><p>Line up as many as ten books in the order you want to read them. The one you’re reading stays at the top, even if you sneak a look at another.</p></article>
@@ -115,7 +115,7 @@ a{color:inherit}[hidden]{display:none!important}
 <div><h2>If it won’t start</h2><p>Plug it in and flash it again from this page, or pick the official version. On the A4, you can also hold Up while you press Power to open the firmware picker, with a firmware file on the card.</p></div>
 <div id="card" hidden><h2>Prefer the card?</h2><p><a id="dl" href="#">Download the chosen version</a>, copy it to the card, then use Settings, SD Card Firmware Update on the reader.</p></div>
 </div>
-<p class="soft" style="grid-column:1/-1;margin:0">Snug is an unofficial build of <a href="https://github.com/crosspoint-reader/crosspoint-reader">CrossPoint</a>. <a href="https://github.com/mannlehandle/snug">Source code</a>.</p>
+<p class="soft" style="grid-column:1/-1;margin:0">Snug is an unofficial build, based on <a href="https://github.com/crosspoint-reader/crosspoint-reader">CrossPoint</a>. <a href="https://github.com/mannlehandle/snug">Source code</a>.</p>
 </main>
 <script type="module">
 import { BOARDS, checkImage, flash, hasSpare } from './flasher.js?v=6';
@@ -174,7 +174,7 @@ function showReader() {
   option($('choices'), 'fw', 'own', 'My own file', `A firmware .bin for the ${name}, from your computer`, false).append(fileInput);
   $('sure').checked = $('certain').checked = false;
   $('certainrow').hidden = true;
-  $('suretext').textContent = `This is the ${name}, and it already runs CrossPoint, CrossInk, or similar.`;
+  $('suretext').textContent = `This is the ${name}, and it already runs Snug or other custom firmware.`;
   $('certaintext').textContent = `I’m certain this is the ${name}. The wrong firmware could stop it starting.`;
   $('oneslot').hidden = hasSpare(board);
   $('card').hidden = board === 'picco';  // its firmware has no card update

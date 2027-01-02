@@ -149,7 +149,7 @@
   {
     "id": "official",
     "name": "Official CrossPoint 2.1.0",
-    "note": "The way back, straight from the CrossPoint project",
+    "note": "The way back",
     "builds": {
       "eego_a4": {
         "file": "firmware/crosspoint-2.1.0-eego_a4.bin",
