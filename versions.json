@@ -1,5 +1,16 @@
 [
   {
+    "id": "snug.0.9",
+    "name": "Snug 0.9",
+    "note": "Novels set like novels: indented paragraphs, with no gaps. Also time left in the chapter, a proper ending, a welcome back, clearer inks, and quicker page turns on the A4.",
+    "builds": {
+      "eego_a4": {
+        "file": "firmware/snug.0.9-eego_a4.bin",
+        "sha256": "8c97bf893ed8312a072c56cb47c7f8faead6e7774ca57b67c053ce22de5ac4ba"
+      }
+    }
+  },
+  {
     "id": "snug.0.8",
     "name": "Snug 0.8",
     "note": "Book text closer to ink on paper: four inks to choose from, and more even gaps between words.",
