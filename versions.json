@@ -7,6 +7,18 @@
       "eego_a4": {
         "file": "firmware/snug.6-eego_a4.bin",
         "sha256": "dee44b9b146af77303179dfd7b9fb199f923aeaec8f78abf94fc68557ab72219"
+      },
+      "x4c": {
+        "file": "firmware/snug.6-x4c.bin",
+        "sha256": "2b98beff7ef035782cdf7579e1afb680dadfe536b6fae4921a9baef3a07f6755"
+      },
+      "picco": {
+        "file": "firmware/snug.6-picco.bin",
+        "sha256": "cf144cbed14e9073afce12b82ec161ff5db59333df31c924ece581a95ae22ef8"
+      },
+      "x4": {
+        "file": "firmware/snug.6-x3.bin",
+        "sha256": "0202f3767b7a512bf2588ba6ae415645e444980873ac126e32b3601d2af60b42"
       }
     }
   },
