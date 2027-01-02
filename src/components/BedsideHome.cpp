@@ -65,24 +65,6 @@ std::string shortTitle(const std::string& title) {
   return title;
 }
 
-// The menu icons with their strokes thinned by a pixel. Ink is a 0 bit.
-void drawLightIcon(const GfxRenderer& renderer, const uint8_t* icon, const int x, const int y) {
-  constexpr int STRIDE = ICON_SIZE / 8;
-  std::array<uint8_t, STRIDE * ICON_SIZE> light;
-  light.fill(0xFF);
-  const auto ink = [icon](const int col, const int row) {
-    return col >= 0 && row >= 0 && (icon[row * STRIDE + col / 8] & (0x80 >> (col % 8))) == 0;
-  };
-  for (int row = 0; row < ICON_SIZE; ++row) {
-    for (int col = 0; col < ICON_SIZE; ++col) {
-      if (ink(col, row) && (ink(col - 1, row) || ink(col, row - 1))) {
-        light[row * STRIDE + col / 8] &= static_cast<uint8_t>(~(0x80 >> (col % 8)));
-      }
-    }
-  }
-  renderer.drawIcon(light.data(), x, y, ICON_SIZE);
-}
-
 fui::Rect grow(const fui::Rect rect, const int by) {
   return fui::Rect{static_cast<int16_t>(rect.x - by), static_cast<int16_t>(rect.y - by),
                    static_cast<int16_t>(rect.width + 2 * by), static_cast<int16_t>(rect.height + 2 * by)};
@@ -292,7 +274,7 @@ void CoverGridHomeUi::drawBedsideNav(UiScreen& screen, const fui::Rect rect) {
     const int cellWidth = rect.x + rect.width * (i + 1) / count - cellLeft;
     const int value = static_cast<int>(books->size()) + i;
     screen.frame().hit(makeRect(cellLeft, rect.y - 10, cellWidth, rect.height + 20), SELECT, value, fui::InputTouch);
-    drawLightIcon(renderer, navIcon(i), cellLeft + (cellWidth - ICON_SIZE) / 2, rect.y);
+    renderer.drawIcon(navIcon(i), cellLeft + (cellWidth - ICON_SIZE) / 2, rect.y, ICON_SIZE);
     const char* text = labels[slotTab == SlotTab::NONE && i >= 2 ? i + 1 : i];
     const auto label = renderer.truncatedText(SMALL_FONT_ID, text, cellWidth - 4);
     const int labelWidth = renderer.getTextWidth(SMALL_FONT_ID, label.c_str());

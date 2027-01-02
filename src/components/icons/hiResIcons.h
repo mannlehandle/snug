@@ -9,6 +9,9 @@
 // its drawn size on a board with a 1.5x UI scale. An icon with no row here is
 // drawn by enlarging its 1x bitmap.
 //
+// Snug's own icons (snug/*.svg) replace some of these: after regenerating any
+// header here, run snug/generate.py to put them back.
+//
 // Regenerate the *2x.h headers with the command in each .manifest, using
 // three times its --sizes (24,32 becomes 72,96). The *_96.h headers come from
 // scripts/convert_icon.py with a 96 px PNG of the SVG on a white background.
