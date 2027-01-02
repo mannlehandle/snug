@@ -199,6 +199,10 @@ constexpr SettingDef SETTINGS_TABLE[] = {
     choice(StrId::STR_PUBLISHER_FONTS, &S::publisherFonts,
            LABELS<StrId::STR_STATE_OFF, StrId::STR_PUBLISHER_FONTS_ACCENTS, StrId::STR_PUBLISHER_FONTS_ALL>,
            "publisherFonts", StrId::STR_CAT_READER, TEXT_SETTINGS),
+    choice(StrId::STR_TEXT_INK, &S::textInk,
+           LABELS<StrId::STR_TEXT_INK_CRISP, StrId::STR_TEXT_INK_RICH, StrId::STR_TEXT_INK_FINE,
+                  StrId::STR_TEXT_INK_SQUARE>,
+           "textInk", StrId::STR_CAT_READER, TEXT_SETTINGS),
 #endif
     toggle(StrId::STR_FOCUS_READING, &S::focusReadingEnabled, "focusReadingEnabled", StrId::STR_CAT_READER,
            TEXT_SETTINGS),

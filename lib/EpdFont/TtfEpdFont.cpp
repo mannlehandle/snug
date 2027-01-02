@@ -16,6 +16,8 @@
 #include "ShapingTokens.h"
 
 namespace {
+// Ink::Rich widens outlines by this fraction of the em: about a sixth of a pixel at 14 pt.
+constexpr uint32_t RICH_INK_DIVISOR = 180;
 
 // Cache growth policy: PsramAlloc ABORTS when fiFontMalloc fails, and vector
 // doubling transiently needs old+new blocks, so every cache expansion must be
@@ -266,7 +268,7 @@ void TtfEpdFont::initFace(Face& f) {
   f.initFailures = 0;
   f.inited = true;
   if (f.ready) {
-    // Full auto-hinting + stem darkening pair with the BW-aware quantizer in
+    // Square: full auto-hinting + stem darkening pair with the BW-aware quantizer in
     // faultGlyph: the 50% ink threshold needs stems snapped to full-coverage
     // pixels or strokes break up / vary per letter on BW page turns (see
     // platformio.ini's FREEINK_FONT_ENABLE_AUTOHINT note). Auto (both axes)
@@ -274,10 +276,13 @@ void TtfEpdFont::initFace(Face& f) {
     // so the ink threshold prints the same-width stem as 1px or 2px depending
     // on each glyph's horizontal phase — visibly uneven letter weights. Auto
     // equalizes stem widths across the face. Darkening nudges borderline-thin
-    // strokes over the threshold.
+    // strokes over the threshold. The other inks trade that evenness for the
+    // designed letter widths, which the gray edge levels carry well enough.
+    using Hinting = freeink::font::FtFont::HintingMode;
     freeink::font::FtFont::RenderOptions ro;
-    ro.hinting = freeink::font::FtFont::HintingMode::Auto;
-    ro.stemDarkening = true;
+    ro.hinting = ink_ == Ink::Square ? Hinting::Auto : ink_ == Ink::Rich ? Hinting::None : Hinting::Light;
+    ro.stemDarkening = ink_ != Ink::Rich;
+    if (ink_ == Ink::Rich) ro.embolden26_6 = static_cast<int32_t>(size26_6_ / RICH_INK_DIVISOR);
     if (!f.ft->setRenderOptions(ro)) {
       LOG_ERR("TTF", "Auto hinting unavailable (FREEINK_FONT_ENABLE_AUTOHINT not compiled)");
     }
@@ -568,6 +573,9 @@ const EpdGlyph* TtfEpdFont::faultGlyph(Face& f, const uint32_t cp, const bool al
     if (bmpVec.size() < bmpUsed + bytes) bmpVec.resize(bmpUsed + bytes, 0);
     uint8_t* dst = bmpVec.data() + bmpUsed;
     for (size_t i = 0; i < bytes; ++i) dst[i] = 0;
+    // Rich has the weight already, and Fine wants less of it.
+    const Ink ink = master_ ? master_->ink_ : ink_;
+    const bool lighter = ink == Ink::Rich || ink == Ink::Fine;
     for (uint32_t i = 0; i < px; ++i) {
       const uint8_t a = g->pixels[i];
       if (f.twoBit) {
@@ -577,7 +585,7 @@ const EpdGlyph* TtfEpdFont::faultGlyph(Face& f, const uint32_t cp, const bool al
         // page-turn pass inks ANY nonzero level, so the 25% start is what
         // gives CJK strokes their full weight; starting at 50% rendered
         // visibly thinner than cpfont.
-        const uint8_t v = a < 64 ? 0 : a < 128 ? 1 : a < 192 ? 2 : 3;
+        const uint8_t v = lighter ? (a < 88 ? 0 : a < 144 ? 1 : a < 200 ? 2 : 3) : (a < 64 ? 0 : a < 128 ? 1 : a < 192 ? 2 : 3);
         dst[i >> 2] |= static_cast<uint8_t>(v << ((3 - (i & 3)) * 2));
       } else if (a >= 128) {
         dst[i >> 3] |= static_cast<uint8_t>(1u << (7 - (i & 7)));
@@ -709,7 +717,7 @@ bool TtfEpdFont::readSfntHeader(const Source& src, const bool noteFailure, uint3
 }
 
 uint32_t TtfEpdFont::contentKey() const {
-  uint32_t hash = fnv1a::OFFSET_BASIS;
+  uint32_t hash = fnv1a::hash(&ink_, sizeof(ink_));
   for (const Source& src : sources_) {
     const auto size = static_cast<uint32_t>(src.present ? (src.streamed ? src.fileSize : src.len) : 0);
     hash = fnv1a::hash(&size, sizeof(size), hash);

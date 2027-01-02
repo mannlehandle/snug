@@ -34,12 +34,14 @@ constexpr StrId STYLE_ROW_NAME_IDS[] = {StrId::STR_FOCUS_READING,          StrId
                                         StrId::STR_HYPHENATION_NO_PREVIEW, StrId::STR_EMBEDDED_STYLE_NO_PREVIEW,
                                         StrId::STR_TEXT_AA_NO_PREVIEW,
 #if CROSSPOINT_VECTOR_FONTS
-                                        StrId::STR_PUBLISHER_FONTS
+                                        StrId::STR_PUBLISHER_FONTS, StrId::STR_TEXT_INK
 #endif
 };
 #if CROSSPOINT_VECTOR_FONTS
 constexpr StrId PUBLISHER_FONTS_IDS[] = {StrId::STR_STATE_OFF, StrId::STR_PUBLISHER_FONTS_ACCENTS,
                                          StrId::STR_PUBLISHER_FONTS_ALL};
+constexpr StrId INK_IDS[] = {StrId::STR_TEXT_INK_CRISP, StrId::STR_TEXT_INK_RICH, StrId::STR_TEXT_INK_FINE,
+                             StrId::STR_TEXT_INK_SQUARE};
 #endif
 
 int findCurrentFontIndex(const SdCardFontRegistry* registry, const char* sdFontFamilyName, uint8_t fontFamily) {
@@ -241,6 +243,8 @@ void TextSettingsActivity::buildScreen(UiScreen& screen) {
         if (i == static_cast<int>(StyleRow::PublisherFonts)) {
           const uint8_t v = SETTINGS.publisherFonts;
           rowValues_[i] = I18N.get(v < std::size(PUBLISHER_FONTS_IDS) ? PUBLISHER_FONTS_IDS[v] : StrId::STR_STATE_OFF);
+        } else if (i == static_cast<int>(StyleRow::Ink)) {
+          rowValues_[i] = I18N.get(INK_IDS[SETTINGS.textInk < std::size(INK_IDS) ? SETTINGS.textInk : 0]);
         }
         break;
 #endif
@@ -279,7 +283,7 @@ const char* TextSettingsActivity::confirmLabelText() const {
       return ringPos() - 1 == static_cast<int>(LayoutRow::ParaSpacing) ? tr(STR_TOGGLE) : tr(STR_SELECT);
     case Tab::Style:
 #if CROSSPOINT_VECTOR_FONTS
-      if (ringPos() - 1 == static_cast<int>(StyleRow::PublisherFonts)) return tr(STR_SELECT);
+      if (ringPos() - 1 >= static_cast<int>(StyleRow::PublisherFonts)) return tr(STR_SELECT);
 #endif
       return tr(STR_TOGGLE);
     default:
@@ -518,6 +522,18 @@ void TextSettingsActivity::confirmStyleRow(int row) {
       optionPopup_.show(StrId::STR_PUBLISHER_FONTS, PUBLISHER_FONTS_IDS,
                         static_cast<int>(std::size(PUBLISHER_FONTS_IDS)), SETTINGS.publisherFonts, [](int idx) {
                           SETTINGS.publisherFonts = static_cast<uint8_t>(idx);
+                          SETTINGS.saveToFile();
+                        });
+      requestUpdate();
+      return;
+    case StyleRow::Ink:
+      optionPopup_.show(StrId::STR_TEXT_INK, INK_IDS, static_cast<int>(std::size(INK_IDS)), SETTINGS.textInk,
+                        [this](int idx) {
+                          {
+                            RenderLock lock;  // replaces the font the render task may be drawing with
+                            SETTINGS.textInk = static_cast<uint8_t>(idx);
+                            sdFontSystem.ensureLoaded(renderer, /*retryUnavailable=*/false);
+                          }
                           SETTINGS.saveToFile();
                         });
       requestUpdate();

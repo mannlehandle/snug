@@ -48,6 +48,7 @@ class TextSettingsActivity final : public UiTabListActivity {
     AntiAliasing,
 #if CROSSPOINT_VECTOR_FONTS
     PublisherFonts,  // option popup, not a checkbox
+    Ink,             // option popup, not a checkbox
 #endif
     Count
   };

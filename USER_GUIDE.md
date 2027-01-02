@@ -319,6 +319,11 @@ Settings are grouped into **System**, **Display**, **Reader**, **Controls**, **L
 
 - **Dictionary**: Select the StarDict dictionary used for word lookups while reading, or "None" to disable lookups. *(Only shown when at least one dictionary folder exists under `/dictionaries/` on the SD card — see [docs/dictionary.md](docs/dictionary.md) for setup and usage.)*
 
+- **Ink**: How text in `.ttf` and `.otf` fonts is drawn, on devices with external RAM. Open **Text Settings → Style**. It does not change built-in fonts or `.cpfont` files.
+  - "Crisp" (default) - True letter shapes with sharp top and bottom edges
+  - "Rich" - True letter shapes, slightly heavier
+  - "Fine" - Like "Crisp", but lighter
+  - "Square" - Letters fitted to the pixel grid, with even strokes
 - **Text Anti-Aliasing**: Whether to show smooth grey edges (anti-aliasing) on text in reading mode. Note this slows down page turns slightly.
 
 - **Images**: How embedded images (JPG/PNG/GIF) in EPUB files are shown. GIFs render only the first frame; interlaced GIFs are not supported.

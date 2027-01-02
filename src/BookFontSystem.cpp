@@ -98,6 +98,7 @@ void BookFontSystem::close() {
 int BookFontSystem::fontIdFor(const uint32_t family, const uint8_t pointSize) {
   uint32_t hash = fnv1a::hash(&family, sizeof(family));
   hash = fnv1a::hash(&pointSize, 1, hash);
+  hash = fnv1a::hash(&SETTINGS.textInk, 1, hash);
   hash ^= 0x424B4600u;  // "BKF\0" salt keeps book fonts apart from reader and variant ids
   const int id = static_cast<int>(hash);
   return id != 0 ? id : 1;
@@ -181,6 +182,7 @@ bool BookFontSystem::loadFont(Family& family, const uint8_t pointSize, const int
     const auto& bytes = family.bytes[role];
     if (!bytes.empty()) font->addResidentSource(static_cast<uint8_t>(role), bytes.data(), bytes.size());
   }
+  font->setInk(static_cast<TtfEpdFont::Ink>(SETTINGS.textInk));
   if (!font->load(pointSize, /*twoBit=*/true, /*glyphCacheBytes=*/64 * 1024, /*maxGlyphs=*/512)) {
     LOG_ERR("BKF", "Failed to load embedded font @%upt", pointSize);
     return false;

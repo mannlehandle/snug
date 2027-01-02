@@ -181,6 +181,7 @@ class SdCardFontSystem {
   TtfSource sourceSlots_[2][4];
   // Zero for an unused slot or one missing a selected style.
   uint32_t sourceSlotGenerations_[2] = {};
+  uint8_t ttfInk_ = 0;  // SETTINGS.textInk that ttf_ was loaded with
   std::unique_ptr<TtfEpdFont> ttf_;
   TtfSource* ttfSources_ = nullptr;
   std::string ttfFamily_;     // loaded vector family name ("" = none)

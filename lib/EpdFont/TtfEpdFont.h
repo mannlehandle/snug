@@ -59,6 +59,17 @@ class TtfEpdFont {
   // Style roles for source slots.
   enum Style : uint8_t { Regular = 0, Bold = 1, Italic = 2, BoldItalic = 3 };
 
+  // How outlines become pixels. Saved in settings by value, so only append.
+  enum class Ink : uint8_t {
+    Crisp,   // true widths, edges sharpened top and bottom only
+    Rich,    // unhinted, slightly heavier
+    Fine,    // Crisp, with faint edge pixels left out
+    Square,  // both axes fitted to the pixel grid, equal stems
+    Count
+  };
+  // Set BEFORE load(). Sized variants draw with their master's ink.
+  void setInk(Ink ink) { ink_ = ink; }
+
   // Configure a source file for a style role BEFORE calling load(). Regular is
   // required; the rest are optional and upgrade their style to a real design.
   // Resident: bytes borrowed. Streamed: read source borrowed.
@@ -79,7 +90,8 @@ class TtfEpdFont {
 
   // Identifies the configured sources' content: each file's size and sfnt
   // table directory, whose table checksums, offsets and lengths font tools
-  // rewrite when a table changes (renumbered glyphs included). Page caches
+  // rewrite when a table changes (renumbered glyphs included), and the ink,
+  // which changes advances. Page caches
   // store shaped glyph IDs, so a replaced file must not reuse their pages.
   uint32_t contentKey() const;
 
@@ -213,6 +225,7 @@ class TtfEpdFont {
   uint8_t shapingCoverage_[4] = {};
   Source sources_[4];                    // indexed by Style role
   Face faces_[4];                        // 0=regular 1=bold 2=italic 3=bold-italic
+  Ink ink_ = Ink::Square;
   TtfEpdFont* master_ = nullptr;         // if non-null, this is a variant borrowing master's FT faces
   uint8_t faceLocks_[4] = {0, 0, 0, 0};  // face in use by glyph fault (prevents FT_Face deinit)
   uint32_t size26_6_ = 0;                // exact 26.6 ppem (pt @150DPI), no whole-pixel rounding
