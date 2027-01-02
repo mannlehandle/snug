@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstring>
 #include <string>
 
@@ -15,7 +16,6 @@
 #include "TitleFont.h"
 #include "UITheme.h"
 #include "fontIds.h"
-#include "images/snug/SnugTrail.h"
 
 namespace fui = freeink::ui;
 using titleFont::canShow;
@@ -29,8 +29,7 @@ constexpr int ROW_GAP = 20;     // between the small covers
 constexpr int SHADOW = 4;
 constexpr int ICON_SIZE = 32;
 constexpr int HAIRLINE_WIDTH = 72;
-constexpr int BAR_HEIGHT = 10;
-constexpr int ROAD_MIN_WIDTH = 100;
+constexpr int STONE_RING = 12;  // the progress stone for the current place
 constexpr int TITLE_LINES = 5;
 // Cover slots are 3:4, the shape of most covers made for e-readers.
 constexpr int slotHeight(const int width) { return width * 4 / 3; }
@@ -45,35 +44,30 @@ fui::Rect makeRect(const int x, const int y, const int width, const int height) 
                    static_cast<int16_t>(height)};
 }
 
-void drawArt(const GfxRenderer& renderer, const uint8_t* ink, const uint8_t* paper, const int left, const int top,
-             const int width, const int height) {
-  const int stride = (width + 7) / 8;
-  for (int y = 0; y < height; ++y) {
-    for (int x = 0; x < width; ++x) {
-      const int at = y * stride + x / 8;
-      const uint8_t bit = 0x80 >> (x % 8);
-      if (ink[at] & bit) {
-        renderer.drawPixel(left + x, top + y, true);
-      } else if (paper[at] & bit) {
-        renderer.drawPixel(left + x, top + y, false);
-      }
-    }
+// Rounded rectangles turn into diamonds at this size, so draw the circle by rows.
+void drawStone(const GfxRenderer& renderer, const int centerX, const int centerY, const int size, const bool black) {
+  const float radius = size / 2.0f;
+  for (int row = 0; row < size; ++row) {
+    const float fromMiddle = row + 0.5f - radius;
+    const int half = static_cast<int>(std::lround(std::sqrt(radius * radius - fromMiddle * fromMiddle)));
+    renderer.fillRect(centerX - half, centerY - size / 2 + row, half * 2, 1, black);
   }
 }
 
-// The book as a road to the pub: a line behind the reader, dots still to go.
-void drawRoad(const GfxRenderer& renderer, const fui::Rect rect, const int percent) {
-  constexpr int MARKER = 12;
-  constexpr int DOT_GAP = 8;
-  const int pubLeft = rect.right() - TRAIL_PUB_WIDTH;
-  const int ground = rect.bottom() - 3;
-  const int last = pubLeft - MARKER - 2;
-  const int marker = rect.x + std::max(0, last - rect.x) * std::clamp(percent, 0, 100) / 100;
-  if (marker > rect.x) renderer.fillRect(rect.x, ground - 1, marker - rect.x, 2);
-  for (int x = pubLeft - DOT_GAP; x > marker + MARKER + 3; x -= DOT_GAP) renderer.fillRect(x, ground - 1, 2, 2);
-  renderer.fillRoundedRect(marker, ground - MARKER / 2, MARKER, MARKER, MARKER / 2, Color::Black);
-  drawArt(renderer, TrailPubInk, TrailPubPaper, pubLeft, rect.bottom() - TRAIL_PUB_HEIGHT, TRAIL_PUB_WIDTH,
-          TRAIL_PUB_HEIGHT);
+// The book as a row of stepping stones: filled behind the reader, a ring where
+// they stand, and small ones still to come.
+void drawStones(const GfxRenderer& renderer, const fui::Rect rect, const int percent) {
+  constexpr int STONES = 12;
+  constexpr int READ = 8;
+  constexpr int AHEAD = 4;
+  const int current = std::clamp(percent, 0, 100) * STONES / 100;
+  const int middle = rect.y + rect.height / 2;
+  for (int i = 0; i < STONES; ++i) {
+    const int center = rect.x + STONE_RING / 2 + (rect.width - STONE_RING) * i / (STONES - 1);
+    const int size = i < current ? READ : i == current ? STONE_RING : AHEAD;
+    drawStone(renderer, center, middle, size, true);
+    if (i == current) drawStone(renderer, center, middle, STONE_RING - 4, false);
+  }
 }
 }  // namespace
 
@@ -233,11 +227,11 @@ void CoverGridHomeUi::drawBedsideCurrent(UiScreen& screen, const fui::Rect area,
   const int x = cover.right() + COLUMN_GAP;  // a narrow cover leaves its title more room
   const int width = area.right() - x;
 
-  // The progress bar sits level with the foot of the cover. Tapping the cover opens the book.
+  // The progress stones sit level with the foot of the cover. Tapping the cover opens the book.
   const bool large = canShow(renderer, UI_20_DIGITS_FONT_ID, progressText);
   const int percentFont = large ? UI_20_DIGITS_FONT_ID : UI_12_FONT_ID;
   const int percentHeight = renderer.getLineHeight(percentFont);
-  const int textBottom = progress < 0 ? area.bottom() : area.bottom() - BAR_HEIGHT - 4 - percentHeight - 8;
+  const int textBottom = progress < 0 ? area.bottom() : area.bottom() - STONE_RING - 4 - percentHeight - 8;
 
   const std::string title = shortTitle(book.title);
   // Lighter than the menus, so the title leads.
@@ -279,21 +273,10 @@ void CoverGridHomeUi::drawBedsideCurrent(UiScreen& screen, const fui::Rect area,
   }
   if (progress < 0) return;
 
-  // A road where the title leaves room for one, otherwise a plain bar.
-  const auto percentStyle = large ? EpdFontFamily::REGULAR : EpdFontFamily::BOLD;
-  const int roadTop = area.bottom() - percentHeight - 8 - TRAIL_PUB_HEIGHT;
-  if (width >= ROAD_MIN_WIDTH && roadTop >= y + 10) {
-    drawRoad(renderer, makeRect(x, roadTop, width, TRAIL_PUB_HEIGHT), progress);
-    renderer.drawText(percentFont, x, area.bottom() - percentHeight, progressText, true, percentStyle);
-    return;
-  }
-  const int barTop = area.bottom() - BAR_HEIGHT;
-  renderer.drawRoundedRect(x, barTop + 2, width, BAR_HEIGHT - 4, 1, (BAR_HEIGHT - 4) / 2, true);
-  const int filled = width * std::min(progress, 100) / 100;
-  if (filled > 0) {
-    renderer.fillRoundedRect(x, barTop, std::max(filled, BAR_HEIGHT), BAR_HEIGHT, BAR_HEIGHT / 2, Color::Black);
-  }
-  renderer.drawText(percentFont, x, barTop - 4 - percentHeight, progressText, true, percentStyle);
+  const int stonesTop = area.bottom() - STONE_RING;
+  drawStones(renderer, makeRect(x, stonesTop, width, STONE_RING), progress);
+  renderer.drawText(percentFont, x, stonesTop - 4 - percentHeight, progressText, true,
+                    large ? EpdFontFamily::REGULAR : EpdFontFamily::BOLD);
 }
 
 void CoverGridHomeUi::drawBedsideNav(UiScreen& screen, const fui::Rect rect) {
