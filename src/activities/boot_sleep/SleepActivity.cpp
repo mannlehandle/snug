@@ -36,8 +36,8 @@
 #include "components/UITheme.h"
 #include "components/themes/snug/SnugTheme.h"
 #include "fontIds.h"
-#include "images/Logo120.h"
 #include "images/MoonIcon.h"
+#include "images/snug/SnugLogo.h"
 #include "journal/HighlightIndex.h"
 #include "util/ProductName.h"
 
@@ -997,14 +997,14 @@ void SleepActivity::renderDefaultSleepScreen() const {
   const auto pageHeight = renderer.getScreenHeight();
 
   renderer.clearScreen();
-  renderer.drawImage(Logo120, (pageWidth - 120) / 2, (pageHeight - 120) / 2, 120, 120);
   renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2 + 70, productName(), true, EpdFontFamily::BOLD);
   renderer.drawCenteredText(SMALL_FONT_ID, pageHeight / 2 + 95, tr(STR_SLEEPING));
 
   // Make sleep screen dark unless light is selected in settings
-  if (SETTINGS.sleepScreen != CrossPointSettings::SLEEP_SCREEN_MODE::LIGHT) {
-    renderer.invertScreen();
-  }
+  const bool dark = SETTINGS.sleepScreen != CrossPointSettings::SLEEP_SCREEN_MODE::LIGHT;
+  if (dark) renderer.invertScreen();
+  renderer.drawImage(dark ? SnugLogoDark : SnugLogo, (pageWidth - SNUG_LOGO_SIZE) / 2,
+                     pageHeight / 2 - SNUG_LOGO_SIZE / 2 - 24, SNUG_LOGO_SIZE, SNUG_LOGO_SIZE);
 
   renderer.displayBuffer(kSleepClean);
 }
