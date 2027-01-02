@@ -1,5 +1,16 @@
 [
   {
+    "id": "snug.0.19",
+    "name": "Snug 0.19",
+    "note": "Stepping stones for your progress, and double taps that ignore you switching hands.",
+    "builds": {
+      "picco": {
+        "file": "firmware/snug.0.19-picco.bin",
+        "sha256": "80e664860d998ab64d1dd1d106268a0e7a0a4016bf7e5bf10d9e1d96932ea7aa"
+      }
+    }
+  },
+  {
     "id": "snug.0.18",
     "name": "Snug 0.18",
     "note": "The Snug fox on the start-up and sleep screens.",
