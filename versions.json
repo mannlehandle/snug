@@ -15,6 +15,10 @@
       "eego_a4": {
         "file": "firmware/snug.0.16-eego_a4.bin",
         "sha256": "ad121b958c40bdfdae995136c2087683c46ee442d881b9786076b300d1879254"
+      },
+      "x4": {
+        "file": "firmware/snug.0.16-x3.bin",
+        "sha256": "3428da97944633b5590d64c980e5769b2ad43044ea105f45f124be2f1a4eb5eb"
       }
     }
   },
