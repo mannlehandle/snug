@@ -155,6 +155,28 @@ bool readingSessionLog::append(const std::string& document, const std::string& b
   return written;
 }
 
+void readingSessionLog::forEach(const std::function<void(const Session&)>& visit) {
+  if (!Storage.exists(LOG_PATH)) return;
+  HalFile file = Storage.open(LOG_PATH);
+  if (!file) return;
+  // On the heap: callers run on tasks with small stacks.
+  const auto line = makeUniqueNoThrow<char[]>(MAX_LINE + 1);
+  if (!line) return;
+  size_t offset = 0;
+  JsonDocument entry;
+  while (readLine(file, offset, line.get(), MAX_LINE + 1)) {
+    if (!SyncRequest::parse(entry, line.get(), strlen(line.get()))) continue;
+    const Session session{entry["path"] | "",
+                          entry["title"] | "",
+                          entry["start"] | static_cast<int64_t>(0),
+                          entry["secs"] | static_cast<uint32_t>(0),
+                          entry["tz"] | 0,
+                          entry["from"] | static_cast<uint16_t>(0),
+                          entry["to"] | static_cast<uint16_t>(0)};
+    if (session.start >= MIN_START && session.seconds <= MAX_SECONDS) visit(session);
+  }
+}
+
 bool readingSessionLog::upload(SyncRequest& sync) {
   if (!Storage.exists(LOG_PATH)) return true;
   HalFile file = Storage.open(LOG_PATH);

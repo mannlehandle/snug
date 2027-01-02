@@ -7,7 +7,8 @@
 #include "BookThemes.h"
 
 namespace {
-themes::BookTerms collect(const std::vector<std::string>& subjects, const std::string& blurb = "", size_t piece = 1000) {
+themes::BookTerms collect(const std::vector<std::string>& subjects, const std::string& blurb = "",
+                          size_t piece = 1000) {
   themes::Collector collector;
   for (const auto& subject : subjects) {
     for (size_t i = 0; i < subject.size(); i += piece) {
@@ -51,7 +52,9 @@ TEST(BookThemes, SplitsCombinedSubjects) {
 
 // Publishers, Project Gutenberg and libraries each write subjects their own way.
 TEST(BookThemes, ReadsOtherCataloguesSubjects) {
-  const auto has = [](const themes::BookTerms& book, const char* tag) { return book.weight(only(collect({tag}))) == 1; };
+  const auto has = [](const themes::BookTerms& book, const char* tag) {
+    return book.weight(only(collect({tag}))) == 1;
+  };
   EXPECT_TRUE(has(collect({"FICTION / Romance / Historical / Regency"}), "Regency"));
   EXPECT_TRUE(has(collect({"Detective and mystery stories"}), "Mystery"));
   EXPECT_TRUE(has(collect({"Detective and mystery stories"}), "Detective"));

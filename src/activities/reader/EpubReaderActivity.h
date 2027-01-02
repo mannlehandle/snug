@@ -176,6 +176,12 @@ class EpubReaderActivity final : public ReaderActivity {
   // Chapter title shown in the status bar, cached per spine item.
   mutable int statusTitleSpine = -1;
   mutable std::string statusTitle;
+  // Text on an average page of this chapter, worked out once for each page count.
+  mutable int averagePageSpine = -1;
+  mutable uint16_t averagePageCount = 0;
+  mutable uint32_t averagePageCharacters = 0;
+  // Empty while it can't be told: nothing learned yet, or a chapter of one page.
+  std::string timeLeftTitle() const;
 
   static constexpr int BUILD_PAGES_PER_CHUNK = 8;
   static constexpr int BACKGROUND_BUILD_PAGES_PER_TICK = 2;
@@ -300,6 +306,9 @@ class EpubReaderActivity final : public ReaderActivity {
   // date unverified); OK exits, "Sync time" (when offered) verifies the
   // clock over Wi-Fi and reopens the book.
   OptionPopup loadFailurePopup;
+  // Shown before the first page of a book left alone for a week or more.
+  OptionPopup welcomeBackPopup;
+  void offerRecap();
   // Protection error captured by loadBook() for handleLoadFailure(); the
   // failed Epub itself does not outlive loadBook().
   std::string loadProtectionError;

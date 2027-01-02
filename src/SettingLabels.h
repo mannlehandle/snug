@@ -30,7 +30,8 @@ inline constexpr StrId PROGRESS_BAR_THICKNESS_IDS[] = {StrId::STR_PROGRESS_BAR_T
                                                        StrId::STR_PROGRESS_BAR_THICK};
 static_assert(std::size(PROGRESS_BAR_THICKNESS_IDS) == CrossPointSettings::STATUS_BAR_PROGRESS_BAR_THICKNESS_COUNT);
 
-inline constexpr StrId STATUS_BAR_TITLE_IDS[] = {StrId::STR_BOOK, StrId::STR_CHAPTER, StrId::STR_HIDE};
+inline constexpr StrId STATUS_BAR_TITLE_IDS[] = {StrId::STR_BOOK, StrId::STR_CHAPTER, StrId::STR_HIDE,
+                                                 StrId::STR_TIME_LEFT};
 static_assert(std::size(STATUS_BAR_TITLE_IDS) == CrossPointSettings::STATUS_BAR_TITLE_COUNT);
 
 inline constexpr StrId XTC_STATUS_BAR_IDS[] = {StrId::STR_HIDE, StrId::STR_BOTTOM, StrId::STR_TOP};

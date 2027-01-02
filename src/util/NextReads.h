@@ -25,6 +25,11 @@ void pruneFinishedUpNext();
 // here.
 void appendUpNext(std::vector<RecentBook>& books, size_t maxBooks);
 
+// What to read after finishing finishedPath: the reading list in order, then unread
+// books like it. upNextCount says how many came from the list. Changes nothing, so
+// the render task may call it.
+std::vector<RecentBook> booksToReadAfter(const std::string& finishedPath, size_t maxBooks, size_t& upNextCount);
+
 // Unread books from the library index most like the current book: a shared author
 // (at most two books), genre, theme and folder each count. The picks stay put
 // until the current book or the library changes, more themes have been read, or

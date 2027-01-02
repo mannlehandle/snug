@@ -12,10 +12,14 @@
 
 #include "CoverGridHomeUi.h"
 #include "CrossPointSettings.h"
+#include "TitleFont.h"
 #include "UITheme.h"
 #include "fontIds.h"
 
 namespace fui = freeink::ui;
+using titleFont::canShow;
+using titleFont::shortTitle;
+using titleFont::wordsFit;
 namespace {
 constexpr fui::ActionId SELECT = 1;
 constexpr int SIDE_MARGIN = 32;
@@ -29,41 +33,6 @@ constexpr int BAR_HEIGHT = 10;
 constexpr int TITLE_LINES = 5;
 // Cover slots are 3:4, the shape of most covers made for e-readers.
 constexpr int slotHeight(const int width) { return width * 4 / 3; }
-
-// The Bedside faces are built in only: a custom UI Font, or text they cannot show
-// (they have no fallback fonts), takes the regular UI face instead.
-bool canShow(const GfxRenderer& renderer, const int fontId, const char* text) {
-  if (SETTINGS.uiFontFamilyName[0] != '\0') return false;
-  const auto& fonts = renderer.getFontMap();
-  const auto font = fonts.find(fontId);
-  if (font == fonts.end()) return false;
-  auto cursor = reinterpret_cast<const unsigned char*>(text);
-  while (const uint32_t cp = utf8NextCodepoint(&cursor)) {
-    if (!font->second.hasCodepoint(cp)) return false;
-  }
-  return true;
-}
-
-bool wordsFit(const GfxRenderer& renderer, const int fontId, const EpdFontFamily::Style style, const std::string& text,
-              const int width) {
-  size_t start = 0;
-  while (start < text.size()) {
-    const size_t end = std::min(text.find(' ', start), text.size());
-    if (renderer.getTextWidth(fontId, text.substr(start, end - start).c_str(), style) > width) return false;
-    start = end + 1;
-  }
-  return true;
-}
-
-// "Blacktail: A Novel" reads better as "Blacktail" in a narrow column.
-std::string shortTitle(const std::string& title) {
-  constexpr const char* SUFFIX = ": A Novel";
-  const size_t length = std::strlen(SUFFIX);
-  if (title.size() > length && strcasecmp(title.c_str() + title.size() - length, SUFFIX) == 0) {
-    return title.substr(0, title.size() - length);
-  }
-  return title;
-}
 
 fui::Rect grow(const fui::Rect rect, const int by) {
   return fui::Rect{static_cast<int16_t>(rect.x - by), static_cast<int16_t>(rect.y - by),

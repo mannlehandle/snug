@@ -65,10 +65,13 @@
 #include "clippings/ClippingsManager.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
+#include "sync/ReadingSessionLog.h"
 #include "sync/SyncEngine.h"
+#include "util/BookHistory.h"
 #include "util/BookmarkUtil.h"
 #include "util/ButtonNavigator.h"
 #include "util/PluginEvents.h"
+#include "util/ReadingTime.h"
 #include "util/ScreenshotUtil.h"
 
 namespace {
@@ -349,14 +352,37 @@ bool EpubReaderActivity::loadBook() {
   if (!progressLoaded) fallbackSpineIndex = currentSpineIndex;
 
   // A finished book reopens on its last page.
-  if (isAtEndOfBook()) onReturnFromEndOfBook();
+  const bool finished = isAtEndOfBook();
+  if (finished) onReturnFromEndOfBook();
 
   loadLinkStack();
   loadCachedBookmarks();
   if (!CLIPPINGS.loadForBook(epub->getPath(), epub->getTitle(), epub->getAuthor(), "epub")) {
     LOG_ERR("CLIP", "Failed to load clippings for %s", epub->getPath().c_str());
   }
+  if (progressLoaded && !finished) offerRecap();
   return true;
+}
+
+void EpubReaderActivity::offerRecap() {
+  constexpr int64_t DAY_SECONDS = 86400;
+  constexpr int MIN_DAYS = 7;
+  constexpr int8_t RECAP_PAGES = 2;
+  const int64_t now = readingSessionLog::clockNow();
+  if (now <= 0 || (currentSpineIndex == 0 && nextPageNumber == 0)) return;
+  const BookHistory history = loadBookHistory(bookPath);
+  if (history.empty() || history.lastRead > now) return;
+  const int days = static_cast<int>(std::min<int64_t>((now - history.lastRead) / DAY_SECONDS, 9999));
+  if (days < MIN_DAYS) return;
+  char message[96];
+  snprintf(message, sizeof(message), tr(STR_WELCOME_BACK_DAYS), days);
+  const char* options[] = {tr(STR_CARRY_ON), tr(STR_RECAP_PAGES)};
+  welcomeBackPopup.showMessage(
+      tr(STR_WELCOME_BACK), message, options, 2, 0,
+      [this](const int index) {
+        if (index == 1) pendingManualTurn = -RECAP_PAGES;
+      },
+      epub->getTitle().c_str());
 }
 
 ChapterPosition EpubReaderActivity::chapterPosition() const {
@@ -797,6 +823,10 @@ void EpubReaderActivity::openClippings() {
 void EpubReaderActivity::loop() {
   if (loadFailurePopup.isActive()) {
     loadFailurePopup.handleInput(mappedInput, [this] { requestUpdate(); });
+    return;
+  }
+  if (welcomeBackPopup.isActive()) {
+    welcomeBackPopup.handleInput(mappedInput, [this] { requestUpdate(); });
     return;
   }
   if (!epub) {
@@ -1815,6 +1845,11 @@ void EpubReaderActivity::render(RenderLock&& lock) {
     loadFailurePopup.processRender(renderer, mappedInput);
     return;
   }
+  if (welcomeBackPopup.isActive()) {
+    renderer.clearScreen();
+    welcomeBackPopup.processRender(renderer, mappedInput);
+    return;
+  }
   ReaderActivity::render(std::move(lock));
 }
 
@@ -2207,6 +2242,11 @@ void EpubReaderActivity::renderBook() {
     LOG_DBG("ERS", "Rendered page in %dms", millis() - start);
     lastRenderCompleteMs = millis();
     markPageRendered();
+    if (automaticPageTurnActive) {
+      readingPace.pause();
+    } else if (currentPageVisibleOffset) {
+      readingPace.pageShown(lastRenderCompleteMs, currentSpineIndex, section->currentPage, *currentPageVisibleOffset);
+    }
   }
 
   const int estimatedTotalPages = section->estimatedTotalPages();
@@ -2926,6 +2966,19 @@ bool EpubReaderActivity::drawClippingHighlights(const Page& page, const int font
   return highlightedWords != 0;
 }
 
+std::string EpubReaderActivity::timeLeftTitle() const {
+  if (!section || !readingPace.known() || section->pageCount < 2 || !currentPageVisibleOffset) return {};
+  if (averagePageSpine != currentSpineIndex || averagePageCount != section->pageCount) {
+    const uint16_t lastPage = section->pageCount - 1;
+    averagePageCharacters = section->getVisibleTextOffsetForPage(lastPage).value_or(0) / lastPage;
+    averagePageSpine = currentSpineIndex;
+    averagePageCount = section->pageCount;
+  }
+  const uint32_t chapterEnd = averagePageCharacters * section->estimatedTotalPages();
+  if (chapterEnd <= *currentPageVisibleOffset) return {};
+  return timeLeftInChapter(readingPace.minutesFor(chapterEnd - *currentPageVisibleOffset));
+}
+
 void EpubReaderActivity::renderStatusBar() const {
   const int currentPage = section ? section->currentPage + 1 : 1;
   const float pageCount = section ? section->estimatedTotalPages() : 1;
@@ -2954,7 +3007,12 @@ void EpubReaderActivity::renderStatusBar() const {
     if (statusBarHeight == 0 || statusBarHeight == UITheme::getInstance().getProgressBarHeight()) {
       textYOffset += UITheme::getInstance().getMetrics().statusBarVerticalMargin;
     }
-  } else if (sb.titleMode == CrossPointSettings::STATUS_BAR_TITLE::CHAPTER_TITLE) {
+  } else if (sb.titleMode == CrossPointSettings::STATUS_BAR_TITLE::TIME_LEFT) {
+    title = timeLeftTitle();
+  } else if (sb.titleMode == CrossPointSettings::STATUS_BAR_TITLE::BOOK_TITLE) {
+    title = epub ? epub->getTitle() : "";
+  }
+  if (title.empty() && sb.usesChapterTitle()) {
     // The lookup reads book.bin; a page render draws the bar several times.
     if (statusTitleSpine != currentSpineIndex && epub) {
       const int tocIndex = epub->getTocIndexForSpineIndex(currentSpineIndex);
@@ -2962,8 +3020,6 @@ void EpubReaderActivity::renderStatusBar() const {
       statusTitleSpine = currentSpineIndex;
     }
     title = epub ? statusTitle : tr(STR_UNNAMED);
-  } else if (sb.titleMode == CrossPointSettings::STATUS_BAR_TITLE::BOOK_TITLE) {
-    title = epub ? epub->getTitle() : "";
   }
 
   GUI.drawStatusBar(renderer, bookProgress, currentPage, pageCount, title, 0, textYOffset, true, currentPageBookmarked,

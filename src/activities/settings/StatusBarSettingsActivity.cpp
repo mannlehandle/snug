@@ -12,6 +12,7 @@
 #include "SettingLabels.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
+#include "util/ReadingTime.h"
 
 namespace fui = freeink::ui;
 
@@ -229,6 +230,8 @@ void StatusBarSettingsActivity::render(RenderLock&&) {
     title = tr(STR_EXAMPLE_BOOK);
   } else if (SETTINGS.statusBarTitle == CrossPointSettings::STATUS_BAR_TITLE::CHAPTER_TITLE) {
     title = tr(STR_EXAMPLE_CHAPTER);
+  } else if (SETTINGS.statusBarTitle == CrossPointSettings::STATUS_BAR_TITLE::TIME_LEFT) {
+    title = timeLeftInChapter(12);
   }
 
   // Anchor the preview as a footer directly above the button hints.

@@ -20,6 +20,9 @@ class CrossPointState : public PersistableStore<CrossPointState> {
   uint32_t sleepOverlayLcgState = 0;
   uint8_t readerActivityLoadCount = 0;
   bool lastSleepFromReader = false;
+  // The reading pace learned so far: see ReadingPace.
+  uint32_t readingPaceMs = 0;
+  uint32_t readingPaceCharacters = 0;
   bool showBootScreen = true;
 
   static const char* getFilePath() { return "/.crosspoint/state.json"; }

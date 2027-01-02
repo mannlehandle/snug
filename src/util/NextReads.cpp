@@ -6,6 +6,7 @@
 #include <Memory.h>
 
 #include <algorithm>
+#include <iterator>
 
 #include "ReadingListStore.h"
 #include "util/BookProgress.h"
@@ -43,8 +44,9 @@ void scoreThemes(Candidate* candidates, const size_t count, const uint32_t curre
   std::sort(candidates, candidates + count,
             [](const Candidate& a, const Candidate& b) { return a.fileSize < b.fileSize; });
   const auto find = [&](const uint32_t size) {
-    return std::lower_bound(candidates, candidates + count, size,
-                            [](const Candidate& candidate, const uint32_t value) { return candidate.fileSize < value; });
+    return std::lower_bound(candidates, candidates + count, size, [](const Candidate& candidate, const uint32_t value) {
+      return candidate.fileSize < value;
+    });
   };
   themes::Matcher matcher(current);
   book_themes::forEach([&](const themes::BookTerms& book) {
@@ -216,4 +218,36 @@ void appendSuggestions(std::vector<RecentBook>& books, const size_t maxBooks, li
     lastPicks.themeRevision = book_themes::revision();
   }
   books.insert(books.end(), lastPicks.books.begin(), lastPicks.books.end());
+}
+
+std::vector<RecentBook> booksToReadAfter(const std::string& finishedPath, const size_t maxBooks, size_t& upNextCount) {
+  std::vector<RecentBook> books{{finishedPath, "", "", ""}};  // what the picks are like
+  const size_t wanted = maxBooks + 1;
+  const auto add = [&](const ReadingListStore::Book& entry) {
+    RecentBook book{entry.path, entry.title, entry.author, ""};
+    if (entry.path.empty() || books.size() >= wanted || listed(books, book.path) || RecentBooksStore::isMissing(book) ||
+        loadBookProgress(book.path) >= FINISHED) {
+      return;
+    }
+    books.push_back(std::move(book));
+  };
+  add(READING_LIST.getCurrent());
+  for (const auto& entry : READING_LIST.getBooks()) add(entry);
+  upNextCount = books.size() - 1;
+
+  if (books.size() < wanted) {
+    struct LibraryReader {
+      library::LibraryIndexFile index;
+      library::ClixRecord record;
+    };
+    const auto reader = makeUniqueNoThrow<LibraryReader>();
+    if (!reader) {
+      LOG_ERR("NEXT", "OOM: library index");
+    } else if (reader->index.open(library::libraryIndexPath())) {
+      auto picks = pickSuggestions(books, wanted - books.size(), reader->index, reader->record);
+      std::move(picks.begin(), picks.end(), std::back_inserter(books));
+    }
+  }
+  books.erase(books.begin());
+  return books;
 }

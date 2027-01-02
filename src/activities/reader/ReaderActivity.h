@@ -9,6 +9,7 @@
 
 #include "EndOfBookOptions.h"
 #include "ReaderSession.h"
+#include "ReadingPace.h"
 #include "activities/Activity.h"
 #include "util/TapZones.h"
 
@@ -23,6 +24,7 @@ class ReaderActivity : public Activity {
   std::unique_ptr<EndOfBookOptions> endOfBookOptions;
   std::atomic<bool> endOfBookOptionsReady{false};
   ReaderSession readerSession;
+  ReadingPace readingPace;
   std::atomic<bool> pageRendered{false};
   bool bookRemembered = false;
   void markPageRendered() { pageRendered.store(true, std::memory_order_release); }

@@ -21,6 +21,7 @@
 #include "XtcReaderActivity.h"
 #include "activities/RenderLock.h"
 #include "sync/ReadingSessionLog.h"
+#include "util/BookHistory.h"
 #include "util/NextReads.h"
 #include "util/PluginEvents.h"
 
@@ -60,6 +61,7 @@ void ReaderActivity::notePageTurn(const bool forward, const bool succeeded) {
 
 void ReaderActivity::onEnter() {
   Activity::onEnter();
+  readingPace.restore(APP_STATE.readingPaceMs, APP_STATE.readingPaceCharacters);
 
   // Heap ledger for field crash reports: free vs largest block distinguishes a
   // leak (free falls) from fragmentation (free stable, largest collapses).
@@ -148,6 +150,9 @@ void ReaderActivity::onExit() {
 void ReaderActivity::prepareForSleep() { flushReaderSession(); }
 
 void ReaderActivity::flushReaderSession() {
+  // Saved with the rest of the state, which both callers write next.
+  APP_STATE.readingPaceMs = readingPace.milliseconds();
+  APP_STATE.readingPaceCharacters = readingPace.characters();
   if (!readerSession.isEmitWorthy()) {
     readerSession.reset();
     return;
@@ -158,10 +163,12 @@ void ReaderActivity::flushReaderSession() {
   const bool subscribed = pluginevents::anySubscriber(pluginevents::Event::ReaderSession);
   const bool binaryMatch = KOREADER_STORE.getMatchMethod() == DocumentMatchMethod::BINARY;
   const std::string document = (subscribed || binaryMatch) ? KOReaderDocumentId::calculate(bookPath) : std::string();
-  readingSessionLog::append(binaryMatch ? document : KOReaderDocumentId::calculateFromFilename(bookPath), bookPath,
-                            getBookTitle(), readerSession.startTime(), readerSession.startFromChip(),
-                            readerSession.durationSeconds(), readerSession.startProgressBp(),
-                            readerSession.endProgressBp());
+  const bool logged = readingSessionLog::append(
+      binaryMatch ? document : KOReaderDocumentId::calculateFromFilename(bookPath), bookPath, getBookTitle(),
+      readerSession.startTime(), readerSession.startFromChip(), readerSession.durationSeconds(),
+      readerSession.startProgressBp(), readerSession.endProgressBp());
+  saveBookSession(bookPath, readerSession.startTime(), readerSession.durationSeconds(), readerSession.startProgressBp(),
+                  readerSession.endProgressBp(), logged);
 
   const bool validDocument =
       document.size() == 32 && std::all_of(document.begin(), document.end(), [](const unsigned char c) {
@@ -344,7 +351,14 @@ void ReaderActivity::render(RenderLock&&) {
     }
     renderer.clearScreen();
     if (endOfBookOptions) {
-      endOfBookOptions->loadOnce(bookPath);
+      if (!endOfBookOptions->loaded()) {
+        BookHistory history = loadBookHistory(bookPath);
+        if (readerSession.isEmitWorthy()) {  // not in the history until the reader closes
+          history.addSession(readerSession.startTime(), readerSession.durationSeconds(),
+                             readerSession.startProgressBp(), readerSession.endProgressBp());
+        }
+        endOfBookOptions->loadOnce(bookPath, getBookTitle(), history);
+      }
       // Release-publish AFTER loadOnce() so the main task's acquire load can't
       // observe an object whose names/selector are still being populated.
       endOfBookOptionsReady.store(true, std::memory_order_release);

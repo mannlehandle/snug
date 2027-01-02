@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <functional>
 #include <string>
 
 class SyncRequest;
@@ -24,6 +25,18 @@ int64_t clockNow(bool* fromChip = nullptr);
 // startFromChip: startTime came from the clock chip (clockNow() set fromChip), so the line is marked clk.
 bool append(const std::string& document, const std::string& bookPath, const std::string& title, int64_t startTime,
             bool startFromChip, uint32_t seconds, uint16_t startProgressBp, uint16_t endProgressBp);
+
+struct Session {
+  const char* path;  // empty when it was too long to log
+  const char* title;
+  int64_t start;
+  uint32_t seconds;
+  int tzMinutes;
+  uint16_t fromBp;
+  uint16_t toBp;
+};
+// Every complete session in the log, oldest first. The strings last for one visit.
+void forEach(const std::function<void(const Session&)>& visit);
 
 // Uploads sessions the configured account has not acknowledged, oldest first.
 // One call sends a bounded number; the rest follow on later syncs.
