@@ -5,10 +5,10 @@
 
 namespace {
 constexpr int32_t ONE_G = 8192;
-constexpr int32_t KNOCK_LIMIT = ONE_G * 12 / 100;  // the lightest tap that counts
+constexpr int32_t KNOCK_LIMIT = ONE_G * 20 / 100;  // the lightest tap that counts
 constexpr int32_t STILL_LIMIT = ONE_G * 8 / 100;
 // In samples of 4 ms.
-constexpr int32_t SUDDEN = 3;  // a tap is at least this much stronger than the movement just before it
+constexpr int32_t SUDDEN = 4;  // a tap is at least this much stronger than the movement just before it
 constexpr int32_t HELD_FOR = 96;
 constexpr int32_t STEADY_ANGLE = ONE_G * 16 / 100;
 constexpr int32_t CALMS_IN = 8;
