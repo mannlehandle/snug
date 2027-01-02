@@ -1,5 +1,16 @@
 [
   {
+    "id": "snug.0.20",
+    "name": "Snug 0.20",
+    "note": "A mountain for your progress, and your highlights set like posters on the sleep screen.",
+    "builds": {
+      "picco": {
+        "file": "firmware/snug.0.20-picco.bin",
+        "sha256": "3ff1faa9235baeead44b55ec6bc62134278ef4f3f0da7cd08671577f2f07ca3d"
+      }
+    }
+  },
+  {
     "id": "snug.0.19",
     "name": "Snug 0.19",
     "note": "Stepping stones for your progress, and double taps that ignore you switching hands.",
