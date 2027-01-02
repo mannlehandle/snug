@@ -339,8 +339,8 @@ uint32_t ParsedText::sourceOffsetAfter(const uint32_t start, const uint32_t rend
 
 bool ParsedText::hasLettersOrDigits() const {
   for (size_t i = 0; i < words.size(); ++i) {
-    const std::string word(wordAt(i));
-    auto p = reinterpret_cast<const unsigned char*>(word.c_str());
+    const std::string text(wordAt(i));
+    auto p = reinterpret_cast<const unsigned char*>(text.c_str());
     while (const uint32_t cp = utf8NextCodepoint(&p)) {
       if (cp < 0x80 ? isalnum(static_cast<int>(cp)) != 0
                     : cp >= 0xC0 && cp != 0xD7 && cp != 0xF7 && !(cp >= 0x2000 && cp < 0x2C00) &&
