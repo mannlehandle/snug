@@ -3867,6 +3867,8 @@ void EpubReaderActivity::runMenuAction(const EpubReaderMenuActivity::MenuAction 
     settleOverlayRefresh();
   }
   overlay = Overlay::None;
+  // A bookmark goes straight back to the page, so clear the menu's ink as closing it does.
+  if (action == MA::TOGGLE_BOOKMARK && BoardConfig::isEegoA4()) pagesUntilFullRefresh = 1;
   if (action == MA::GO_TO_PERCENT && overlayPageStored) {
     // The percent dialog is a popup over the current frame: wipe the toolbar
     // chrome back to the clean page first so the dialog draws over the page,

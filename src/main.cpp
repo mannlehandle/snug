@@ -938,13 +938,10 @@ void setup() {
             (BoardConfig::isX4Pro() || BoardConfig::isX4Classic()) ? "DOWN" : "UP");
   }
 
-  // Touch boards default the reader menu to the toolbar overlay instead of the
-  // full-screen list. Seeded before the load: fromJson() falls back to the
-  // in-memory value only when the file carries no readerMenuStyle key, so a
-  // user's saved choice (either style) still wins.
-  if (gpio.hasTouch()) {
-    SETTINGS.readerMenuStyle = CrossPointSettings::READER_MENU_TOOLBAR;
-  }
+  // The reader menu defaults to the overlay instead of the full-screen list. Seeded before the load: fromJson() falls
+  // back to the in-memory value only when the file carries no readerMenuStyle key, so a user's saved choice (either
+  // style) still wins.
+  SETTINGS.readerMenuStyle = CrossPointSettings::READER_MENU_TOOLBAR;
   SETTINGS.loadFromFile();
   // Waking with the power button keeps the touchscreen as it was; a reset, crash or flash brings it
   // back, so a restart recovers a device that seems not to respond.

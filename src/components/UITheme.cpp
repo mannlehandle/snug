@@ -100,6 +100,7 @@ const ThemeMetrics& UITheme::getMetrics() const {
     adjustedMetrics = *currentMetrics;
     if (hintsHidden) {
       adjustedMetrics.buttonHintsHeight = 0;
+      if (!SETTINGS.buttonLabels) adjustedMetrics.sideButtonHintsWidth = 0;
     }
     metricsForHiddenHints = hintsHidden;
     metricsValid = true;

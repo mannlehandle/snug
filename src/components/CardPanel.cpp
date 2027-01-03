@@ -59,17 +59,29 @@ int16_t toolRowHeight(const UiAppHost& host) {
 }
 
 void toolRow(UiAppHost::UiScreen& screen, const Tool* tools, const int count) {
+  constexpr int LABEL_SPACE = 8;  // between one label and the next
   const int16_t labelHeight = screen.target().lineHeight(fui::GfxRendererTarget::FONT_SMALL);
   const fui::Rect row = screen.takeTop(static_cast<int16_t>(TOOL_CIRCLE + LABEL_GAP + labelHeight));
   fui::TextStyle style = screen.theme().smallText;
   style.align = fui::TextAlign::Center;
   style.bold = true;
-  // Each slot is as wide as its label needs, and the spare room is shared.
+  // Each slot is as wide as its label needs, and the spare room is shared. Where the
+  // labels do not all fit, the longest are cut short.
+  int widest = row.width;
   const auto needed = [&](const Tool& tool) {
-    return std::max(TOOL_CIRCLE, screen.target().measureText(style.font, tool.label, style).width);
+    const int label = screen.target().measureText(style.font, tool.label, style).width + LABEL_SPACE;
+    return std::max<int>(TOOL_CIRCLE, std::min(label, widest));
   };
-  int total = 0;
-  for (int i = 0; i < count; ++i) total += needed(tools[i]);
+  const auto sum = [&] {
+    int width = 0;
+    for (int i = 0; i < count; ++i) width += needed(tools[i]);
+    return width;
+  };
+  int total = sum();
+  while (total > row.width && widest > TOOL_CIRCLE) {
+    widest = total - row.width > 4 * count ? widest - 4 : widest - 1;
+    total = sum();
+  }
   int before = 0;
   for (int i = 0; i < count; ++i) {
     const Tool& tool = tools[i];
@@ -81,7 +93,7 @@ void toolRow(UiAppHost::UiScreen& screen, const Tool* tools, const int count) {
     const fui::Rect circle{static_cast<int16_t>(slot.x + (slot.width - TOOL_CIRCLE) / 2), slot.y, TOOL_CIRCLE,
                            TOOL_CIRCLE};
     if (tool.on) screen.target().fill(circle, INK, TOOL_CIRCLE / 2);
-    if (tool.cursor) screen.target().stroke(slot.inset(fui::Insets{-4, 1, -6, 1}), INK, 2, SnugMetrics::CARD_RADIUS);
+    if (tool.cursor) screen.target().stroke(slot.inset(fui::Insets{-4, -3, -6, -3}), INK, 2, SnugMetrics::CARD_RADIUS);
     constexpr int16_t INSET = (TOOL_CIRCLE - ICON) / 2;
     screen.target().bitmap(circle.inset(fui::Insets{INSET, INSET, INSET, INSET}), tool.icon, fui::BitmapMode::Center,
                            fui::Paint::solid(tool.on ? fui::Color::White : fui::Color::Black), tool.rotation);

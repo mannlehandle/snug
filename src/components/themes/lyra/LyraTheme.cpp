@@ -140,7 +140,7 @@ void LyraTheme::drawButtonHints(GfxRenderer& renderer, const char* btn1, const c
 }
 
 void LyraTheme::drawSideButtonHints(const GfxRenderer& renderer, const char* topBtn, const char* bottomBtn) const {
-  if (gpio.hasTouch()) {
+  if (gpio.hasTouch() || !SETTINGS.buttonLabels) {
     return;
   }
 
@@ -308,7 +308,9 @@ void LyraTheme::drawRecentBookCover(GfxRenderer& renderer, Rect rect, const std:
       fui::GfxRendererFrame<1> ui(renderer, UI_10_FONT_ID);
       fui::ProgressBarProps bar;
       bar.value = progress;
-      bar.track = bookSelected ? fui::Paint::solid(fui::Color::White) : fui::Paint::dither(fui::Color::LightGray);
+      bar.track = bookSelected && !UITheme::getInstance().getMetrics().cards
+                      ? fui::Paint::solid(fui::Color::White)
+                      : fui::Paint::dither(fui::Color::LightGray);
       fui::progressBar(ui.frame,
                        fui::Rect{static_cast<int16_t>(barX), static_cast<int16_t>(barY),
                                  static_cast<int16_t>(textX + textWidth - barX), static_cast<int16_t>(barHeight)},

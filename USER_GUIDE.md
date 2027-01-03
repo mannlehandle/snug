@@ -86,6 +86,8 @@ The Control Center is available on all touch devices. Devices with a frontlight 
 > [!NOTE]
 > Frontlight brightness and warmth are intentionally not listed in **[Display Settings](#361-display)** — adjust them in the swipe panel or with the edge swipes above. The on/off state can also be toggled with the Power-button double-click above.
 
+With the Bedside theme the panel is a card that greets you, with a labelled row of buttons: Light, Night, Refresh, Turn (reading direction), Touch (reader touch controls), and Bluetooth where supported. A black circle means on. They work as described above.
+
 If the frontlight doesn't come back on after the device wakes from sleep, check **Restore Light on Wake** in **[Display Settings](#361-display)** (on by default). Turning it off is intentional if you'd rather have the light stay off on wake and switch it on yourself each time — but it's easy to forget you changed it.
 
 ---
@@ -267,7 +269,7 @@ Settings are grouped into **System**, **Display**, **Reader**, **Controls**, **L
   - "Classic" - The original Crosspoint theme
   - "Lyra" - The new theme for Crosspoint featuring rounded elements and menu icons
   - "Lyra Extended" - Lyra, but displays 3 books instead of 1 on the **[Home Screen](#31-home-screen)**
-  - "Bedside" - Lyra, with the current book shown large beside its title and progress, and four more books below. Shown only on devices with enough memory, such as the EEGO A4, Xteink X4 Classic and BOOX Picco, where it is the default. Updating from an earlier version switches to it once; choose another theme here to change back
+  - "Bedside" - The current book shown large beside its title and progress, with four more books below, and menus drawn as cards. The default on the EEGO A4, Xteink X4 Classic, and BOOX Picco; updating from an earlier version switches to it once, and choosing another theme here changes back. On devices with less memory, such as the Xteink X3, it replaces Lyra: the menus are cards, and the home screen is a list
   - "Cover Grid" - Lyra, with up to seven covers on the **[Home Screen](#31-home-screen)**. Shown only on devices with enough memory
   - "RoundedRaff" - A rounded theme with additional visual styling
 
@@ -352,6 +354,8 @@ Side buttons, and Taps and gestures where supported by the device. See the
 - **Remap Front Buttons**: A menu for customising the function of each bottom edge button.
 
 - **Layout (reader only)**: Swap the order of the up and down side buttons from "Prev/Next" (default) to "Next/Prev". You can also disable them entirely. This change is only in effect when reading.
+
+- **Button Labels**: Show what each button does along the edge of the screen. Turn it off to hide the labels everywhere. The Bedside home screen never shows them. Available on devices without touch.
 
 - **Orient Front Buttons**: Make front-button directions follow the reading orientation. Available on devices without touch.
 - **Orient Side Buttons**: Available on all supported devices with side page buttons, including touch and button-only devices. Reverse the reader's selected **Layout (reader only)** in both landscape modes when enabled. Normal portrait always keeps the selected layout, and upside-down portrait always reverses it, whether this option is on or off. Layouts that give both buttons the same action, or disable them, are unchanged. This option is off by default, including when upgrading from a version without it. Existing saved choices are preserved.
@@ -783,6 +787,8 @@ The UI includes Arabic and Hebrew (menus use built-in fonts with presentation-fo
 ## 5. Reader Menu
 
 Press **Confirm** while reading to open the Reader Menu. From here you can access reading utilities and navigation options without leaving the book.
+
+With the Bedside theme, and **Settings → Reader → Reader Menu Style** set to Toolbar (the default on a new setup), the menu opens as a card at the bottom of the page. It shows the chapter, the pages or time left in it, and your progress, above five buttons: Contents, Text, Mark (add or remove a bookmark), Highlight, and More. More holds everything else in this section.
 
 The list menu remembers the selected entry while the book stays open. If that entry is no longer available, the cursor returns to the first entry. Closing the book resets the selection.
 

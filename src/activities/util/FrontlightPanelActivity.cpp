@@ -60,6 +60,8 @@ uint8_t percentFromPermille(const int16_t permille) {
 
 constexpr int16_t kCardSliderHeight = 44;
 constexpr int16_t kCardGap = 14;
+constexpr int16_t kCardStepWidth = 30;
+constexpr int16_t kCardStepSign = 16;
 
 const char* greeting() {
   tm now;
@@ -309,7 +311,7 @@ int16_t FrontlightPanelActivity::cardHeight() {
 }
 
 void FrontlightPanelActivity::addCardSlider(UiScreen& screen, const char* label, const uint8_t value,
-                                            const fui::ActionId action) {
+                                            const fui::ActionId action, const fui::ActionId stepAction) {
   char percent[8];
   snprintf(percent, sizeof(percent), "%u%%", static_cast<unsigned>(value));
   screen.spacer(kCardGap);
@@ -323,7 +325,24 @@ void FrontlightPanelActivity::addCardSlider(UiScreen& screen, const char* label,
   props.value = value;
   props.action = action;
   props.radius = screen.theme().capsuleRadius;
-  fui::capsuleSlider(screen.frame(), screen.takeTop(kCardSliderHeight), props);
+  const fui::Rect row = screen.takeTop(kCardSliderHeight);
+  fui::capsuleSlider(screen.frame(), row.inset(fui::Insets{0, kCardStepWidth, 0, kCardStepWidth}), props);
+  // A minus and a plus at the ends set the level exactly.
+  const int16_t middle = static_cast<int16_t>(row.y + row.height / 2);
+  for (const int step : {-BRIGHTNESS_STEP, BRIGHTNESS_STEP}) {
+    const int16_t left = step < 0 ? row.x : static_cast<int16_t>(row.right() - kCardStepSign);
+    screen.target().fill({left, static_cast<int16_t>(middle - 1), kCardStepSign, 2},
+                         fui::Paint::solid(fui::Color::Black));
+    if (step > 0) {
+      screen.target().fill({static_cast<int16_t>(left + kCardStepSign / 2 - 1),
+                            static_cast<int16_t>(middle - kCardStepSign / 2), 2, kCardStepSign},
+                           fui::Paint::solid(fui::Color::Black));
+    }
+    // The touch area reaches the card's edge.
+    const int16_t touch = static_cast<int16_t>(step < 0 ? row.x - cardPanel::PAD : row.right() - kCardStepWidth);
+    screen.frame().hit({touch, row.y, static_cast<int16_t>(kCardStepWidth + cardPanel::PAD), row.height}, stepAction,
+                       step, fui::InputTouch);
+  }
 }
 
 // Snug's panel: a greeting, the lights, and labelled switches.
@@ -349,8 +368,9 @@ void FrontlightPanelActivity::buildCardScreen(UiScreen& screen) {
 
   const bool light = Frontlight.present();
   if (light) {
-    addCardSlider(screen, tr(STR_TILE_LIGHT), lightOn ? brightness : 0, ACTION_BRIGHTNESS);
-    if (Frontlight.hasColorTemperature()) addCardSlider(screen, tr(STR_WARMTH), warmth, ACTION_WARMTH);
+    addCardSlider(screen, tr(STR_BRIGHTNESS), lightOn ? brightness : 0, ACTION_BRIGHTNESS, ACTION_BRIGHTNESS_STEP);
+    if (Frontlight.hasColorTemperature())
+      addCardSlider(screen, tr(STR_WARMTH), warmth, ACTION_WARMTH, ACTION_WARMTH_STEP);
   }
   if (!mappedInput.hasTouch()) return;
   cardPanel::hairline(screen);

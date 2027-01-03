@@ -359,7 +359,7 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
 #ifdef BOARD_HAS_PSRAM
   uint8_t uiTheme = BEDSIDE;
 #else
-  uint8_t uiTheme = LYRA;  // Bedside needs PSRAM for its covers
+  uint8_t uiTheme = LYRA;  // these builds show Bedside, with a list for a home screen, in its place
 #endif
   // Sunlight fading compensation
   uint8_t fadingFix = 0;

@@ -289,7 +289,7 @@ void ReaderToolbarUi::buildCardToolbar(UiScreen& screen) {
   };
   const cardPanel::Tool tools[] = {
       tool(0, icon_menu_contents_32, StrId::STR_TOOL_CONTENTS), tool(1, icon_menu_text_32, StrId::STR_TOOL_TEXT),
-      tool(2, icon_bookmark_32, StrId::STR_BOOKMARK_OPTION, model_.bookmarked),
+      tool(2, icon_bookmark_32, StrId::STR_TOOL_MARK, model_.bookmarked),
       tool(3, icon_menu_quill_32, StrId::STR_TOOL_HIGHLIGHT), tool(4, icon_menu_more_32, StrId::STR_TOOL_MORE)};
   cardPanel::toolRow(screen, tools, static_cast<int>(std::size(tools)));
 }

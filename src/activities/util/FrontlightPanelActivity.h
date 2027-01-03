@@ -55,7 +55,8 @@ class FrontlightPanelActivity final : public Activity, private UiAppHost {
                     freeink::ui::ActionId stepAction, bool showToggle);
   int computePanelBottom() const;
   int16_t cardHeight();
-  void addCardSlider(UiScreen& screen, const char* label, uint8_t value, freeink::ui::ActionId action);
+  void addCardSlider(UiScreen& screen, const char* label, uint8_t value, freeink::ui::ActionId action,
+                     freeink::ui::ActionId stepAction);
   void buildCardScreen(UiScreen& screen);
   void adjustBrightness(int delta);
   void adjustWarmth(int delta);

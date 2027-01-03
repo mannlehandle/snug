@@ -107,7 +107,7 @@ class EpubReaderActivity final : public ReaderActivity {
   // Written by the loop task and read by the render task, which paints the
   // overlay as soon as it sees it open.
   std::atomic<Overlay> overlay{Overlay::None};
-  int focusedTool = 0;  // toolbar tool focus: 0=Contents, 1=Text, 2=More
+  int focusedTool = 0;  // toolbar tool focus: 0=Contents, 1=Text, then 2=More, or on cards 2=Mark, 3=Highlight, 4=More
   int panelIndex = 0;   // selected row within the active panel
   // Panel list navigation: a tap steps one row, a hold jumps PANEL_HOLD_STEP rows in one go
   // (a contents list runs to hundreds of chapters). One jump per hold, not a repeat -- every
