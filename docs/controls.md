@@ -38,15 +38,15 @@ screen refresh, Confirm, Back, and the frontlight retain their usual behavior.
 
 **Long press** offers the same actions as **Double click** and defaults to
 **Sleep**. With any other action, a hold of about half a second (0.8 seconds on
-EEGO A4) runs that action, and holding on for 2.5 seconds still sleeps. It is not
+EEGO A4) runs that action, and holding on for 5 seconds still sleeps. It is not
 offered where the power button is also Confirm, or on Paper Mono.
 
 **Toggle touchscreen** switches the touchscreen off and on, with a short message
 each time. It is offered on touch devices for the power button, the Home and
-shortcut buttons, and **Page turn long press**, which works on a reading page
-only. While the touchscreen is off, all taps and swipes are ignored, on every
-screen, and the setting survives sleep. Touch always comes back where no button
-can switch it on, for example after you give that button another action.
+shortcut buttons, and **Page turn long press**. It works only on a book's
+pages: menus and every other screen always respond to touch, and there a long
+press of Power sleeps as usual. Touch
+comes back when you leave the book, sleep, or restart.
 
 **Confirm** and **Back** make a power click act as that front button. They are
 not offered where the power button is already Confirm. For example, set

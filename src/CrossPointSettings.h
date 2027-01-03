@@ -298,8 +298,6 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   // Power long press (see hasPowerLongPress()). Anything but Sleep moves sleep
   // to a longer hold, so the button can always turn the device off.
   uint8_t longPwrBtn = SLEEP;
-  // Touchscreen switched off by a button. Applied only while hasTouchscreenButton().
-  uint8_t touchscreenOff = 0;
   uint8_t homeButtonTapAction = static_cast<uint8_t>(HomeButtonAction::Home);
   uint8_t homeButtonDoubleTapAction = static_cast<uint8_t>(HomeButtonAction::ToggleFrontlight);
   uint8_t homeButtonLongPressAction = static_cast<uint8_t>(HomeButtonAction::ReaderMenu);
@@ -492,20 +490,19 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   }
   // Paper Mono reports a power press as a one-tick click, so it has no hold.
   static bool hasPowerLongPress() { return hasPowerDoubleClick() && !BoardConfig::isPaperMono(); }
-  static constexpr uint16_t POWER_SLEEP_AFTER_LONG_PRESS_MS = 2500;
-  bool hasPowerLongPressAction() const { return hasPowerLongPress() && longPwrBtn != SLEEP; }
+  static constexpr uint16_t POWER_SLEEP_AFTER_LONG_PRESS_MS = 5000;
+  // The touchscreen toggle works only on a reading page; elsewhere the hold sleeps as usual.
+  bool hasPowerLongPressAction(bool onReadingPage) const {
+    return hasPowerLongPress() && longPwrBtn != SLEEP && (onReadingPage || longPwrBtn != PWR_TOUCHSCREEN);
+  }
   uint16_t getPowerHoldMs() const {
     // EEGO A4: the hold must last 400 ms longer.
     return PowerButtonInput::LONG_PRESS_MS + (BoardConfig::isEegoA4() ? 400 : 0);
   }
-  uint16_t getPowerButtonDuration() const {
-    if (hasPowerLongPressAction()) return POWER_SLEEP_AFTER_LONG_PRESS_MS;
+  uint16_t getPowerButtonDuration(bool onReadingPage) const {
+    if (hasPowerLongPressAction(onReadingPage)) return POWER_SLEEP_AFTER_LONG_PRESS_MS;
     return shortPwrBtn == SLEEP ? 10 : getPowerHoldMs();
   }
-  // Whether a button can switch the touchscreen back on from the current screen.
-  // The page-turn hold works only on a reading page. Touch stays on without such
-  // a button, so neither rebinding it nor leaving a book can lock touch out.
-  bool hasTouchscreenButton(bool onReadingPage) const;
   int getReaderFontId() const;
   // The reader font nearest pointSize (an SD family has one size).
   int getReaderFontId(uint8_t pointSize) const;

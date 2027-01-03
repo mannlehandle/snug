@@ -384,9 +384,9 @@ Side buttons, and Taps and gestures where supported by the device. See the
   - "Links and Footnotes" - A short press in reading mode opens link selection. If the page has only one link, it opens directly. After following a link, a short press returns to the previous location.
   - "Refresh" - A short press triggers a manual full-screen refresh, useful for clearing ghosting
   - "Confirm" / "Back" - On devices where the power button is separate from Confirm, a click acts as that front button; holding still sleeps. See the [Controls guide](docs/controls.md).
-  - "Toggle touchscreen" - On touch devices, switches the touchscreen off or on.
+  - "Toggle touchscreen" - On touch devices, switches the touchscreen off or on while you read. Menus always respond to touch, and it comes back on when you leave the book or the device sleeps.
 
-- **Long press**: The action for holding the power button. "Sleep" is the default. With another action, such as "Refresh" or, on touch devices, "Toggle touchscreen", keep holding for 2.5 seconds to sleep.
+- **Long press**: The action for holding the power button. "Sleep" is the default. With another action, such as "Refresh" or, on touch devices, "Toggle touchscreen", keep holding for 5 seconds to sleep.
 
 #### 3.6.4 System
 

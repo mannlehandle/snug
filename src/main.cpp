@@ -293,22 +293,24 @@ void toggleFrontlight() {
   LOG_INF("LIGHT", "Frontlight toggled %s", lightOn ? "on" : "off");
 }
 
-// Runs every pass: a new screen or a changed button action can give touch back.
+// Switched off by a button, for one visit to the page. Menus always get touch, and
+// leaving the book or restarting forgets it, so a device cannot seem frozen.
+static bool touchscreenOff = false;
+
+// Runs every pass: the screen decides whether the switch applies.
 void applyTouchscreenState() {
-  // No button works while the USB host owns the card.
-  const bool canSwitchBack =
-      !activityManager.requiresExclusiveStorageLoop() && SETTINGS.hasTouchscreenButton(activityManager.isReadingPage());
-  // Forget the state once nothing toggles it, or binding a button later would switch touch off.
-  if (!SETTINGS.hasTouchscreenButton(true)) SETTINGS.touchscreenOff = 0;
-  gpio.setTouchEnabled(!SETTINGS.touchscreenOff || !canSwitchBack);
+  const bool readingPage = activityManager.isReadingPage();
+  if (!activityManager.isReaderActivity()) touchscreenOff = false;
+  mappedInputManager.setOnReadingPage(readingPage);
+  gpio.setTouchEnabled(!touchscreenOff || !readingPage);
 }
 
 void toggleTouchscreen() {
-  if (!gpio.hasTouch()) return;
-  SETTINGS.touchscreenOff = SETTINGS.touchscreenOff ? 0 : 1;
+  if (!gpio.hasTouch() || !activityManager.isReadingPage()) return;
+  touchscreenOff = !touchscreenOff;
   applyTouchscreenState();
-  SETTINGS.saveToFile();
-  LOG_INF("TOUCH", "Touchscreen %s", SETTINGS.touchscreenOff ? "off" : "on");
+  activityManager.showNotice(touchscreenOff ? StrId::STR_TOUCHSCREEN_OFF : StrId::STR_TOUCHSCREEN_ON);
+  LOG_INF("TOUCH", "Touchscreen %s", touchscreenOff ? "off" : "on");
 }
 
 // Applies the slide switch's position to the bound function at boot, on each
@@ -943,12 +945,6 @@ void setup() {
   // style) still wins.
   SETTINGS.readerMenuStyle = CrossPointSettings::READER_MENU_TOOLBAR;
   SETTINGS.loadFromFile();
-  // Waking with the power button keeps the touchscreen as it was; a reset, crash or flash brings it
-  // back, so a restart recovers a device that seems not to respond.
-  if (SETTINGS.touchscreenOff && !isSilentReboot && wakeupReason != HalGPIO::WakeupReason::PowerButton) {
-    SETTINGS.touchscreenOff = 0;
-    SETTINGS.saveToFile();
-  }
   // Push the saved timezone's POSIX rule into the clock (migrating the legacy
   // UTC-offset setting on first boot after the update).
   timezones::applyToClock();
@@ -1478,9 +1474,6 @@ void loop() {
     return;
   }
 
-  static bool touchToggledByPowerHold = false;
-  if (!mappedInputManager.isPowerHeld() && !gpio.wasReleased(HalGPIO::BTN_POWER)) touchToggledByPowerHold = false;
-
   // With a double-click action and SLEEP, a press still within the click window is a
   // double-click candidate — let it be released and evaluated above instead
   // of sleeping on button-down.
@@ -1493,8 +1486,6 @@ void loop() {
     if (gpio.isPressed(HalGPIO::BTN_DOWN)) {
       return;
     }
-    // Holding on past the long press means sleep, so the toggle it ran is undone.
-    if (touchToggledByPowerHold) toggleTouchscreen();
     LOG_DBG("MAIN", "Power button held %lums, sleeping", gpio.getPowerButtonHeldTime());
     enterDeepSleep();
     // This should never be hit as `enterDeepSleep` calls esp_deep_sleep_start
@@ -1519,8 +1510,6 @@ void loop() {
   if (mappedInputManager.homeButtonAction() == HomeButtonAction::ToggleTouchscreen ||
       mappedInputManager.takeTouchscreenToggleRequest()) {
     toggleTouchscreen();
-    touchToggledByPowerHold = mappedInputManager.isPowerHeld();
-    activityManager.showNotice(SETTINGS.touchscreenOff ? StrId::STR_TOUCHSCREEN_OFF : StrId::STR_TOUCHSCREEN_ON);
   }
 
   // Refresh screen when power button is short-pressed with FORCE_REFRESH setting.

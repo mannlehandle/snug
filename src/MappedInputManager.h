@@ -56,6 +56,7 @@ class MappedInputManager {
   // Home-key actions so the next main-loop pass can dispatch them, while the
   // current action remains available for immediate Home cancellation.
   void update(bool deferHomeButtonAction = false) const;
+  void setOnReadingPage(bool reading) { onReadingPage = reading; }
   bool powerSleepClick() const { return powerSleepFrame; }
   bool wasPowerSingleClick() const {
     return powerSingleClickFrame || (wasReleased(Button::Power) && wasShortPowerReleased());
@@ -228,6 +229,7 @@ class MappedInputManager {
   mutable bool powerSingleClickFrame = false;
   // Power click mapped to Back (PWR_BACK); reported as Button::Back.
   mutable bool powerBackFrame = false;
+  bool onReadingPage = false;
   mutable bool powerSleepFrame = false;
   mutable bool touchscreenToggleRequested = false;
   mutable bool deferredPowerSleepFrame = false;

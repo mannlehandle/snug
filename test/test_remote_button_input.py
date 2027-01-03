@@ -82,10 +82,10 @@ struct CrossPointSettings {
     return BoardConfig::ACTIVE.inputStyle != BoardConfig::InputStyle::DigitalConfirmPowerHold;
   }
   int longPwrBtn = SLEEP;
-  bool hasPowerLongPressAction() const { return hasPowerDoubleClick() && longPwrBtn != SLEEP; }
+  bool hasPowerLongPressAction(bool) const { return hasPowerDoubleClick() && longPwrBtn != SLEEP; }
   uint16_t getPowerHoldMs() const { return 400; }
-  uint16_t getPowerButtonDuration() const {
-    return hasPowerLongPressAction() ? 2500 : shortPwrBtn == SLEEP ? 10 : 400;
+  uint16_t getPowerButtonDuration(bool reading) const {
+    return hasPowerLongPressAction(reading) ? 5000 : shortPwrBtn == SLEEP ? 10 : 400;
   }
   int vibration = VIBRATION_OFF, hapticIntensity = 0;
   int homeButtonTapAction = 0, homeButtonDoubleTapAction = 0, homeButtonLongPressAction = 0;
@@ -269,7 +269,7 @@ int main() {
     gpio.powerHeldMs = 600;
     input.update();
     assert(input.homeButtonAction() == HomeButtonAction::Ignore && !input.powerSleepRequested());
-    gpio.powerHeldMs = 2600;
+    gpio.powerHeldMs = 5100;
     input.update();
     assert(input.homeButtonAction() == HomeButtonAction::Ignore && input.powerSleepRequested());
     gpio.held = false; gpio.released = true;
@@ -405,7 +405,7 @@ void checkPowerClicks() {
   assert(input.homeButtonAction() == HomeButtonAction::Confirm);
   frame(2522, false, false, false, 20);
   assert(input.homeButtonAction() == HomeButtonAction::Ignore);
-  frame(3000, true, true, false, 0);
+  frame(5500, true, true, false, 0);
   frame(3020, false, false, true, 20);
   frame(3100, true, true, false, 0);
   frame(3120, false, false, true, 20);
@@ -509,7 +509,7 @@ void checkPowerConfirmBack() {
   assert(input.wasReleased(Button::Confirm) && !input.wasReleased(Button::Back));
   frame(2522, false, false, false, 20);
   assert(!input.wasReleased(Button::Confirm));
-  frame(3000, true, true, false, 0);
+  frame(5500, true, true, false, 0);
   frame(3020, false, false, true, 20);
   frame(3100, true, true, false, 0);
   frame(3120, false, false, true, 20);
